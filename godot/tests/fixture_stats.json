@@ -1,0 +1,1410 @@
+[
+ {
+  "id": "ejder_ates",
+  "grade": "C",
+  "level": 1,
+  "stats": {
+   "hp": 90,
+   "atk": 16,
+   "def": 4,
+   "cev": 12,
+   "krit": 12,
+   "blok": 4
+  },
+  "maxHp": 90,
+  "crit": 0.10714285714285714,
+  "block": 0.038461538461538464,
+  "dodgeVsSelf": 0.0967741935483871,
+  "dmgVs10": 14.545454545454545,
+  "chains": [
+   "kor_pence"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "C",
+  "level": 5,
+  "stats": {
+   "hp": 178,
+   "atk": 32.8,
+   "def": 10,
+   "cev": 20,
+   "krit": 18,
+   "blok": 8
+  },
+  "maxHp": 178,
+  "crit": 0.15254237288135594,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.14285714285714285,
+  "dmgVs10": 29.818181818181813,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "C",
+  "level": 10,
+  "stats": {
+   "hp": 288,
+   "atk": 53.8,
+   "def": 17.5,
+   "cev": 30,
+   "krit": 25.5,
+   "blok": 13
+  },
+  "maxHp": 288,
+  "crit": 0.20318725099601595,
+  "block": 0.11504424778761062,
+  "dodgeVsSelf": 0.1875,
+  "dmgVs10": 48.90909090909091,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "C",
+  "level": 13,
+  "stats": {
+   "hp": 354,
+   "atk": 66.4,
+   "def": 22,
+   "cev": 36,
+   "krit": 30,
+   "blok": 16
+  },
+  "maxHp": 354,
+  "crit": 0.23076923076923078,
+  "block": 0.13793103448275862,
+  "dodgeVsSelf": 0.20930232558139536,
+  "dmgVs10": 60.363636363636374,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "B",
+  "level": 1,
+  "stats": {
+   "hp": 93.1,
+   "atk": 16.6,
+   "def": 4,
+   "cev": 12,
+   "krit": 12,
+   "blok": 4
+  },
+  "maxHp": 93,
+  "crit": 0.10714285714285714,
+  "block": 0.038461538461538464,
+  "dodgeVsSelf": 0.0967741935483871,
+  "dmgVs10": 15.090909090909093,
+  "chains": [
+   "kor_pence"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "B",
+  "level": 5,
+  "stats": {
+   "hp": 184.2,
+   "atk": 33.9,
+   "def": 10,
+   "cev": 20,
+   "krit": 18,
+   "blok": 8
+  },
+  "maxHp": 184,
+  "crit": 0.15254237288135594,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.14285714285714285,
+  "dmgVs10": 30.818181818181817,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "B",
+  "level": 10,
+  "stats": {
+   "hp": 298.1,
+   "atk": 55.7,
+   "def": 17.5,
+   "cev": 30,
+   "krit": 25.5,
+   "blok": 13
+  },
+  "maxHp": 298,
+  "crit": 0.20318725099601595,
+  "block": 0.11504424778761062,
+  "dodgeVsSelf": 0.1875,
+  "dmgVs10": 50.63636363636363,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "B",
+  "level": 13,
+  "stats": {
+   "hp": 366.4,
+   "atk": 68.7,
+   "def": 22,
+   "cev": 36,
+   "krit": 30,
+   "blok": 16
+  },
+  "maxHp": 366,
+  "crit": 0.23076923076923078,
+  "block": 0.13793103448275862,
+  "dodgeVsSelf": 0.20930232558139536,
+  "dmgVs10": 62.45454545454545,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "A",
+  "level": 1,
+  "stats": {
+   "hp": 97.2,
+   "atk": 17.3,
+   "def": 4,
+   "cev": 12,
+   "krit": 12,
+   "blok": 4
+  },
+  "maxHp": 97,
+  "crit": 0.10714285714285714,
+  "block": 0.038461538461538464,
+  "dodgeVsSelf": 0.0967741935483871,
+  "dmgVs10": 15.727272727272727,
+  "chains": [
+   "kor_pence"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "A",
+  "level": 5,
+  "stats": {
+   "hp": 192.2,
+   "atk": 35.4,
+   "def": 10,
+   "cev": 20,
+   "krit": 18,
+   "blok": 8
+  },
+  "maxHp": 192,
+  "crit": 0.15254237288135594,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.14285714285714285,
+  "dmgVs10": 32.18181818181818,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "A",
+  "level": 10,
+  "stats": {
+   "hp": 311,
+   "atk": 58.1,
+   "def": 17.5,
+   "cev": 30,
+   "krit": 25.5,
+   "blok": 13
+  },
+  "maxHp": 311,
+  "crit": 0.20318725099601595,
+  "block": 0.11504424778761062,
+  "dodgeVsSelf": 0.1875,
+  "dmgVs10": 52.81818181818182,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi",
+   "ejder_kukremesi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "A",
+  "level": 13,
+  "stats": {
+   "hp": 382.3,
+   "atk": 71.7,
+   "def": 22,
+   "cev": 36,
+   "krit": 30,
+   "blok": 16
+  },
+  "maxHp": 382,
+  "crit": 0.23076923076923078,
+  "block": 0.13793103448275862,
+  "dodgeVsSelf": 0.20930232558139536,
+  "dmgVs10": 65.18181818181819,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi",
+   "ejder_kukremesi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "S",
+  "level": 1,
+  "stats": {
+   "hp": 105.3,
+   "atk": 18.7,
+   "def": 4,
+   "cev": 12,
+   "krit": 12,
+   "blok": 4
+  },
+  "maxHp": 105,
+  "crit": 0.10714285714285714,
+  "block": 0.038461538461538464,
+  "dodgeVsSelf": 0.0967741935483871,
+  "dmgVs10": 17,
+  "chains": [
+   "kor_pence"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "S",
+  "level": 5,
+  "stats": {
+   "hp": 208.3,
+   "atk": 38.4,
+   "def": 10,
+   "cev": 20,
+   "krit": 18,
+   "blok": 8
+  },
+  "maxHp": 208,
+  "crit": 0.15254237288135594,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.14285714285714285,
+  "dmgVs10": 34.90909090909091,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "S",
+  "level": 10,
+  "stats": {
+   "hp": 337,
+   "atk": 62.9,
+   "def": 17.5,
+   "cev": 30,
+   "krit": 25.5,
+   "blok": 13
+  },
+  "maxHp": 337,
+  "crit": 0.20318725099601595,
+  "block": 0.11504424778761062,
+  "dodgeVsSelf": 0.1875,
+  "dmgVs10": 57.18181818181818,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi",
+   "ejder_kukremesi"
+  ]
+ },
+ {
+  "id": "ejder_ates",
+  "grade": "S",
+  "level": 13,
+  "stats": {
+   "hp": 414.2,
+   "atk": 77.7,
+   "def": 22,
+   "cev": 36,
+   "krit": 30,
+   "blok": 16
+  },
+  "maxHp": 414,
+  "crit": 0.23076923076923078,
+  "block": 0.13793103448275862,
+  "dodgeVsSelf": 0.20930232558139536,
+  "dmgVs10": 70.63636363636364,
+  "chains": [
+   "kor_pence",
+   "alev_saganagi",
+   "ejder_kukremesi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "C",
+  "level": 1,
+  "stats": {
+   "hp": 110,
+   "atk": 13,
+   "def": 6,
+   "cev": 10,
+   "krit": 5,
+   "blok": 8
+  },
+  "maxHp": 110,
+  "crit": 0.047619047619047616,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 11.818181818181818,
+  "chains": [
+   "apsu_pinari"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "C",
+  "level": 5,
+  "stats": {
+   "hp": 182,
+   "atk": 31.8,
+   "def": 12.4,
+   "cev": 18,
+   "krit": 9,
+   "blok": 14
+  },
+  "maxHp": 182,
+  "crit": 0.08256880733944955,
+  "block": 0.12280701754385964,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 28.90909090909091,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "C",
+  "level": 10,
+  "stats": {
+   "hp": 272,
+   "atk": 55.3,
+   "def": 20.4,
+   "cev": 28,
+   "krit": 14,
+   "blok": 21.5
+  },
+  "maxHp": 272,
+  "crit": 0.12280701754385964,
+  "block": 0.17695473251028807,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 50.27272727272727,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "C",
+  "level": 13,
+  "stats": {
+   "hp": 326,
+   "atk": 69.4,
+   "def": 25.2,
+   "cev": 34,
+   "krit": 17,
+   "blok": 26
+  },
+  "maxHp": 326,
+  "crit": 0.1452991452991453,
+  "block": 0.20634920634920634,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 63.0909090909091,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "B",
+  "level": 1,
+  "stats": {
+   "hp": 113.9,
+   "atk": 13.5,
+   "def": 6,
+   "cev": 10,
+   "krit": 5,
+   "blok": 8
+  },
+  "maxHp": 114,
+  "crit": 0.047619047619047616,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 12.272727272727273,
+  "chains": [
+   "apsu_pinari"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "B",
+  "level": 5,
+  "stats": {
+   "hp": 188.4,
+   "atk": 32.9,
+   "def": 12.4,
+   "cev": 18,
+   "krit": 9,
+   "blok": 14
+  },
+  "maxHp": 188,
+  "crit": 0.08256880733944955,
+  "block": 0.12280701754385964,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 29.90909090909091,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "B",
+  "level": 10,
+  "stats": {
+   "hp": 281.5,
+   "atk": 57.2,
+   "def": 20.4,
+   "cev": 28,
+   "krit": 14,
+   "blok": 21.5
+  },
+  "maxHp": 282,
+  "crit": 0.12280701754385964,
+  "block": 0.17695473251028807,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 52,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "B",
+  "level": 13,
+  "stats": {
+   "hp": 337.4,
+   "atk": 71.8,
+   "def": 25.2,
+   "cev": 34,
+   "krit": 17,
+   "blok": 26
+  },
+  "maxHp": 337,
+  "crit": 0.1452991452991453,
+  "block": 0.20634920634920634,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 65.27272727272727,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "A",
+  "level": 1,
+  "stats": {
+   "hp": 118.8,
+   "atk": 14,
+   "def": 6,
+   "cev": 10,
+   "krit": 5,
+   "blok": 8
+  },
+  "maxHp": 119,
+  "crit": 0.047619047619047616,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 12.727272727272727,
+  "chains": [
+   "apsu_pinari"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "A",
+  "level": 5,
+  "stats": {
+   "hp": 196.6,
+   "atk": 34.3,
+   "def": 12.4,
+   "cev": 18,
+   "krit": 9,
+   "blok": 14
+  },
+  "maxHp": 197,
+  "crit": 0.08256880733944955,
+  "block": 0.12280701754385964,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 31.181818181818176,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "A",
+  "level": 10,
+  "stats": {
+   "hp": 293.8,
+   "atk": 59.7,
+   "def": 20.4,
+   "cev": 28,
+   "krit": 14,
+   "blok": 21.5
+  },
+  "maxHp": 294,
+  "crit": 0.12280701754385964,
+  "block": 0.17695473251028807,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 54.27272727272727,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi",
+   "derin_dalga"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "A",
+  "level": 13,
+  "stats": {
+   "hp": 352.1,
+   "atk": 75,
+   "def": 25.2,
+   "cev": 34,
+   "krit": 17,
+   "blok": 26
+  },
+  "maxHp": 352,
+  "crit": 0.1452991452991453,
+  "block": 0.20634920634920634,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 68.18181818181819,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi",
+   "derin_dalga"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "S",
+  "level": 1,
+  "stats": {
+   "hp": 128.7,
+   "atk": 15.2,
+   "def": 6,
+   "cev": 10,
+   "krit": 5,
+   "blok": 8
+  },
+  "maxHp": 129,
+  "crit": 0.047619047619047616,
+  "block": 0.07407407407407407,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 13.818181818181818,
+  "chains": [
+   "apsu_pinari"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "S",
+  "level": 5,
+  "stats": {
+   "hp": 212.9,
+   "atk": 37.2,
+   "def": 12.4,
+   "cev": 18,
+   "krit": 9,
+   "blok": 14
+  },
+  "maxHp": 213,
+  "crit": 0.08256880733944955,
+  "block": 0.12280701754385964,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 33.81818181818182,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "S",
+  "level": 10,
+  "stats": {
+   "hp": 318.2,
+   "atk": 64.7,
+   "def": 20.4,
+   "cev": 28,
+   "krit": 14,
+   "blok": 21.5
+  },
+  "maxHp": 318,
+  "crit": 0.12280701754385964,
+  "block": 0.17695473251028807,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 58.81818181818182,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi",
+   "derin_dalga"
+  ]
+ },
+ {
+  "id": "ejder_su",
+  "grade": "S",
+  "level": 13,
+  "stats": {
+   "hp": 381.4,
+   "atk": 81.2,
+   "def": 25.2,
+   "cev": 34,
+   "krit": 17,
+   "blok": 26
+  },
+  "maxHp": 381,
+  "crit": 0.1452991452991453,
+  "block": 0.20634920634920634,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 73.81818181818181,
+  "chains": [
+   "apsu_pinari",
+   "gelgit_kanadi",
+   "derin_dalga"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "C",
+  "level": 1,
+  "stats": {
+   "hp": 100,
+   "atk": 15,
+   "def": 6,
+   "cev": 10,
+   "krit": 8,
+   "blok": 12
+  },
+  "maxHp": 100,
+  "crit": 0.07407407407407407,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 13.636363636363637,
+  "chains": [
+   "zehirli_dis"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "C",
+  "level": 5,
+  "stats": {
+   "hp": 176,
+   "atk": 28.6,
+   "def": 14,
+   "cev": 18,
+   "krit": 14,
+   "blok": 18
+  },
+  "maxHp": 176,
+  "crit": 0.12280701754385964,
+  "block": 0.15254237288135594,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 26,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "C",
+  "level": 10,
+  "stats": {
+   "hp": 271,
+   "atk": 45.6,
+   "def": 24,
+   "cev": 28,
+   "krit": 21.5,
+   "blok": 25.5
+  },
+  "maxHp": 271,
+  "crit": 0.17695473251028807,
+  "block": 0.20318725099601595,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 41.45454545454545,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "C",
+  "level": 13,
+  "stats": {
+   "hp": 328,
+   "atk": 55.8,
+   "def": 30,
+   "cev": 34,
+   "krit": 26,
+   "blok": 30
+  },
+  "maxHp": 328,
+  "crit": 0.20634920634920634,
+  "block": 0.23076923076923078,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 50.72727272727273,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "B",
+  "level": 1,
+  "stats": {
+   "hp": 103.5,
+   "atk": 15.5,
+   "def": 6,
+   "cev": 10,
+   "krit": 8,
+   "blok": 12
+  },
+  "maxHp": 104,
+  "crit": 0.07407407407407407,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 14.090909090909092,
+  "chains": [
+   "zehirli_dis"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "B",
+  "level": 5,
+  "stats": {
+   "hp": 182.2,
+   "atk": 29.6,
+   "def": 14,
+   "cev": 18,
+   "krit": 14,
+   "blok": 18
+  },
+  "maxHp": 182,
+  "crit": 0.12280701754385964,
+  "block": 0.15254237288135594,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 26.90909090909091,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "B",
+  "level": 10,
+  "stats": {
+   "hp": 280.5,
+   "atk": 47.2,
+   "def": 24,
+   "cev": 28,
+   "krit": 21.5,
+   "blok": 25.5
+  },
+  "maxHp": 281,
+  "crit": 0.17695473251028807,
+  "block": 0.20318725099601595,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 42.90909090909091,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "B",
+  "level": 13,
+  "stats": {
+   "hp": 339.5,
+   "atk": 57.8,
+   "def": 30,
+   "cev": 34,
+   "krit": 26,
+   "blok": 30
+  },
+  "maxHp": 340,
+  "crit": 0.20634920634920634,
+  "block": 0.23076923076923078,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 52.54545454545455,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "A",
+  "level": 1,
+  "stats": {
+   "hp": 108,
+   "atk": 16.2,
+   "def": 6,
+   "cev": 10,
+   "krit": 8,
+   "blok": 12
+  },
+  "maxHp": 108,
+  "crit": 0.07407407407407407,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 14.727272727272727,
+  "chains": [
+   "zehirli_dis"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "A",
+  "level": 5,
+  "stats": {
+   "hp": 190.1,
+   "atk": 30.9,
+   "def": 14,
+   "cev": 18,
+   "krit": 14,
+   "blok": 18
+  },
+  "maxHp": 190,
+  "crit": 0.12280701754385964,
+  "block": 0.15254237288135594,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 28.09090909090909,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "A",
+  "level": 10,
+  "stats": {
+   "hp": 292.7,
+   "atk": 49.2,
+   "def": 24,
+   "cev": 28,
+   "krit": 21.5,
+   "blok": 25.5
+  },
+  "maxHp": 293,
+  "crit": 0.17695473251028807,
+  "block": 0.20318725099601595,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 44.72727272727273,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk",
+   "zehir_aynasi"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "A",
+  "level": 13,
+  "stats": {
+   "hp": 354.2,
+   "atk": 60.3,
+   "def": 30,
+   "cev": 34,
+   "krit": 26,
+   "blok": 30
+  },
+  "maxHp": 354,
+  "crit": 0.20634920634920634,
+  "block": 0.23076923076923078,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 54.81818181818182,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk",
+   "zehir_aynasi"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "S",
+  "level": 1,
+  "stats": {
+   "hp": 117,
+   "atk": 17.5,
+   "def": 6,
+   "cev": 10,
+   "krit": 8,
+   "blok": 12
+  },
+  "maxHp": 117,
+  "crit": 0.07407407407407407,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 15.909090909090908,
+  "chains": [
+   "zehirli_dis"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "S",
+  "level": 5,
+  "stats": {
+   "hp": 205.9,
+   "atk": 33.5,
+   "def": 14,
+   "cev": 18,
+   "krit": 14,
+   "blok": 18
+  },
+  "maxHp": 206,
+  "crit": 0.12280701754385964,
+  "block": 0.15254237288135594,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 30.454545454545453,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "S",
+  "level": 10,
+  "stats": {
+   "hp": 317.1,
+   "atk": 53.4,
+   "def": 24,
+   "cev": 28,
+   "krit": 21.5,
+   "blok": 25.5
+  },
+  "maxHp": 317,
+  "crit": 0.17695473251028807,
+  "block": 0.20318725099601595,
+  "dodgeVsSelf": 0.1794871794871795,
+  "dmgVs10": 48.54545454545455,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk",
+   "zehir_aynasi"
+  ]
+ },
+ {
+  "id": "ejder_zehir",
+  "grade": "S",
+  "level": 13,
+  "stats": {
+   "hp": 383.8,
+   "atk": 65.3,
+   "def": 30,
+   "cev": 34,
+   "krit": 26,
+   "blok": 30
+  },
+  "maxHp": 384,
+  "crit": 0.20634920634920634,
+  "block": 0.23076923076923078,
+  "dodgeVsSelf": 0.20238095238095238,
+  "dmgVs10": 59.36363636363637,
+  "chains": [
+   "zehirli_dis",
+   "bogucu_kuyruk",
+   "zehir_aynasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "C",
+  "level": 1,
+  "stats": {
+   "hp": 120,
+   "atk": 13,
+   "def": 10,
+   "cev": 6,
+   "krit": 5,
+   "blok": 12
+  },
+  "maxHp": 120,
+  "crit": 0.047619047619047616,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.05357142857142857,
+  "dmgVs10": 11.818181818181818,
+  "chains": [
+   "boynuz_carpmasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "C",
+  "level": 5,
+  "stats": {
+   "hp": 208,
+   "atk": 29.4,
+   "def": 18,
+   "cev": 10,
+   "krit": 9,
+   "blok": 18.8
+  },
+  "maxHp": 208,
+  "crit": 0.08256880733944955,
+  "block": 0.15824915824915825,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 26.727272727272727,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "C",
+  "level": 10,
+  "stats": {
+   "hp": 318,
+   "atk": 49.9,
+   "def": 28,
+   "cev": 15,
+   "krit": 14,
+   "blok": 27.3
+  },
+  "maxHp": 318,
+  "crit": 0.12280701754385964,
+  "block": 0.21445404556166536,
+  "dodgeVsSelf": 0.11538461538461539,
+  "dmgVs10": 45.36363636363637,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "C",
+  "level": 13,
+  "stats": {
+   "hp": 384,
+   "atk": 62.2,
+   "def": 34,
+   "cev": 18,
+   "krit": 17,
+   "blok": 32.4
+  },
+  "maxHp": 384,
+  "crit": 0.1452991452991453,
+  "block": 0.24471299093655588,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 56.54545454545455,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "B",
+  "level": 1,
+  "stats": {
+   "hp": 124.2,
+   "atk": 13.5,
+   "def": 10,
+   "cev": 6,
+   "krit": 5,
+   "blok": 12
+  },
+  "maxHp": 124,
+  "crit": 0.047619047619047616,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.05357142857142857,
+  "dmgVs10": 12.272727272727273,
+  "chains": [
+   "boynuz_carpmasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "B",
+  "level": 5,
+  "stats": {
+   "hp": 215.3,
+   "atk": 30.4,
+   "def": 18,
+   "cev": 10,
+   "krit": 9,
+   "blok": 18.8
+  },
+  "maxHp": 215,
+  "crit": 0.08256880733944955,
+  "block": 0.15824915824915825,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 27.636363636363637,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "B",
+  "level": 10,
+  "stats": {
+   "hp": 329.1,
+   "atk": 51.6,
+   "def": 28,
+   "cev": 15,
+   "krit": 14,
+   "blok": 27.3
+  },
+  "maxHp": 329,
+  "crit": 0.12280701754385964,
+  "block": 0.21445404556166536,
+  "dodgeVsSelf": 0.11538461538461539,
+  "dmgVs10": 46.90909090909091,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "B",
+  "level": 13,
+  "stats": {
+   "hp": 397.4,
+   "atk": 64.4,
+   "def": 34,
+   "cev": 18,
+   "krit": 17,
+   "blok": 32.4
+  },
+  "maxHp": 397,
+  "crit": 0.1452991452991453,
+  "block": 0.24471299093655588,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 58.545454545454554,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "A",
+  "level": 1,
+  "stats": {
+   "hp": 129.6,
+   "atk": 14,
+   "def": 10,
+   "cev": 6,
+   "krit": 5,
+   "blok": 12
+  },
+  "maxHp": 130,
+  "crit": 0.047619047619047616,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.05357142857142857,
+  "dmgVs10": 12.727272727272727,
+  "chains": [
+   "boynuz_carpmasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "A",
+  "level": 5,
+  "stats": {
+   "hp": 224.6,
+   "atk": 31.8,
+   "def": 18,
+   "cev": 10,
+   "krit": 9,
+   "blok": 18.8
+  },
+  "maxHp": 225,
+  "crit": 0.08256880733944955,
+  "block": 0.15824915824915825,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 28.90909090909091,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "A",
+  "level": 10,
+  "stats": {
+   "hp": 343.4,
+   "atk": 53.9,
+   "def": 28,
+   "cev": 15,
+   "krit": 14,
+   "blok": 27.3
+  },
+  "maxHp": 343,
+  "crit": 0.12280701754385964,
+  "block": 0.21445404556166536,
+  "dodgeVsSelf": 0.11538461538461539,
+  "dmgVs10": 49,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan",
+   "esik_kayasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "A",
+  "level": 13,
+  "stats": {
+   "hp": 414.7,
+   "atk": 67.2,
+   "def": 34,
+   "cev": 18,
+   "krit": 17,
+   "blok": 32.4
+  },
+  "maxHp": 415,
+  "crit": 0.1452991452991453,
+  "block": 0.24471299093655588,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 61.09090909090909,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan",
+   "esik_kayasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "S",
+  "level": 1,
+  "stats": {
+   "hp": 140.4,
+   "atk": 15.2,
+   "def": 10,
+   "cev": 6,
+   "krit": 5,
+   "blok": 12
+  },
+  "maxHp": 140,
+  "crit": 0.047619047619047616,
+  "block": 0.10714285714285714,
+  "dodgeVsSelf": 0.05357142857142857,
+  "dmgVs10": 13.818181818181818,
+  "chains": [
+   "boynuz_carpmasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "S",
+  "level": 5,
+  "stats": {
+   "hp": 243.4,
+   "atk": 34.4,
+   "def": 18,
+   "cev": 10,
+   "krit": 9,
+   "blok": 18.8
+  },
+  "maxHp": 243,
+  "crit": 0.08256880733944955,
+  "block": 0.15824915824915825,
+  "dodgeVsSelf": 0.08333333333333333,
+  "dmgVs10": 31.272727272727273,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "S",
+  "level": 10,
+  "stats": {
+   "hp": 372.1,
+   "atk": 58.4,
+   "def": 28,
+   "cev": 15,
+   "krit": 14,
+   "blok": 27.3
+  },
+  "maxHp": 372,
+  "crit": 0.12280701754385964,
+  "block": 0.21445404556166536,
+  "dodgeVsSelf": 0.11538461538461539,
+  "dmgVs10": 53.09090909090909,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan",
+   "esik_kayasi"
+  ]
+ },
+ {
+  "id": "ejder_tas",
+  "grade": "S",
+  "level": 13,
+  "stats": {
+   "hp": 449.3,
+   "atk": 72.8,
+   "def": 34,
+   "cev": 18,
+   "krit": 17,
+   "blok": 32.4
+  },
+  "maxHp": 449,
+  "crit": 0.1452991452991453,
+  "block": 0.24471299093655588,
+  "dodgeVsSelf": 0.1323529411764706,
+  "dmgVs10": 66.18181818181819,
+  "chains": [
+   "boynuz_carpmasi",
+   "tas_kalkan",
+   "esik_kayasi"
+  ]
+ }
+]
