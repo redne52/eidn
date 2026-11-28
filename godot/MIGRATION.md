@@ -6,11 +6,11 @@ Three.js sürümü (`game/`) **dokunulmadan** kalır ve kuralların referans uyg
 | Katman | Dosya | Satır | Görev | Godot karşılığı |
 |---|---|---|---|---|
 | Kural verisi | src/data/rules.json | 1830 | Bütün sayılar (8 yaratık: 4 ejderha + 4 eski; 27 bölüm) | `godot/data/rules.json` (birebir kopya) |
-| Savaş | src/core/combat.js | 579 | Zincir kombo, Kan Ateşi puanı, bitirici, telgraf/karşı saldırı, durumlar, simülasyon | `scripts/core/rules.gd` — **stat/şans/hasar formülleri taşındı**; tur akışı (playTurn) sonraki aşama |
-| Dünya | src/core/world.js | 938 | Bölgeler, öz, seviye, ölüm/kayıp, dükkân, kamp, kaynak | sonraki aşama |
+| Savaş | src/core/combat.js | 579 | Zincir kombo, Kan Ateşi puanı, bitirici, telgraf/karşı saldırı, durumlar, simülasyon | `scripts/core/combat.gd` — **tamamı taşındı**, olay olay parite testli |
+| Dünya | src/core/world.js | 938 | Bölgeler, öz, seviye, ölüm/kayıp, dükkân, kamp, kaynak | `scripts/core/fight_result.gd` — startFight/finishFight/applyDeath/arriveAtGate taşındı; dükkân, kamp, kaynak, bekçi sonraki aşama |
 | Ruh çekirdekleri | src/core/cores.js | 435 | Kil/Lacivert/Altın/Kader çekirdek, onlu çekiliş, mühür, depo | sonraki aşama |
 | Kayıt | src/core/save.js, migrate.js | 132 | `edin.save.v1` anahtarı, sürüm 3, v1→v2→v3 idempotent geçiş | `scripts/core/save_store.gd` — aynı JSON biçimi, sürüm 3; migrate portu sonraki aşama |
-| RNG | src/core/rng.js | 18 | Tohumlu RNG | savaş portuyla birlikte (parite için aynı algoritma şart) |
+| RNG | src/core/rng.js | 18 | Tohumlu RNG | `scripts/core/rng.gd` — mulberry32, bit düzeyinde aynı |
 | Görsel | src/ui/* | ~3000 | Three.js sahne, model, efekt, ekran | Godot sahneleri ile yeniden yazılır |
 | Modeller | assets/ejder_ates_{hi,lo}.glb | — | Ateş Ejderhası (1 mesh, iskeletli, animasyonsuz, ~3.2k köşe lo) | `assets/models/ejder_ates/ejder_ates.glb` (lo) |
 | Test / araç | test/*.test.mjs, tools/*.mjs | — | 18+ test, denge simülasyonu | `tests/run_tests.gd` + parite fikstürü |
@@ -20,6 +20,13 @@ Three.js sürümü (`game/`) **dokunulmadan** kalır ve kuralların referans uyg
 - **Parite testi:** `tools/gen_fixture.mjs` combat.js'i (değiştirmeden) çalıştırıp 4 ejderha × 4 derece × 4 seviye referans değeri üretir; Godot testi GDScript sonuçlarını bunlarla karşılaştırır. Her yeni taşınan fonksiyon (playTurn, öz formülü, çekirdek çekilişi) aynı yöntemle eklenecek → v2 savaş matematiği değişmeden taşınır.
 - `scripts/core/` saf mantık (sahne/düğüm yok) — `game/src/core` kuralının karşılığı. `scripts/world/` görsel/oynanış.
 - Kayıt biçimi JS ile aynı tutulur; böylece ileride tarayıcı kaydı Godot'ya aktarılabilir.
+
+## 2b. Savaş dilimi (v2 motoru Godot'da)
+- `combat.gd`: `make_combatant`, `start_battle`, `play_turn`, `auto_choice`, `combo_hints`, `can_use` — JS ile aynı adlar (snake_case), aynı olay sözlükleri.
+- Parite: `tools/gen_battles.mjs` 400 rastgele savaş üretir (4 ejderha × derece × seviye 1–13, bütün canavarlar ve bekçiler, ayna yaratık, öğretici, eşya, kaçış, zorla bitirici). Godot her turun olaylarını, can/puan/niyet/telgraf/zincir ipuçlarını JS ile karşılaştırır. Bir kez 3000 savaşla da doğrulandı.
+- `fight_result.gd`: savaş sonucu → v3 kayıt. Öz = (10+5×sv)×renk×bölge×test; şekel; eşya düşmesi; kemer eşitleme; güçlendirme sayacı; kaçışta 4 birim itme; ölümde korumalı sefer, öz kaybı, yaralı süresi, kapıya dönüş (öz yatırma + seviye atlama + can dolumu). İdempotent. `tools/gen_results.mjs` gerçek world.js oyunundan 400 önce/sonra kaydı üretir; Godot bunları alan alan eşler.
+- **Henüz taşınmayanlar** (sonuçta `unsupported` olarak işaretlenir, sahnede tetiklenmez): bekçi ödülü (bölge açma/tablet), nadir canavar ve bekçi çekirdek düşmesi, çekirdek ölüm kaybı, eski yumurta çatlaması, yaralı sürenin oynanışa etkisi.
+- Sahne: Kıyı (60×60), 2 Basmu + 1 Yabani Kulullu. Yaklaş → E ile savaş, 1–7 tuşları/düğmeler veya Boşluk (otomatik). Zaferde ruh yutma efekti (süre `absorbFx.durations`), canavar 45 sn sonra doğar. Kapıda G ile taşınan öz yatırılır, seviye atlanır. Kayıt `user://edin_save.json` (JS ile aynı biçim; `tools/check_save.mjs` Three.js'te açılabildiğini doğrular).
 
 ## 3. Model hattı (Ateş Ejderhası)
 - Yol düzeni: `res://assets/models/<yaratık_id>/<yaratık_id>.glb`. `dragon_model.gd` modeli bulur, boyunu ölçekler, varsa ilk animasyonu oynatır; model yoksa kapsül gösterir.
@@ -32,6 +39,6 @@ Bu oturumda Tripo MCP bağlayıcısı **yok** (claude.ai bağlayıcı dizininde 
 ## Çalıştırma
 ```
 godot --path godot                                  # oyun (WASD, tekerlek)
-godot --headless --path godot -s res://tests/run_tests.gd   # testler
+godot/tools/test.sh                                 # bütün Godot testleri + kayıt uyumu
 godot/tools/sync_rules.sh                           # rules.json değişince
 ```

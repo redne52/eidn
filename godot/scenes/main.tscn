@@ -1,9 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/follow_camera.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/world/dragon_model.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/world/hud.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/world/battle_ui.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="5"]
 
 [sub_resource type="PlaneMesh" id="m_ground"]
@@ -18,6 +18,14 @@ size = Vector3(60, 0.2, 60)
 [sub_resource type="CapsuleShape3D" id="s_player"]
 radius = 0.5
 height = 1.6
+
+[sub_resource type="BoxMesh" id="m_gate"]
+size = Vector3(3, 3, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="mat_gate"]
+albedo_color = Color(0.45, 0.35, 0.6, 1)
+emission_enabled = true
+emission = Color(0.3, 0.2, 0.6, 1)
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -57,6 +65,18 @@ shape = SubResource("s_player")
 [node name="Model" type="Node3D" parent="Player"]
 script = ExtResource("3")
 
+[node name="Gate" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 26)
+mesh = SubResource("m_gate")
+surface_material_override/0 = SubResource("mat_gate")
+
+[node name="GateLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 26)
+billboard = 1
+text = "Kapı"
+font_size = 64
+outline_size = 10
+
 [node name="Camera" type="Camera3D" parent="."]
 script = ExtResource("2")
 target_path = NodePath("../Player")
@@ -66,4 +86,19 @@ target_path = NodePath("../Player")
 [node name="Info" type="Label" parent="HUD"]
 offset_left = 16.0
 offset_top = 16.0
+
+[node name="Prompt" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -140.0
+offset_right = 200.0
+offset_bottom = -110.0
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="Battle" type="Control" parent="HUD"]
 script = ExtResource("4")
