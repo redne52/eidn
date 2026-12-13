@@ -42,6 +42,46 @@ func _ready() -> void:
 func walk(amount: float) -> void:
 	if rig: rig.walk(amount)
 
+# ---------------------------------------------------------------- görünen ekipman (Adım 4)
+# Tripo zırh modelleri gelene kadar geçici plakalar: kemiğe bağlı (BoneAttachment3D), boyu kemiğin kendi
+# uzunluğundan, rengi eşyanın kalitesinden.
+var gear_nodes := []
+
+func set_gear(R: Dictionary, save: Dictionary) -> void:
+	for n in gear_nodes: if is_instance_valid(n): n.queue_free()
+	gear_nodes.clear()
+	if rig == null or not rig.ready_ok: return
+	var map: Dictionary = rig.map
+	for it in EdinGear.equipped_items(save):
+		if int(it["dur"]) <= 0 or not R["gear"]["slots"][it["slot"]].get("visible", false): continue
+		var col := Color(R["gear"]["qualities"][it["quality"]]["color"])
+		# Şimdilik yalnız kanat zırhı: kanat kemikleri gövde dışında olduğu için plaka görünür.
+		# Baş/boyun/göğüs/bacak kemikleri gövdenin içinden geçer; o yuvalar Tripo zırh modelleri gelince görünecek.
+		if it["slot"] == "kanat":
+			for side in ["wingL", "wingR"]:
+				for k in ["upper", "fore", "hand"]:
+					if map[side].has(k): _plate(map[side][k], col, 0.6, 0.16, it["quality"])
+
+func _plate(raw_bone: String, col: Color, wfrac: float, tfrac: float, quality: String) -> void:
+	var sk: Skeleton3D = rig.sk
+	var bname := EdinDragonRigNames.godot_name(raw_bone)
+	var i := sk.find_bone(bname)
+	if i < 0: return
+	var kids := sk.get_bone_children(i)
+	var v := sk.get_bone_rest(kids[0]).origin if kids.size() > 0 else Vector3(0, 0.08, 0)
+	var L := v.length()
+	if L < 0.0001: return
+	var att := BoneAttachment3D.new(); att.bone_name = bname; sk.add_child(att)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(L * wfrac, L * tfrac, L * 0.92); mi.mesh = bm
+	mi.position = v * 0.5
+	mi.basis = Basis.looking_at(v.normalized(), Vector3.UP if absf(v.normalized().dot(Vector3.UP)) < 0.95 else Vector3.FORWARD)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.55, 0.38, 0.2).lerp(col, 0.6); m.metallic = 0.75; m.roughness = 0.35
+	if quality in ["mor", "altin", "kizil"]: m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.4
+	mi.material_override = m
+	att.add_child(mi)
+	gear_nodes.append(att)
+
 ## Ölümden sonra ayağa kalkar (kapıda)
 func revive() -> void:
 	if rig: rig.revive()

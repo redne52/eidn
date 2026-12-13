@@ -14,16 +14,22 @@ var tpl: Dictionary
 func _init(rules: Dictionary, new_game_tpl: Dictionary) -> void:
 	R = rules; tpl = new_game_tpl
 
-func new_save(lv: int) -> Dictionary:
+## gear_q: "" ekipmansız; aksi hâlde 8 yuvanın hepsi bu kalitede, ejderhanın seviyesinde (Kıyı eşyaları)
+func new_save(lv: int, gear_q := "") -> Dictionary:
 	var s: Dictionary = tpl.duplicate(true)
 	s["creature"]["level"] = lv
 	s["flags"]["firstFightDone"] = true
+	if gear_q != "":
+		var grng := EdinRng.new(777 + lv)
+		for b in ["basmu_boynuz_migfer", "basmu_pul_gogus", "basmu_zehir_pence", "basmu_deri_bacak", "kulullu_yuzgec_kanat", "kulullu_pul_boyun", "kulullu_kilcik_kuyruk", "kulullu_inci_tilsim"]:
+			var it := EdinGear.make_item(R, s, b, lv, gear_q, grng)
+			EdinGear.add_item(R, s, it); EdinGear.equip(R, s, it["uid"])
 	var cb := EdinCombat.new(R)
-	s["creature"]["hp"] = cb.make_combatant({"kind": "creature", "id": "ejder_ates", "level": lv, "grade": s["creature"]["grade"]})["maxHp"]
+	s["creature"]["hp"] = EdinFightResult.new(R).max_hp(s)
 	return s
 
-func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int) -> Dictionary:
-	var save := new_save(lv)
+func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int, gear_q := "") -> Dictionary:
+	var save := new_save(lv, gear_q)
 	var rng := EdinRng.new(seed)
 	var fd := EdinField.new(R, save, "kiyi", rng)
 	var P: Dictionary = R["field"]["player"]; var M: Dictionary = R["field"]["monster"]
@@ -105,4 +111,4 @@ func _choose(fd: EdinField, heavy_ok: bool) -> String:
 	return "quick"
 
 func max_hp(save: Dictionary) -> float:
-	return EdinCombat.new(R).make_combatant({"kind": "creature", "id": "ejder_ates", "level": int(save["creature"]["level"]), "grade": save["creature"]["grade"]})["maxHp"]
+	return EdinFightResult.new(R).max_hp(save)
