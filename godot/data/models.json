@@ -1,0 +1,7 @@
+{
+ "_not": "Godot görsel model ayarları (oyun sayısı değil). rotY: modeli oyunun +Z ileri yönüne çeviren dönüş (radyan, game/src/ui/assets.json ile aynı). rig: kemik haritası; varsa dragon_rig.gd ile kemik kemik prosedürel animasyon.",
+ "ejder_ates": {
+  "rotY": 1.5708,
+  "rig": "res://data/rig_ates.json"
+ }
+}
