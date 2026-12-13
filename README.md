@@ -1,6 +1,19 @@
 # EDİN — kaynak kod (README / BENİ OKU)
 
-Tarayıcıda çalışan Three.js prototipi (Godot değil). Tek kişilik; mobil yatay ekran.
+Mezopotamya temalı 3B yaratık RPG'si. Tek kişilik; mobil yatay ekran.
+
+**Motor: Godot 4.4 (`godot/`).** 13 Aralık 2026'da "Edin Premium" planıyla Godot'ya geçildi. Aşağıdaki Three.js prototipi (`game/`) yedek ve kural referansı olarak kalır.
+
+## Godot projesi (`godot/`)
+- `scripts/core/` — saf mantık: `combat.gd` (v2 savaş, JS ile birebir), `fight_result.gd` (savaş sonucu → kayıt), `rules.gd`, `rng.gd`, `save_store.gd`
+- `scripts/world/` — oynanış ve görsel: oyuncu, kamera, canavar, savaş arayüzü, dokunmatik joystick (`touch_stick.gd`) ve eylem düğmesi (`touch_button.gd`)
+- `data/kiyi_layout.json` — Kıyı haritasının yerleşimi; `docs/kiyi_harita.png` bu dosyadan çizilir (`tools/render_map.py`)
+- `assets/TRIPO-URETIM.md` — Tripo model üretim listesi ve kuralları
+- `tests/` + `tools/test.sh` — parite testleri (400 savaş, 400 kayıt) ve sahne testi
+- `tools/screenshot.gd` — ekransız sunucuda ekran görüntüsü (görsel kontrol)
+- `export_presets.cfg` + `.github/workflows/godot-apk.yml` — Android APK (debug, arm64). `android/debug.keystore` yalnız test imzası içindir (şifre: android); mağaza sürümü ayrı anahtarla imzalanacak.
+
+## Three.js prototipi (`game/`)
 
 ## Önce bunları oku (dosya yolları zip'in köküne göredir)
 1. `game/CONTRACT.md` — modüllerin görevleri ve API sözleşmesi
