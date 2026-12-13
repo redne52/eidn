@@ -1,6 +1,6 @@
 # Edin — Godot testleri + Android APK (debug).
 # Her dalda: npm testleri, Godot testleri, APK (indirilebilir "edin-apk" eki).
-# main dalında ayrıca "son-apk" ön sürümü güncellenir: telefondan doğrudan indirilebilir.
+# APK ayrıca Releases'e ön sürüm olarak yüklenir (main: "son-apk", diğer dallar: "test-<dal>"): telefondan doğrudan indirilir.
 name: Godot APK
 
 on:
@@ -103,12 +103,18 @@ jobs:
           path: godot/build/edin.apk
           retention-days: 30
 
-      - name: "main: son-apk ön sürümünü güncelle"
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      - name: "APK'yı sürüm olarak yayınla (main: son-apk, diğer dallar: test-<dal>)"
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
         run: |
+          if [ "$BRANCH" = "main" ]; then
+            TAG=son-apk; TITLE="Edin — son APK (main)"
+          else
+            TAG="test-$(echo "$BRANCH" | tr -c 'a-zA-Z0-9-' '-' | sed 's/-*$//')"; TITLE="Edin — test APK ($BRANCH)"
+          fi
           cp godot/build/edin.apk edin.apk
-          gh release delete son-apk --yes --cleanup-tag || true
-          gh release create son-apk edin.apk --prerelease --title "Edin — son APK" \
-            --notes "main dalından otomatik derlendi: ${GITHUB_SHA::7}. Telefonda indirip kur (bilinmeyen kaynaklara izin vermen gerekebilir)."
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" edin.apk --prerelease --target "$GITHUB_SHA" --title "$TITLE" \
+            --notes "Otomatik derlendi: dal $BRANCH, işleme ${GITHUB_SHA::7}. Telefonda indirip kur; bilinmeyen kaynaklardan kuruluma izin vermen gerekebilir. Test imzalıdır, eski sürümün üstüne kurulur."
