@@ -1,15 +1,17 @@
-# Edin — Oyuncu ejderhası: WASD hareketi, kameraya göre yön. Hız rules.json constants.moveSpeed.
+# Edin — Oyuncu ejderhası: WASD ya da dokunmatik joystick, kameraya göre yön. Hız rules.json constants.moveSpeed.
 extends CharacterBody3D
 
 @export var creature_id := "ejder_ates"
 @export var turn_speed := 10.0
 var speed := 5.0
 var camera: Camera3D
+var touch_dir := Vector2.ZERO  # dokunmatik joystick (touch_stick.gd); boşken klavye geçerli
 
 func _ready() -> void:
 	speed = float(Rules.c()["moveSpeed"])
 
 func input_dir() -> Vector2:
+	if touch_dir.length() > 0.0: return touch_dir
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 func _physics_process(delta: float) -> void:

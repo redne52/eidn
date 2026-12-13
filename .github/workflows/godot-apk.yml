@@ -1,0 +1,114 @@
+# Edin — Godot testleri + Android APK (debug).
+# Her dalda: npm testleri, Godot testleri, APK (indirilebilir "edin-apk" eki).
+# main dalında ayrıca "son-apk" ön sürümü güncellenir: telefondan doğrudan indirilebilir.
+name: Godot APK
+
+on:
+  push:
+    paths: ["godot/**", "game/**", ".github/workflows/godot-apk.yml"]
+  pull_request:
+    paths: ["godot/**", "game/**", ".github/workflows/godot-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.4.1"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: npm testleri (Three.js sürümü + kural kopyası eşitliği)
+        working-directory: game
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Godot indir
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Godot testleri (v2 savaş paritesi, kayıt uyumu)
+        run: bash godot/tools/test.sh
+
+      - name: Dışa aktarma şablonları (önbellek)
+        id: tpl
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-templates-${{ env.GODOT_VERSION }}
+
+      - name: Dışa aktarma şablonlarını indir
+        if: steps.tpl.outputs.cache-hit != 'true'
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O tpl.tpz
+          unzip -q tpl.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          rm -rf tpl.tpz templates
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android ayarları
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${GITHUB_WORKSPACE}/godot/android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cat ~/.config/godot/editor_settings-4.4.tres
+          ls "${ANDROID_HOME}/build-tools" | tail -3
+
+      - name: APK derle
+        working-directory: godot
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/godot/android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          godot --headless --import >/dev/null 2>&1 || true
+          godot --headless --export-debug "Android" build/edin.apk 2>&1 | tee export.log
+          test -s build/edin.apk || { echo "APK üretilemedi"; exit 1; }
+          ls -la build/edin.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edin-apk
+          path: godot/build/edin.apk
+          retention-days: 30
+
+      - name: "main: son-apk ön sürümünü güncelle"
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp godot/build/edin.apk edin.apk
+          gh release delete son-apk --yes --cleanup-tag || true
+          gh release create son-apk edin.apk --prerelease --title "Edin — son APK" \
+            --notes "main dalından otomatik derlendi: ${GITHUB_SHA::7}. Telefonda indirip kur (bilinmeyen kaynaklara izin vermen gerekebilir)."
