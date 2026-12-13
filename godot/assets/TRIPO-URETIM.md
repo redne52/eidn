@@ -13,6 +13,12 @@ Tarayıcıda Tripo hesabınla giriş yap. Claude Code araçların göründüğü
 
 > godot/assets/TRIPO-URETIM.md dosyasını oku ve 1. partiyi üret.
 
+## İş bölümü (13 Aralık 2026 kararı)
+
+- **Claude Code (kullanıcının bilgisayarı):** Yalnız modelleri üretir, optimize eder, `godot/assets/models/<id>/` altına koyar, model raporunu yazar ve pull request açar. Oyun kodunu değiştirmez.
+- **Claude (sohbetteki ana oturum):** Kodlama, testler, APK ve Windows derlemeleri. Gelen modelleri oyuna bağlar: yön, boy, kemik haritası, animasyon.
+- **Kullanıcı:** Kredi onayı, önizleme onayı, telefonda ve bilgisayarda test.
+
 ## 2. Kurallar (Claude Code bunlara uyar)
 
 - **Kredi:** Her partiden önce kaç model üretileceğini ve tahmini krediyi kullanıcıya söyle, onay al. Toplam üst sınır 2.000 kredi (godot/MIGRATION.md). Onaysız üretim yok.
@@ -25,7 +31,15 @@ Tarayıcıda Tripo hesabınla giriş yap. Claude Code araçların göründüğü
   `cd game && node tools/optimize_glb.mjs <indirilen.glb> ../godot/assets/models/<id>/<id>.glb <üçgen> <doku>`
   Üçgen ve doku hedefleri tablodadır.
 - **Yerleşim:** `godot/assets/models/<id>/<id>.glb`. Sonra `cd godot && godot --headless --import`, ardından `godot/tools/test.sh`.
-- **Teslim:** Her parti ayrı dal + pull request. Açıklamada model adları, üçgen sayıları, dosya boyutları, harcanan kredi ve önizleme görüntüleri olsun.
+- **Oyun koduna dokunma:** `godot/scripts`, `godot/data`, `game/` değişmez. Yalnız `godot/assets/models/<id>/` altına dosya eklenir.
+- **Model raporu:** Her modelin klasörüne `MODEL.md` yaz:
+  - kullanılan Tripo talimatı ve harcanan kredi;
+  - üçgen sayısı ve dosya boyutu (optimize öncesi ve sonrası);
+  - iskelet var mı, kemik sayısı ve kemik adlarından 10 örnek;
+  - gömülü animasyonların adları;
+  - **modelin baktığı yön**: GLB'de burnu hangi eksene bakıyor (+X, −X, +Z, −Z). Ateş Ejderhası −X'e bakıyordu, bu yüzden oyunda yan yürüdü.
+  - önizleme görüntüsünün yolu (aynı klasörde `onizleme.png`).
+- **Teslim:** Her parti ayrı dal + pull request. Açıklamada model adları, üçgen sayıları, dosya boyutları, harcanan kredi ve önizleme görüntüleri olsun. Testler (`godot/tools/test.sh`) geçmeli. Birleştirmeyi kullanıcı yapar; ardından ana oturum modeli oyuna bağlar.
 
 **Ortak stil cümlesi:**
 `stylized semi-realistic fantasy game asset, ancient Mesopotamian (Sumerian and Babylonian) design language, hand-painted PBR textures, warm sunset palette with lapis lazuli blue and gold accents, clean silhouette readable from a high mobile game camera, single object, centered, no ground plane, no base`
