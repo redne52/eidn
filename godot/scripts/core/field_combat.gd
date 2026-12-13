@@ -31,7 +31,9 @@ func _make_player() -> Dictionary:
 	var popts := {"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"], "hp": c["hp"]}
 	var bf: Dictionary = save.get("buffs", {"atk": 0, "fights": 0})
 	if bf.get("fights", 0) > 0 and bf.get("atk", 0): popts["mods"] = {"atk": 1.0 + bf["atk"]}
-	return cb.make_combatant(popts)
+	var p := cb.make_combatant(popts)
+	if save.has("gear"): EdinGear.apply(R, p, save)   # Adım 4: ekipman bonusları
+	return p
 
 ## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
 func engage(key: String, monster: Dictionary) -> Dictionary:
@@ -201,6 +203,7 @@ func _after(key: String, events: Array) -> void:
 		events.append({"type": "end", "winner": "player", "key": key})
 		var res := fr.finish(save, b, zone_id, rng)
 		res["key"] = key
+		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") else null   # Adım 4: ganimet (kayda sahne ekler)
 		results.append(res)
 		_maybe_close()
 		return

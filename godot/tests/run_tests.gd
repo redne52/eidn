@@ -35,6 +35,8 @@ func _run() -> void:
 	print("  ✓ savaş sonucu → kayıt paritesi: %d savaş" % nr)
 	# 1d) saha savaşı (gerçek zamanlı) — v2 ile eşitlik ve denge sınırları
 	load("res://tests/test_field.gd").run(R.data, check)
+	# 1e) ekipman ve ganimet (Adım 4)
+	load("res://tests/test_gear.gd").run(R.data, check)
 	# 2) oynanabilir ejderhalar
 	check(R.playable_ids() == R.data.start.creatureChoice, "oynanabilir id = start.creatureChoice")
 	# 3) kayıt gidiş-dönüş
