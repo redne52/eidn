@@ -84,6 +84,7 @@ func player_attack(key: String, move: String) -> Array:
 			events.append({"type": "status", "on": "enemy", "status": "sersem", "turns": R["statusEffects"]["sersem"]["turns"]})
 	else:
 		cb._do_move(b, player, move, events)
+	_tag(events, key)
 	_after(key, events)
 	return events
 
@@ -102,6 +103,7 @@ func player_breath(main_key: String, others: Array) -> Array:
 	var k: Dictionary = R["combat2"]
 	var mult: float = k["finisherBase"] + (k["finisherPerPoint"] + (fe.get("perPointBonus", 0) if fe.get("perPointBonus") else 0)) * pts
 	cb._do_finisher(b, player, events)
+	_tag(events, main_key)
 	last_hit_t = time
 	_after(main_key, events)
 	for ok in others:
@@ -111,6 +113,7 @@ func player_breath(main_key: String, others: Array) -> Array:
 		var ev2 := []
 		cb._strike(b2, player, f2["e"], {"move": "finisher", "mult": mult * float(F["player"]["breathSplashMult"]), "undodgeable": true,
 			"forceCrit": bool(fe.get("critAtMax", false) and pts >= k["maxPoints"]), "name": fin["name"]}, ev2)
+		_tag(ev2, ok)
 		_after(ok, ev2)
 		events.append_array(ev2)
 	return events
@@ -145,12 +148,13 @@ func enemy_strike(key: String, intent: String, hit: bool) -> Array:
 	var f: Dictionary = foes[key]; var b: Dictionary = f["b"]; var e: Dictionary = f["e"]
 	b["turn"] = _turn_of(f)
 	if not hit:
-		events.append({"type": "hit", "by": "enemy", "move": intent, "result": "dodge", "dmg": 0, "field": true})
+		events.append({"type": "hit", "by": "enemy", "move": intent, "result": "dodge", "dmg": 0, "field": true, "key": key})
 		if intent == "finisher":  # boşa giden bitirici de puanları harcar
 			e["points"] = 0; e["history"] = []
 		return events
 	if intent == "finisher" and e["points"] >= 1: cb._do_finisher(b, e, events)
 	else: cb._do_move(b, e, "heavy" if intent == "heavy" else "quick", events)
+	_tag(events, key)
 	_after(key, events)
 	return events
 
@@ -167,15 +171,22 @@ func tick(dt: float) -> Array:
 		var keys := engaged_keys()
 		if keys.is_empty(): break
 		var first: Dictionary = foes[keys[0]]
-		cb._end_of_turn({"turn": _turn_of(first), "player": player, "enemy": _dummy}, events)
+		var pev := []
+		cb._end_of_turn({"turn": _turn_of(first), "player": player, "enemy": _dummy}, pev)
+		_tag(pev, keys[0]); events.append_array(pev)
 		_check_player(keys[0])          # oyuncu zehirden ölebilir: savaş burada biter
 		if player == null: break
 		for key in keys:
 			if player == null or not foes.has(key): break   # ölüm ya da son canavar: liste kapandı
 			var f: Dictionary = foes[key]
-			cb._end_of_turn({"turn": _turn_of(f), "player": _dummy, "enemy": f["e"]}, events)
+			var fev := []
+			cb._end_of_turn({"turn": _turn_of(f), "player": _dummy, "enemy": f["e"]}, fev)
+			_tag(fev, key); events.append_array(fev)
 			_after(key, [])
 	return events
+
+static func _tag(events: Array, key: String) -> void:
+	for ev in events: if not ev.has("key"): ev["key"] = key
 
 # ---------------------------------------------------------------- sonuç
 var results := []   # tamamlanan savaşların fight_result sonuçları (sahne okur ve boşaltır)

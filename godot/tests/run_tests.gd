@@ -61,6 +61,8 @@ func _run() -> void:
 		m.free()
 	# 6) oynanabilir dilim: sahnede düşmana yaklaş, savaş, ruh yut, kaydet
 	await _scene_playtest()
+	# 6b) saha savaşı sahnede: saldır basılı → canavar ölür, ödül kayda; ölüm → kapı
+	await _field_scene_test()
 	# 7) ejderha kemik animatörü: harita eşleşir, yürüyüşte bacak, eylemde çene oynar, sonra bind pozuna döner
 	await _rig_test()
 	# 8) savaş arayüzü: düğmeler ekranın içinde (1280×720 tasarım alanı)
@@ -72,7 +74,7 @@ func _scene_playtest() -> void:
 	var sp := "user://scene_test_save.json"
 	if FileAccess.file_exists(sp): DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
 	var m: Node = load("res://scenes/main.tscn").instantiate()
-	m.fast = true; m.save_path = sp
+	m.fast = true; m.save_path = sp; m.field_enabled = false   # v2 düellosu (bekçiler için korunan yol)
 	root.add_child(m)
 	await process_frame
 	check(m.enemies.size() == 3, "sahnede 3 canavar")
@@ -149,3 +151,46 @@ func _battle_ui_test() -> void:
 		check(screen.encloses(r) and r.size.x >= 150, "savaş düğmesi ekranda: %s %s" % [id, r])
 	host.queue_free()
 	print("  ✓ savaş arayüzü: %d düğme ekranın içinde" % ui.buttons.size())
+
+func _field_scene_test() -> void:
+	var sp := "user://field_test_save.json"
+	if FileAccess.file_exists(sp): DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
+	var m: Node = load("res://scenes/main.tscn").instantiate()
+	m.fast = true; m.save_path = sp
+	root.add_child(m)
+	await process_frame
+	var ctl = m.field_ctl
+	check(ctl != null and ctl.btn.size() == 4, "saha denetleyicisi ve 4 eylem düğmesi")
+	m.save["flags"]["firstFightDone"] = true
+	Engine.time_scale = 4.0
+	var e = m.enemies[0]
+	e.level = 1   # adil savaş: aynı seviye (rastgele seviye 3 çıkarsa kaçınmayan ejderha kaybedebilir)
+	m.player.global_position = e.global_position + Vector3(1.8, 0.1, 0)
+	var w0: int = int(m.save["stats"].get("wins", 0)); var oz0: float = m.save["carriedOz"]
+	ctl.held_quick = true; ctl.press("quick")
+	var frames := 0
+	while e.alive and e.state != "dying" and frames < 4000:
+		await process_frame; frames += 1
+		if not ctl.in_fight() and e.state == "idle" and frames > 60: ctl.press("quick")
+	ctl.held_quick = false
+	check(int(m.save["stats"].get("wins", 0)) == w0 + 1, "sahada canavar öldürüldü (galibiyet +1)")
+	check(m.save["carriedOz"] > oz0, "sahada öz kazanıldı (%d)" % int(m.save["carriedOz"] - oz0))
+	check(not e.alive, "ölen canavar haritadan kalktı")
+	var disk = SaveStore.load_save(sp)
+	check(disk != null and int(disk["stats"]["wins"]) == w0 + 1, "saha zaferi diske yazıldı")
+	# ölüm: can 1 ile en yakın canavarın yanına, saldırmadan bekle
+	var e2 = null
+	for x in m.enemies: if x.alive: e2 = x
+	m.save["creature"]["hp"] = 1
+	m.player.global_position = e2.global_position + Vector3(1.5, 0.1, 0)
+	var l0: int = int(m.save["stats"].get("losses", 0))
+	frames = 0
+	while int(m.save["stats"].get("losses", 0)) == l0 and frames < 3000:
+		await process_frame; frames += 1
+	check(int(m.save["stats"].get("losses", 0)) == l0 + 1, "sahada ölüm işlendi (yenilgi +1)")
+	check(m.player.global_position.distance_to(m.gate_pos) < 4.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
+	check(not ctl.in_fight(), "ölümden sonra savaş kapandı")
+	Engine.time_scale = 1.0
+	print("  ✓ saha savaşı sahnede: zafer ve ölüm (%d kare)" % frames)
+	m.queue_free()
+	await process_frame
