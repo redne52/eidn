@@ -11,7 +11,7 @@ Mezopotamya temalı 3B yaratık RPG'si. Tek kişilik; mobil yatay ekran.
 - `assets/TRIPO-URETIM.md` — Tripo model üretim listesi ve kuralları
 - `tests/` + `tools/test.sh` — parite testleri (400 savaş, 400 kayıt) ve sahne testi
 - `tools/screenshot.gd` — ekransız sunucuda ekran görüntüsü (görsel kontrol)
-- `export_presets.cfg` + `.github/workflows/godot-apk.yml` — Android APK (debug, arm64). `android/debug.keystore` yalnız test imzası içindir (şifre: android); mağaza sürümü ayrı anahtarla imzalanacak.
+- `export_presets.cfg` + `.github/workflows/godot-apk.yml` — Android APK (debug, arm64) ve Windows sürümü (tek Edin.exe, zip içinde). `android/debug.keystore` yalnız test imzası içindir (şifre: android); mağaza sürümü ayrı anahtarla imzalanacak.
 
 ## Three.js prototipi (`game/`)
 
