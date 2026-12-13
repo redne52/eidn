@@ -33,6 +33,10 @@ func _run() -> void:
 	# 1c) world.js savaş sonucu → kayıt paritesi
 	var nr = load("res://tests/test_results.gd").run(R.data, check)
 	print("  ✓ savaş sonucu → kayıt paritesi: %d savaş" % nr)
+	# 1d) saha savaşı (gerçek zamanlı) — v2 ile eşitlik ve denge sınırları
+	load("res://tests/test_field.gd").run(R.data, check)
+	# 1e) ekipman ve ganimet (Adım 4)
+	load("res://tests/test_gear.gd").run(R.data, check)
 	# 2) oynanabilir ejderhalar
 	check(R.playable_ids() == R.data.start.creatureChoice, "oynanabilir id = start.creatureChoice")
 	# 3) kayıt gidiş-dönüş
@@ -59,6 +63,10 @@ func _run() -> void:
 		m.free()
 	# 6) oynanabilir dilim: sahnede düşmana yaklaş, savaş, ruh yut, kaydet
 	await _scene_playtest()
+	# 6b) saha savaşı sahnede: saldır basılı → canavar ölür, ödül kayda; ölüm → kapı
+	await _field_scene_test()
+	# 6c) ekipman sahnede: yerdeki ganimet toplanır, ekipman ekranı açılır, kuşanma bonusu ve kanat zırhı görünür
+	await _gear_scene_test()
 	# 7) ejderha kemik animatörü: harita eşleşir, yürüyüşte bacak, eylemde çene oynar, sonra bind pozuna döner
 	await _rig_test()
 	# 8) savaş arayüzü: düğmeler ekranın içinde (1280×720 tasarım alanı)
@@ -70,7 +78,7 @@ func _scene_playtest() -> void:
 	var sp := "user://scene_test_save.json"
 	if FileAccess.file_exists(sp): DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
 	var m: Node = load("res://scenes/main.tscn").instantiate()
-	m.fast = true; m.save_path = sp
+	m.fast = true; m.save_path = sp; m.field_enabled = false   # v2 düellosu (bekçiler için korunan yol)
 	root.add_child(m)
 	await process_frame
 	check(m.enemies.size() == 3, "sahnede 3 canavar")
@@ -147,3 +155,95 @@ func _battle_ui_test() -> void:
 		check(screen.encloses(r) and r.size.x >= 150, "savaş düğmesi ekranda: %s %s" % [id, r])
 	host.queue_free()
 	print("  ✓ savaş arayüzü: %d düğme ekranın içinde" % ui.buttons.size())
+
+func _field_scene_test() -> void:
+	var sp := "user://field_test_save.json"
+	if FileAccess.file_exists(sp): DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
+	var m: Node = load("res://scenes/main.tscn").instantiate()
+	m.fast = true; m.save_path = sp
+	root.add_child(m)
+	await process_frame
+	var ctl = m.field_ctl
+	check(ctl != null and ctl.btn.size() == 4, "saha denetleyicisi ve 4 eylem düğmesi")
+	m.save["flags"]["firstFightDone"] = true
+	Engine.time_scale = 4.0
+	var e = m.enemies[0]
+	e.level = 1   # adil savaş: aynı seviye (rastgele seviye 3 çıkarsa kaçınmayan ejderha kaybedebilir)
+	m.player.global_position = e.global_position + Vector3(1.8, 0.1, 0)
+	var w0: int = int(m.save["stats"].get("wins", 0)); var oz0: float = m.save["carriedOz"]
+	ctl.held_quick = true; ctl.press("quick")
+	var frames := 0
+	while e.alive and e.state != "dying" and frames < 4000:
+		await process_frame; frames += 1
+		if not ctl.in_fight() and e.state == "idle" and frames > 60: ctl.press("quick")
+	ctl.held_quick = false
+	check(int(m.save["stats"].get("wins", 0)) == w0 + 1, "sahada canavar öldürüldü (galibiyet +1)")
+	check(m.save["carriedOz"] > oz0, "sahada öz kazanıldı (%d)" % int(m.save["carriedOz"] - oz0))
+	check(not e.alive, "ölen canavar haritadan kalktı")
+	var disk = SaveStore.load_save(sp)
+	check(disk != null and int(disk["stats"]["wins"]) == w0 + 1, "saha zaferi diske yazıldı")
+	# ölüm: can 1 ile en yakın canavarın yanına, saldırmadan bekle
+	var e2 = null
+	for x in m.enemies: if x.alive: e2 = x
+	m.save["creature"]["hp"] = 1
+	m.player.global_position = e2.global_position + Vector3(1.5, 0.1, 0)
+	var l0: int = int(m.save["stats"].get("losses", 0))
+	frames = 0
+	while int(m.save["stats"].get("losses", 0)) == l0 and frames < 3000:
+		await process_frame; frames += 1
+	check(int(m.save["stats"].get("losses", 0)) == l0 + 1, "sahada ölüm işlendi (yenilgi +1)")
+	check(m.player.global_position.distance_to(m.gate_pos) < 4.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
+	check(not ctl.in_fight(), "ölümden sonra savaş kapandı")
+	Engine.time_scale = 1.0
+	print("  ✓ saha savaşı sahnede: zafer ve ölüm (%d kare)" % frames)
+	m.queue_free()
+	await process_frame
+
+func _gear_scene_test() -> void:
+	var sp := "user://gear_test_save.json"
+	if FileAccess.file_exists(sp): DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
+	var m: Node = load("res://scenes/main.tscn").instantiate()
+	m.fast = true; m.save_path = sp
+	root.add_child(m)
+	await process_frame
+	var R: Dictionary = m.get_node("/root/Rules").data
+	var s: Dictionary = m.save
+	check(s.has("gear") and s["gear"]["items"].is_empty(), "sahnede kayda ekipman alanı eklendi")
+	var ctl = m.field_ctl
+	var it := EdinGear.make_item(R, s, "kulullu_yuzgec_kanat", 1, "altin", EdinRng.new(3))
+	ctl.spawn_loot(m.player.global_position, it)
+	for i in 5: await process_frame
+	check(EdinGear.find(s, it["uid"]) != null and ctl.loots.is_empty(), "yerdeki ganimet üstüne yürüyünce çantaya girdi")
+	check(SaveStore.load_save(sp)["gear"]["items"].size() == 1, "toplanan eşya diske yazıldı")
+	ctl.open_gear()
+	await process_frame
+	check(ctl.gear_ui.visible and m.player.locked, "ekipman ekranı açıldı (ejderha bekler)")
+	ctl.gear_ui._pick(it["uid"]); ctl.gear_ui._equip_toggle()
+	await process_frame
+	check(s["gear"]["equipped"].get("kanat") == it["uid"], "ekrandan kuşanıldı")
+	var rm: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rig_ates.json"))
+	var want := 0
+	for side in ["wingL", "wingR"]: for k in ["upper", "fore", "hand"]: if rm[side].has(k): want += 1
+	check(m.player.get_node("Model").gear_nodes.size() == want, "kanat zırhı ejderhada görünür (%d plaka)" % want)
+	ctl.gear_ui.close()
+	# 1280×720 tasarım alanında en kalabalık eşya (Altın, 4 ek özellik) seçiliyken düğmeler sığmalı
+	var host := Control.new(); host.size = Vector2(1280, 720); root.add_child(host)
+	var gu := Control.new(); gu.set_script(load("res://scripts/world/gear_ui.gd")); host.add_child(gu); gu.setup(m)
+	var big := EdinGear.make_item(R, s, "basmu_pul_gogus", 1, "altin", EdinRng.new(8), "akrep"); EdinGear.add_item(R, s, big)
+	gu.open(); gu._pick(big["uid"])
+	for i in 3: await process_frame
+	var screen := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	var ok := true
+	for b in [gu.b_equip, gu.b_enh, gu.b_rep, gu.b_dis]:
+		if not screen.encloses(b.get_global_rect()): ok = false
+	check(ok, "ekipman ekranı düğmeleri 1280×720'de ekranın içinde")
+	gu.close(); host.queue_free()
+	check(not m.player.locked, "ekran kapanınca kontroller açık")
+	var fd := EdinField.new(R, s, "kiyi", EdinRng.new(1))
+	fd.engage("m", {"typeId": "basmu", "level": 1})
+	var cbx := EdinCombat.new(R)
+	var naked := cbx.make_combatant({"kind": "creature", "id": "ejder_ates", "level": 1, "grade": s["creature"]["grade"]})
+	check(fd.player["stats"]["cev"] > naked["stats"]["cev"], "kuşanılan kanat zırhı savaşta çeviklik verir")
+	print("  ✓ ekipman sahnede: ganimet, ekran, kuşanma, görünen kanat zırhı")
+	m.queue_free()
+	await process_frame

@@ -36,8 +36,9 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed and _finger == -2 and get_global_rect().has_point(e.position):
 				_finger = -1; _origin = e.position; _move(e.position)
+				get_viewport().set_input_as_handled()
 			elif not e.pressed and _finger == -1:
-				_release()
+				_release(); get_viewport().set_input_as_handled()
 		elif e is InputEventMouseMotion and _finger == -1:
 			_move(e.position)
 

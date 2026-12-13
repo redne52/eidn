@@ -38,7 +38,9 @@ func _sync_roster(save: Dictionary) -> void:
 
 func max_hp(save: Dictionary) -> float:
 	var c := active(save)
-	return cb.make_combatant({"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"]})["maxHp"]
+	var cmb := cb.make_combatant({"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"]})
+	if save.has("gear"): EdinGear.apply(R, cmb, save)   # ekipmanın canı da sayılır (ekipmansız kayıtta değişmez)
+	return cmb["maxHp"]
 
 func oz_multiplier(save: Dictionary) -> float:
 	return (5.0 if save.get("settings", {}).get("testOz", false) else 1.0) * float(C().get("debugOzMult", 1))
@@ -58,6 +60,7 @@ func start(save: Dictionary, monster: Dictionary, rng: EdinRng) -> Dictionary:
 	var popts := {"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"], "hp": c["hp"]}
 	if mods: popts["mods"] = mods
 	var player := cb.make_combatant(popts)
+	if save.has("gear"): EdinGear.apply(R, player, save)   # Adım 4: ekipman bonusları (combat.gd değişmez)
 	var enemy := cb.make_combatant({"kind": "guardian" if monster.get("isGuardian", false) else "monster", "id": monster["typeId"], "level": int(monster["level"])})
 	save["stats"]["fights"] = int(save["stats"].get("fights", 0)) + 1
 	var b := cb.start_battle(player, enemy, {"rng": rng, "tutorial": tutorial, "belt": belt_map(save)})
@@ -161,6 +164,7 @@ func _heat_egg(save: Dictionary, result: Dictionary) -> void:
 			return
 
 func _apply_death(save: Dictionary, zone_id: String, result: Dictionary) -> float:
+	EdinGear.on_death(R, save)   # Adım 4: kuşanılı eşyaların dayanıklılığı azalır (ekipmansız kayıtta etkisiz)
 	var z := zone(zone_id)
 	var protected_run: bool = int(save.get("runsCompleted", 0)) < int(C().get("freeRunsWithoutLoss", 3))
 	var rate: float = 0.0 if protected_run else float(z.get("lossOnDeath", 0))

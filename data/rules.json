@@ -1827,5 +1827,431 @@
    "pityPerLeftoverPoint": 2
   },
   "opLogSize": 50
+ },
+ "field": {
+  "note": "Saha savaşı (gerçek zamanlı) zamanlama ve ölçüleri. Hasar, zincir, Kan Ateşi, bitirici, karşı saldırı ve durum etkileri v2 (combat2) kurallarıyla hesaplanır; burada yalnız 'ne zaman' ve saha ölçüleri var. Ayar: godot/tools/field_sim.gd simülasyonu. Süreler saniye, mesafeler metre.",
+  "secondsPerTurn": 3.0,
+  "player": {
+   "quickInterval": 0.55,
+   "heavyWindup": 0.35,
+   "heavyRecover": 0.45,
+   "heavyCooldown": 1.5,
+   "attackRange": 2.8,
+   "lockRange": 10.0,
+   "chainWindowSec": 2.5,
+   "dodgeDistance": 4.0,
+   "dodgeTime": 0.3,
+   "iframeTime": 0.35,
+   "dodgeCooldown": 0.8,
+   "breathWindup": 0.45,
+   "breathRange": 6.0,
+   "breathAngleDeg": 70,
+   "breathSplashMult": 0.6,
+   "counterWindowSec": 1.5
+  },
+  "monster": {
+   "hpMult": 3.0,
+   "aggroRadius": 7.0,
+   "packRadius": 7.0,
+   "leashRadius": 20.0,
+   "chaseSpeed": 3.4,
+   "attackRange": 2.2,
+   "attackInterval": 2.4,
+   "firstAttackDelay": 0.8,
+   "biteWindup": 0.35,
+   "telegraphTime": 0.9,
+   "telegraphLength": 4.5,
+   "telegraphWidth": 2.2,
+   "lungeDistance": 2.5,
+   "returnSpeed": 4.0
+  },
+  "feel": {
+   "hitstopMs": 60,
+   "hitstopHeavyMs": 85,
+   "knockback": 0.5,
+   "shakeCrit": 0.15,
+   "shakeHeavy": 0.1
+  }
+ },
+ "gear": {
+  "note": "Ekipman ve ganimet (Adım 4). Eşya değerleri, seviye-L referans ejderhanın (refCreature) o seviyedeki özelliğinin kesri olarak hesaplanır: değer = kesir × (base + growth×(L−1)) × kalite çarpanı × (1 + güçlendirme×enhance.perPlus). Böylece her seviyede aynı oranda güç verir. Eşya bonusları v2 dövüşçüsünün özelliklerine eklenir; combat.gd değişmez. Simülasyon: godot/tools/field_sim.gd (ekipmanlı senaryolar).",
+  "refCreature": "ejder_ates",
+  "dropChance": 0.25,
+  "noDropLevelDiff": 5,
+  "equipLevelRule": "Eşyanın seviyesi ejderhanın seviyesinden yüksekse kuşanılamaz.",
+  "tiers": [
+   {
+    "from": 1,
+    "label": "I"
+   },
+   {
+    "from": 3,
+    "label": "III"
+   },
+   {
+    "from": 5,
+    "label": "IV"
+   },
+   {
+    "from": 7,
+    "label": "V"
+   },
+   {
+    "from": 9,
+    "label": "VI"
+   },
+   {
+    "from": 11,
+    "label": "VII"
+   },
+   {
+    "from": 13,
+    "label": "VIII"
+   }
+  ],
+  "slots": {
+   "migfer": {
+    "name": "Miğfer / Boynuzluk",
+    "noun": "Boynuzluğu",
+    "main": {
+     "hp": 0.06,
+     "def": 0.15
+    },
+    "visible": true
+   },
+   "boyun": {
+    "name": "Boyun zırhı",
+    "noun": "Boyunluğu",
+    "main": {
+     "def": 0.15,
+     "blok": 0.15
+    },
+    "visible": true
+   },
+   "gogus": {
+    "name": "Göğüs zırhı",
+    "noun": "Göğüslüğü",
+    "main": {
+     "hp": 0.1,
+     "def": 0.2
+    },
+    "visible": true
+   },
+   "kanat": {
+    "name": "Kanat zırhı",
+    "noun": "Kanat Zırhı",
+    "main": {
+     "cev": 0.2,
+     "hp": 0.04
+    },
+    "visible": true
+   },
+   "pence": {
+    "name": "Pençe (silah)",
+    "noun": "Pençesi",
+    "main": {
+     "atk": 0.14,
+     "krit": 0.15
+    },
+    "visible": true
+   },
+   "bacak": {
+    "name": "Bacak zırhı",
+    "noun": "Bacaklığı",
+    "main": {
+     "def": 0.1,
+     "cev": 0.1
+    },
+    "visible": true
+   },
+   "kuyruk": {
+    "name": "Kuyruk bıçağı",
+    "noun": "Kuyruk Bıçağı",
+    "main": {
+     "atk": 0.06,
+     "krit": 0.15
+    },
+    "visible": true
+   },
+   "tilsim": {
+    "name": "Tılsım",
+    "noun": "Tılsımı",
+    "main": {
+     "hp": 0.04
+    },
+    "visible": false,
+    "noSet": true
+   }
+  },
+  "qualities": {
+   "gri": {
+    "name": "Sıradan",
+    "color": "#9a9a9a",
+    "affixes": 0,
+    "mainMult": 1.0,
+    "normal": 0.7,
+    "guardian": 0.0
+   },
+   "yesil": {
+    "name": "Kaliteli",
+    "color": "#4fbf4f",
+    "affixes": 1,
+    "mainMult": 1.12,
+    "normal": 0.22,
+    "guardian": 0.3
+   },
+   "mavi": {
+    "name": "Nadir",
+    "color": "#4a8fe0",
+    "affixes": 2,
+    "mainMult": 1.25,
+    "normal": 0.06,
+    "guardian": 0.45
+   },
+   "mor": {
+    "name": "Destansı",
+    "color": "#a35ce0",
+    "affixes": 3,
+    "mainMult": 1.4,
+    "normal": 0.018,
+    "guardian": 0.2
+   },
+   "altin": {
+    "name": "Efsanevi",
+    "color": "#e8b030",
+    "affixes": 4,
+    "mainMult": 1.6,
+    "normal": 0.002,
+    "guardian": 0.045
+   },
+   "kizil": {
+    "name": "Mitik",
+    "color": "#d0302c",
+    "affixes": 4,
+    "mainMult": 1.8,
+    "normal": 0.0,
+    "guardian": 0.005,
+    "specialPower": "7. adımda (bekçi) eklenecek"
+   }
+  },
+  "affixStats": {
+   "hp": 0.04,
+   "atk": 0.04,
+   "def": 0.12,
+   "cev": 0.08,
+   "krit": 0.08,
+   "blok": 0.08
+  },
+  "affixRoll": [
+   0.6,
+   1.0
+  ],
+  "statNames": {
+   "hp": "Can",
+   "atk": "Saldırı",
+   "def": "Savunma",
+   "cev": "Çeviklik",
+   "krit": "Kritik",
+   "blok": "Blok"
+  },
+  "bases": {
+   "basmu_boynuz_migfer": {
+    "name": "Başmu Boynuzluğu",
+    "slot": "migfer"
+   },
+   "basmu_pul_gogus": {
+    "name": "Boynuzlu Yılan Pulu Göğüslüğü",
+    "slot": "gogus"
+   },
+   "basmu_zehir_pence": {
+    "name": "Zehir Dişi Pençesi",
+    "slot": "pence"
+   },
+   "basmu_deri_bacak": {
+    "name": "Yılan Derisi Bacaklık",
+    "slot": "bacak"
+   },
+   "kulullu_yuzgec_kanat": {
+    "name": "Yüzgeç Kanat Zırhı",
+    "slot": "kanat"
+   },
+   "kulullu_pul_boyun": {
+    "name": "Sedef Pullu Boyunluk",
+    "slot": "boyun"
+   },
+   "kulullu_kilcik_kuyruk": {
+    "name": "Kılçık Kuyruk Bıçağı",
+    "slot": "kuyruk"
+   },
+   "kulullu_inci_tilsim": {
+    "name": "Kara İnci Tılsımı",
+    "slot": "tilsim"
+   },
+   "lahmu_bukle_migfer": {
+    "name": "Laḫmu Bukleli Boynuzluk",
+    "slot": "migfer"
+   },
+   "lahmu_kamis_gogus": {
+    "name": "Kamış Örgü Göğüslük",
+    "slot": "gogus"
+   },
+   "lahmu_dalga_kanat": {
+    "name": "Nehir Dalgası Kanat Zırhı",
+    "slot": "kanat"
+   },
+   "lahmu_kapi_pence": {
+    "name": "Kapı Direği Pençesi",
+    "slot": "pence"
+   },
+   "lahmu_tablet_tilsim": {
+    "name": "Kırık Tablet Tılsımı",
+    "slot": "tilsim"
+   }
+  },
+  "monsterItems": {
+   "basmu": [
+    "basmu_boynuz_migfer",
+    "basmu_pul_gogus",
+    "basmu_zehir_pence",
+    "basmu_deri_bacak"
+   ],
+   "kulullu_yabani": [
+    "kulullu_yuzgec_kanat",
+    "kulullu_pul_boyun",
+    "kulullu_kilcik_kuyruk",
+    "kulullu_inci_tilsim"
+   ],
+   "lahmu": [
+    "lahmu_bukle_migfer",
+    "lahmu_kamis_gogus",
+    "lahmu_dalga_kanat",
+    "lahmu_kapi_pence",
+    "lahmu_tablet_tilsim"
+   ]
+  },
+  "sets": {
+   "akrep": {
+    "name": "Akrep",
+    "style": "Kritik vuruş",
+    "affinity": [
+     "basmu"
+    ],
+    "bonus": {
+     "2": {
+      "krit": 0.25
+     },
+     "4": {
+      "krit": 0.5,
+      "critMultAdd": 0.1
+     },
+     "6": {
+      "krit": 0.8,
+      "critMultAdd": 0.25
+     }
+    }
+   },
+   "kartal": {
+    "name": "Kartal",
+    "style": "Kaçınma",
+    "affinity": [
+     "kulullu_yabani"
+    ],
+    "bonus": {
+     "2": {
+      "cev": 0.25
+     },
+     "4": {
+      "cev": 0.5
+     },
+     "6": {
+      "cev": 0.8,
+      "hp": 0.05
+     }
+    }
+   },
+   "boga": {
+    "name": "Boğa",
+    "style": "Blok",
+    "affinity": [
+     "lahmu"
+    ],
+    "bonus": {
+     "2": {
+      "blok": 0.3
+     },
+     "4": {
+      "blok": 0.6,
+      "def": 0.2
+     },
+     "6": {
+      "blok": 1.0,
+      "def": 0.4
+     }
+    }
+   }
+  },
+  "setChance": 0.3,
+  "setMinQuality": "mavi",
+  "setMixPenalty": 0.5,
+  "enhance": {
+   "perPlus": 0.06,
+   "maxPlusIsCreatureLevel": true,
+   "successChance": [
+    1.0,
+    0.9,
+    0.8,
+    0.7,
+    0.6,
+    0.5,
+    0.45,
+    0.4,
+    0.35,
+    0.3
+   ],
+   "cost": {
+    "sekelPerPlusPerTier": 15,
+    "bronzPerPlus": 1,
+    "lacivertFromPlus": 4
+   },
+   "failKeepsItem": true
+  },
+  "materials": {
+   "bronz": {
+    "name": "Bronz parçası"
+   },
+   "lacivert": {
+    "name": "Lacivert taş"
+   }
+  },
+  "dismantle": {
+   "gri": {
+    "bronz": 1
+   },
+   "yesil": {
+    "bronz": 2
+   },
+   "mavi": {
+    "bronz": 3,
+    "lacivert": 1
+   },
+   "mor": {
+    "bronz": 4,
+    "lacivert": 2
+   },
+   "altin": {
+    "bronz": 6,
+    "lacivert": 4
+   },
+   "kizil": {
+    "bronz": 8,
+    "lacivert": 6
+   }
+  },
+  "durability": {
+   "max": 40,
+   "lossOnDeath": 5,
+   "repairSekelPerPointPerTier": 0.5
+  },
+  "bagSlots": 24
  }
 }

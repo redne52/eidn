@@ -6,6 +6,9 @@ Mezopotamya temalı 3B yaratık RPG'si. Tek kişilik; mobil yatay ekran.
 
 ## Godot projesi (`godot/`)
 - `scripts/core/` — saf mantık: `combat.gd` (v2 savaş, JS ile birebir), `fight_result.gd` (savaş sonucu → kayıt), `rules.gd`, `rng.gd`, `save_store.gd`
+- `scripts/core/field_combat.gd` — saha savaşı (gerçek zamanlı): v2 fonksiyonlarıyla vuruş/zincir/nefes/karşı saldırı, ödül ve ölüm v2 ile aynı; `field_bot.gd` denge botu; `tools/field_sim.gd` simülasyon, rapor `docs/saha_denge.md`
+- `scripts/world/field_controller.gd` — saha kontrolleri, hedef kilidi, vuruş hissi, arayüz; canavar davranışı `enemy.gd`
+- `scripts/core/gear.gd` — ekipman ve ganimet (8 yuva, 6 kalite, setler, güçlendirme, parçalama, dayanıklılık); bonuslar v2 dövüşçüsüne eklenir; ekran `scripts/world/gear_ui.gd`, yerdeki ganimet ve demirci kapıda
 - `scripts/world/` — oynanış ve görsel: oyuncu, kamera, canavar, savaş arayüzü, dokunmatik joystick (`touch_stick.gd`) ve eylem düğmesi (`touch_button.gd`)
 - `data/kiyi_layout.json` — Kıyı haritasının yerleşimi; `docs/kiyi_harita.png` bu dosyadan çizilir (`tools/render_map.py`)
 - `assets/TRIPO-URETIM.md` — Tripo model üretim listesi ve kuralları

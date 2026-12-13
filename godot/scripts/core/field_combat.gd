@@ -1,0 +1,220 @@
+# Edin — Saha savaşı çekirdeği (gerçek zamanlı). Saf mantık: düğüm/sahne yok.
+# v2 savaş motorunu (combat.gd) DEĞİŞTİRMEDEN kullanır: her canavar için ayrı bir v2 savaş sözlüğü (b) tutulur,
+# oyuncu dövüşçüsü hepsinde ORTAKTIR. Vuruş, zincir, Kan Ateşi, bitirici, karşı saldırı ve durum etkileri
+# v2 fonksiyonlarıyla (_do_move, _do_finisher, _strike, _end_of_turn) hesaplanır; saha yalnız "ne zaman"ı belirler.
+# Zamanlama sayıları rules.json → field. Canavar ölünce fight_result.finish() ile v2 zaferiyle aynı ödül verilir.
+class_name EdinField
+extends RefCounted
+
+var R: Dictionary
+var F: Dictionary
+var cb: EdinCombat
+var fr: EdinFightResult
+var rng: EdinRng
+var save: Dictionary
+var zone_id: String
+var player = null          # ortak v2 dövüşçüsü (ilk çatışmada kurulur)
+var foes := {}             # anahtar -> {b, e, t0, counter_until, stunned_until, done}
+var time := 0.0
+var last_hit_t := -99.0
+var _tick_acc := 0.0
+var _dummy := {"hp": 0.0, "statuses": [], "guarding": false}
+var dead := false
+
+func _init(rules: Dictionary, save_dict: Dictionary, zone: String, r: EdinRng) -> void:
+	R = rules; F = rules["field"]; save = save_dict; zone_id = zone; rng = r
+	cb = EdinCombat.new(rules); fr = EdinFightResult.new(rules)
+
+# ---------------------------------------------------------------- çatışma
+func _make_player() -> Dictionary:
+	var c: Dictionary = save["creature"]
+	var popts := {"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"], "hp": c["hp"]}
+	var bf: Dictionary = save.get("buffs", {"atk": 0, "fights": 0})
+	if bf.get("fights", 0) > 0 and bf.get("atk", 0): popts["mods"] = {"atk": 1.0 + bf["atk"]}
+	var p := cb.make_combatant(popts)
+	if save.has("gear"): EdinGear.apply(R, p, save)   # Adım 4: ekipman bonusları
+	return p
+
+## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
+func engage(key: String, monster: Dictionary) -> Dictionary:
+	if foes.has(key): return foes[key]["b"]
+	if player == null: player = _make_player(); dead = false
+	var tutorial: bool = not save["flags"].get("firstFightDone", false)
+	var hp_mult: float = float(F["monster"]["hpMult"])
+	var enemy := cb.make_combatant({"kind": "monster", "id": monster["typeId"], "level": int(monster["level"]), "mods": {"hp": hp_mult}})
+	save["stats"]["fights"] = int(save["stats"].get("fights", 0)) + 1
+	var b := cb.start_battle(player, enemy, {"rng": rng, "tutorial": tutorial, "belt": fr.belt_map(save)})
+	b["monster"] = monster
+	foes[key] = {"b": b, "e": enemy, "t0": time, "counter_until": -1.0, "stunned_until": -1.0, "done": false}
+	return b
+
+func engaged_keys() -> Array:
+	return foes.keys().filter(func(k): return not foes[k]["done"])
+
+func in_fight() -> bool: return player != null and not engaged_keys().is_empty()
+
+## Canavar yuvasına döndü (oyuncu kaçtı): savaş ödülsüz kapanır, canavarın canı dolar.
+func disengage(key: String) -> void:
+	if foes.has(key): foes.erase(key)
+	_maybe_close()
+
+func _maybe_close() -> void:
+	if engaged_keys().is_empty() and player != null:
+		save["creature"]["hp"] = max(1.0, EdinCombat.jround(player["hp"])) if player["hp"] > 0 else save["creature"]["hp"]
+		player = null; foes.clear(); last_hit_t = -99.0
+
+func _turn_of(f: Dictionary) -> int:
+	return int(floor((time - f["t0"]) / float(F["secondsPerTurn"]))) + 1
+
+# ---------------------------------------------------------------- oyuncu eylemleri
+## Hızlı ya da ağır vuruş. Karşı saldırı penceresi açıksa vuruş v2 karşı saldırısı olur.
+func player_attack(key: String, move: String) -> Array:
+	var events := []
+	if not foes.has(key) or foes[key]["done"] or dead: return events
+	var f: Dictionary = foes[key]; var b: Dictionary = f["b"]; var e: Dictionary = f["e"]
+	b["turn"] = _turn_of(f)
+	if time - last_hit_t > float(F["player"]["chainWindowSec"]): player["history"] = []
+	last_hit_t = time
+	if time <= f["counter_until"]:
+		f["counter_until"] = -1.0
+		var cn: Dictionary = R["combat2"]["counter"]
+		events.append({"type": "counter", "by": "player", "against": "heavy"})
+		var ev: Dictionary = cb._strike(b, player, e, {"move": "counter", "mult": cn["strikeMult"], "undodgeable": true, "name": EdinCombat.MOVE_NAMES["counter"]}, events)
+		cb._add_points(b, player, cn["points"], events)
+		if ev["result"] != "dodge" and e["hp"] > 0 and rng.chance(cn["stunChance"]):
+			cb._add_status(e, "sersem", R["statusEffects"]["sersem"]["turns"])
+			events.append({"type": "status", "on": "enemy", "status": "sersem", "turns": R["statusEffects"]["sersem"]["turns"]})
+	else:
+		cb._do_move(b, player, move, events)
+	_tag(events, key)
+	_after(key, events)
+	return events
+
+func can_breathe() -> bool:
+	return player != null and player["points"] >= int(R["combat2"]["moves"]["finisher"]["minPoints"])
+
+## Ejder Nefesi: ana hedefe v2 bitiricisi; konideki diğer canavarlara aynı bitirici çarpanıyla × breathSplashMult.
+func player_breath(main_key: String, others: Array) -> Array:
+	var events := []
+	if not can_breathe() or not foes.has(main_key) or foes[main_key]["done"]: return events
+	var f: Dictionary = foes[main_key]; var b: Dictionary = f["b"]
+	b["turn"] = _turn_of(f)
+	var pts = player["points"]
+	var fin = player["skills"]["finisher"] if player["skills"]["finisher"] else {"name": "Bitirici", "effect": {}}
+	var fe: Dictionary = fin.get("effect", {}) if fin.get("effect") else {}
+	var k: Dictionary = R["combat2"]
+	var mult: float = k["finisherBase"] + (k["finisherPerPoint"] + (fe.get("perPointBonus", 0) if fe.get("perPointBonus") else 0)) * pts
+	cb._do_finisher(b, player, events)
+	_tag(events, main_key)
+	last_hit_t = time
+	_after(main_key, events)
+	for ok in others:
+		if ok == main_key or not foes.has(ok) or foes[ok]["done"]: continue
+		var f2: Dictionary = foes[ok]; var b2: Dictionary = f2["b"]
+		b2["turn"] = _turn_of(f2)
+		var ev2 := []
+		cb._strike(b2, player, f2["e"], {"move": "finisher", "mult": mult * float(F["player"]["breathSplashMult"]), "undodgeable": true,
+			"forceCrit": bool(fe.get("critAtMax", false) and pts >= k["maxPoints"]), "name": fin["name"]}, ev2)
+		_tag(ev2, ok)
+		_after(ok, ev2)
+		events.append_array(ev2)
+	return events
+
+## Oyuncu telgraflı saldırıdan zamanında kaçındı: o canavara karşı saldırı penceresi açılır.
+func dodged_telegraph(key: String) -> void:
+	if foes.has(key): foes[key]["counter_until"] = time + float(F["player"]["counterWindowSec"])
+
+# ---------------------------------------------------------------- canavar eylemleri
+## Canavarın sıradaki saldırısı (v2 _plan_enemy ile aynı kurallar): "quick", "heavy" (telgraflı) ya da "finisher" (telgraflı)
+func enemy_intent(key: String) -> String:
+	var e: Dictionary = foes[key]["e"]; var b: Dictionary = foes[key]["b"]; var k: Dictionary = R["combat2"]
+	var at = k["enemy"]["finisherAt"]["monster"]
+	if e["points"] >= at: return "finisher"
+	var tc: float = k["telegraphChanceTutorial"] if b["tutorial"] else k["telegraphChance"]
+	return "heavy" if rng.chance(tc) else "quick"
+
+## Sersem canavar bir saldırısını kaçırır (v2'de sırasını kaybeder). true: saldırabilir.
+func enemy_ready(key: String) -> bool:
+	var f: Dictionary = foes[key]
+	if time < f["stunned_until"]: return false
+	if cb._status(f["e"], "sersem"):
+		cb._remove_status(f["e"], "sersem")
+		f["stunned_until"] = time + float(F["secondsPerTurn"])
+		return false
+	return true
+
+## Saldırı isabet anı. hit=false: oyuncu kaçındı/alandan çıktı (hasar yok).
+func enemy_strike(key: String, intent: String, hit: bool) -> Array:
+	var events := []
+	if not foes.has(key) or foes[key]["done"] or dead: return events
+	var f: Dictionary = foes[key]; var b: Dictionary = f["b"]; var e: Dictionary = f["e"]
+	b["turn"] = _turn_of(f)
+	if not hit:
+		events.append({"type": "hit", "by": "enemy", "move": intent, "result": "dodge", "dmg": 0, "field": true, "key": key})
+		if intent == "finisher":  # boşa giden bitirici de puanları harcar
+			e["points"] = 0; e["history"] = []
+		return events
+	if intent == "finisher" and e["points"] >= 1: cb._do_finisher(b, e, events)
+	else: cb._do_move(b, e, "heavy" if intent == "heavy" else "quick", events)
+	_tag(events, key)
+	_after(key, events)
+	return events
+
+# ---------------------------------------------------------------- zaman
+## Durum etkileri her secondsPerTurn saniyede bir işler (v2 tur sonu; oyuncu için tek kez).
+func tick(dt: float) -> Array:
+	var events := []
+	time += dt
+	if player == null: return events
+	_tick_acc += dt
+	var spt := float(F["secondsPerTurn"])
+	while _tick_acc >= spt:
+		_tick_acc -= spt
+		var keys := engaged_keys()
+		if keys.is_empty(): break
+		var first: Dictionary = foes[keys[0]]
+		var pev := []
+		cb._end_of_turn({"turn": _turn_of(first), "player": player, "enemy": _dummy}, pev)
+		_tag(pev, keys[0]); events.append_array(pev)
+		_check_player(keys[0])          # oyuncu zehirden ölebilir: savaş burada biter
+		if player == null: break
+		for key in keys:
+			if player == null or not foes.has(key): break   # ölüm ya da son canavar: liste kapandı
+			var f: Dictionary = foes[key]
+			var fev := []
+			cb._end_of_turn({"turn": _turn_of(f), "player": _dummy, "enemy": f["e"]}, fev)
+			_tag(fev, key); events.append_array(fev)
+			_after(key, [])
+	return events
+
+static func _tag(events: Array, key: String) -> void:
+	for ev in events: if not ev.has("key"): ev["key"] = key
+
+# ---------------------------------------------------------------- sonuç
+var results := []   # tamamlanan savaşların fight_result sonuçları (sahne okur ve boşaltır)
+
+func _after(key: String, events: Array) -> void:
+	var f: Dictionary = foes[key]
+	if f["done"]: return
+	if f["e"]["hp"] <= 0:
+		f["done"] = true
+		var b: Dictionary = f["b"]
+		b["over"] = true; b["winner"] = "player"
+		events.append({"type": "end", "winner": "player", "key": key})
+		var res := fr.finish(save, b, zone_id, rng)
+		res["key"] = key
+		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") else null   # Adım 4: ganimet (kayda sahne ekler)
+		results.append(res)
+		_maybe_close()
+		return
+	_check_player(key)
+
+func _check_player(key: String) -> void:
+	if player == null or player["hp"] > 0 or dead: return
+	dead = true
+	var b: Dictionary = foes[key]["b"]
+	b["over"] = true; b["winner"] = "enemy"
+	var res := fr.finish(save, b, zone_id, rng)   # yenilgi bir kez işlenir (öz kaybı, kapıya dönüş)
+	res["key"] = key
+	results.append(res)
+	player = null; foes.clear(); last_hit_t = -99.0
