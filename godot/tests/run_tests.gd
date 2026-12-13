@@ -33,6 +33,8 @@ func _run() -> void:
 	# 1c) world.js savaş sonucu → kayıt paritesi
 	var nr = load("res://tests/test_results.gd").run(R.data, check)
 	print("  ✓ savaş sonucu → kayıt paritesi: %d savaş" % nr)
+	# 1d) saha savaşı (gerçek zamanlı) — v2 ile eşitlik ve denge sınırları
+	load("res://tests/test_field.gd").run(R.data, check)
 	# 2) oynanabilir ejderhalar
 	check(R.playable_ids() == R.data.start.creatureChoice, "oynanabilir id = start.creatureChoice")
 	# 3) kayıt gidiş-dönüş
