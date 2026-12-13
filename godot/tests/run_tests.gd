@@ -59,6 +59,10 @@ func _run() -> void:
 		m.free()
 	# 6) oynanabilir dilim: sahnede düşmana yaklaş, savaş, ruh yut, kaydet
 	await _scene_playtest()
+	# 7) ejderha kemik animatörü: harita eşleşir, yürüyüşte bacak, eylemde çene oynar, sonra bind pozuna döner
+	await _rig_test()
+	# 8) savaş arayüzü: düğmeler ekranın içinde (1280×720 tasarım alanı)
+	_battle_ui_test()
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -103,3 +107,43 @@ func _scene_playtest() -> void:
 	print("SAVE_OUT=" + ProjectSettings.globalize_path(sp))
 	m.queue_free()
 	await process_frame
+
+func _rig_test() -> void:
+	var dm := Node3D.new(); dm.set_script(load("res://scripts/world/dragon_model.gd"))
+	dm.creature_id = "ejder_ates"
+	root.add_child(dm)
+	check(dm.rig != null, "ejder_ates kemik animatörü kuruldu (harita 78 kemikle eşleşti)")
+	check(is_equal_approx(dm.model.rotation.y, 1.5708), "model +Z yönüne çevrildi (rotY)")
+	if dm.rig == null: dm.queue_free(); return
+	var sk: Skeleton3D = dm.rig.sk
+	var hip: int = sk.find_bone("bone_45"); var jaw: int = sk.find_bone("tripo__Head_5")
+	var hip_rest := sk.get_bone_rest(hip).basis.get_rotation_quaternion()
+	dm.walk(1.0)
+	var moved := 0.0
+	for i in 40:
+		await process_frame
+		moved = maxf(moved, sk.get_bone_pose_rotation(hip).angle_to(hip_rest))
+	check(moved > 0.05, "yürüyüşte sol arka kalça döner (%.3f rad)" % moved)
+	dm.walk(0.0)
+	var jaw_rest := sk.get_bone_rest(jaw).basis.get_rotation_quaternion()
+	dm.act("quick")
+	var opened := 0.0
+	for i in 30:
+		await process_frame
+		opened = maxf(opened, sk.get_bone_pose_rotation(jaw).angle_to(jaw_rest))
+	check(opened > 0.2, "ısırıkta çene açılır (%.3f rad)" % opened)
+	dm.queue_free()
+	print("  ✓ ejderha kemik animatörü: yürüyüş %.2f rad, ısırık %.2f rad" % [moved, opened])
+
+func _battle_ui_test() -> void:
+	var ui := Control.new(); ui.set_script(load("res://scripts/world/battle_ui.gd"))
+	var host := Control.new(); host.size = Vector2(1280, 720)
+	root.add_child(host); host.add_child(ui)
+	ui.visible = true
+	var screen := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	for id in ui.buttons:
+		var b: Button = ui.buttons[id]
+		var r := Rect2(b.get_global_rect())
+		check(screen.encloses(r) and r.size.x >= 150, "savaş düğmesi ekranda: %s %s" % [id, r])
+	host.queue_free()
+	print("  ✓ savaş arayüzü: %d düğme ekranın içinde" % ui.buttons.size())

@@ -137,7 +137,9 @@ func start_fight(e: Node3D) -> void:
 	player.look_at(Vector3(e.global_position.x, player.global_position.y, e.global_position.z), Vector3.UP, true)
 	e.look_at(Vector3(player.global_position.x, e.global_position.y, player.global_position.z), Vector3.UP, true)
 	prompt.text = ""
-	stick.visible = false; action_btn.visible = false; player.touch_dir = Vector2.ZERO
+	stick.visible = false; action_btn.visible = false; player.touch_dir = Vector2.ZERO; info.visible = false
+	var wm = player.get_node_or_null("Model")
+	if wm: wm.walk(0.0)
 	ui.visible = true; ui.log_lbl.clear(); ui.add_log("[b]%s (Sv %d) ile savaş başladı[/b]" % [battle["enemy"]["name"], battle["enemy"]["level"]])
 	if battle["tutorial"]: ui.add_log("İpucu: zincirleri tamamla, uyarı gelince SAVUN, 5 puanda BİTİRİCİ.")
 	ui.refresh(battle); ui.set_busy(false, battle)
@@ -169,10 +171,15 @@ func _animate(ev: Dictionary) -> void:
 	var start := att.global_position
 	var to := start.lerp(dfn.global_position, 0.35)
 	var mdl = att.get_node_or_null("Model") if att == player else att.model
-	if mdl: mdl.play_anim("attack")
+	var dmdl = dfn.get_node_or_null("Model") if dfn == player else dfn.model
+	var move: String = ev["move"] if ev["move"] in ["quick", "heavy", "finisher"] else "quick"
+	if mdl: mdl.act(move)
+	await _wait({"heavy": 0.45, "finisher": 0.75}.get(move, 0.1))  # kanat açma / güç toplama anı
 	var tw := create_tween()
 	tw.tween_property(att, "global_position", to, 0.12)
 	tw.tween_property(att, "global_position", start, 0.18)
+	await _wait(0.12)
+	if dmdl: dmdl.act({"block": "block", "dodge": "dodge", "crit": "hit_heavy"}.get(ev["result"], "hit"))
 	await tw.finished
 	var lbl := Label3D.new(); lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lbl.font_size = 72; lbl.outline_size = 10
 	var col := {"crit": Color.YELLOW, "block": Color.LIGHT_BLUE, "dodge": Color.GRAY}
@@ -189,7 +196,11 @@ func _end_fight() -> void:
 		ui.add_log("[color=cyan]+%d ruh özü, +%d şekel[/color]" % [res["oz"], res["sekel"]])
 		for d in res["drops"]: ui.add_log("Düştü: " + Rules.data["items"][d]["name"])
 		var ab: Dictionary = res["absorb"]
+		var pm = player.get_node_or_null("Model")
 		if not fast:
+			if pm: pm.act("victory")
+			await _wait(0.8)
+			if pm: pm.act("absorb")
 			var fx := Node3D.new(); fx.set_script(load("res://scripts/world/soul_absorb.gd")); add_child(fx)
 			fx.play(e.global_position, player, e, ab["kind"], float(ab["dur"]), float(ab["oz"]))
 			await fx.finished
@@ -200,10 +211,13 @@ func _end_fight() -> void:
 		player.position = Vector3(loc["x"] - HALF, 0.1, loc["z"] - HALF)
 	else:
 		ui.add_log("Kapıya döndün. Kaybedilen öz: %d" % int(res.get("lost", 0)))
+		var dm = player.get_node_or_null("Model")
+		if dm and not fast: dm.act("die"); await _wait(1.4)
+		if dm: dm.revive()
 		player.position = gate_pos + Vector3(0, 0.1, -2)
 		save["inRun"] = true
 	await _wait(0.8)
 	battle = null; battle_enemy = null
-	ui.visible = false
+	ui.visible = false; info.visible = true
 	player.set_physics_process(true)
 	persist(); _refresh_hud()

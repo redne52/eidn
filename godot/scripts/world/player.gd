@@ -30,3 +30,5 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
+	var mdl := get_node_or_null("Model")
+	if mdl: mdl.walk(Vector2(velocity.x, velocity.z).length() / maxf(speed, 0.01))

@@ -20,6 +20,9 @@ func _rest() -> Vector2:
 	return global_position + Vector2(radius + 40, size.y - radius - 40)
 
 func _input(e: InputEvent) -> void:
+	if not is_visible_in_tree():
+		if _finger != -2: _release()
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed and _finger == -2 and get_global_rect().has_point(e.position):
 			_finger = e.index; _origin = e.position; _move(e.position)
