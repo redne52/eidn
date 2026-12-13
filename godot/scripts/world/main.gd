@@ -1,10 +1,12 @@
-# Edin — Kıyı dilimi: dolaş, canavara yaklaş, savaş (v2 motoru), ruh yut, kapıda özü yatır, kaydet.
+# Edin — Kıyı dilimi: dolaş, canavarlarla sahada gerçek zamanlı savaş (field_controller.gd, v2 kuralları),
+# ruh yut, kapıda özü yatır, kaydet. Sıra tabanlı v2 düellosu (start_fight) bekçiler için korunur.
 extends Node3D
 
 const ZONE := "kiyi"
 const HALF := 30.0  # 60×60 bölge; dünya koordinatı = bölge koordinatı − 30
 @export var fast := false  # testler: animasyon beklemeleri atlanır
 @export var save_path := SaveStore.PATH
+@export var field_enabled := true  # saha savaşı (testlerde v2 düellosu için kapatılabilir)
 
 var save: Dictionary
 var cb: EdinCombat
@@ -16,7 +18,8 @@ var busy := false
 var enemies: Array = []
 var gate_pos := Vector3(0, 0, 26)
 var stick: Control       # dokunmatik joystick
-var action_btn: Button   # dokunmatik eylem düğmesi: Savaş / Özü yatır
+var action_btn: Button   # dokunmatik eylem düğmesi: Özü yatır (kapıda)
+var field_ctl: Node = null
 
 @onready var player: CharacterBody3D = $Player
 @onready var cam: Camera3D = $Camera
@@ -40,7 +43,14 @@ func _ready() -> void:
 	_build_touch()
 	_enter_zone()
 	_spawn_enemies()
+	if field_enabled:
+		field_ctl = Node.new(); field_ctl.set_script(load("res://scripts/world/field_controller.gd"))
+		add_child(field_ctl); field_ctl.setup(self)
 	_refresh_hud()
+
+func enemy_by_key(k: String):
+	for e in enemies: if e.key == k: return e
+	return null
 
 func _enter_zone() -> void:
 	var loc = save.get("location")
@@ -73,17 +83,19 @@ func _process(_d: float) -> void:
 	var lvl := int(save["creature"]["level"])
 	for e in enemies: e.refresh_label(lvl)
 	if battle: return
-	var near := nearest_enemy()
 	var at_gate := player.global_position.distance_to(gate_pos) < 3.0
 	var touch := DisplayServer.is_touchscreen_available()
-	if near: prompt.text = ("%s yakında" if touch else "E: %s ile savaş") % near.def["name"]
+	var fighting: bool = field_ctl != null and field_ctl.in_fight()
+	var near := nearest_enemy() if not field_enabled else null
+	if fighting: prompt.text = ""
+	elif near: prompt.text = ("%s yakında" if touch else "E: %s ile savaş") % near.def["name"]
 	elif at_gate: prompt.text = ("Taşınan öz: %d" if touch else "G: Kapıda özü yatır (%d)") % int(save["carriedOz"])
 	else: prompt.text = ""
 	stick.visible = true
-	action_btn.visible = near != null or (at_gate and save["carriedOz"] > 0)
+	action_btn.visible = not fighting and (near != null or (at_gate and save["carriedOz"] > 0))
 	action_btn.text = "Savaş" if near else "Özü yatır"
 	if Input.is_key_pressed(KEY_E) and near: start_fight(near)
-	if Input.is_key_pressed(KEY_G) and at_gate and save["carriedOz"] > 0: bank_at_gate()
+	if Input.is_key_pressed(KEY_G) and at_gate and save["carriedOz"] > 0 and not fighting: bank_at_gate()
 
 # ---------------------------------------------------------------- dokunmatik kontroller
 func _build_touch() -> void:
@@ -93,8 +105,8 @@ func _build_touch() -> void:
 	$HUD.add_child(stick)
 	stick.changed.connect(func(v: Vector2) -> void: player.touch_dir = v)
 	action_btn = Button.new(); action_btn.set_script(load("res://scripts/world/touch_button.gd"))
-	action_btn.anchor_left = 1.0; action_btn.anchor_right = 1.0; action_btn.anchor_top = 1.0; action_btn.anchor_bottom = 1.0
-	action_btn.offset_left = -300.0; action_btn.offset_top = -170.0; action_btn.offset_right = -40.0; action_btn.offset_bottom = -50.0
+	action_btn.anchor_left = 0.5; action_btn.anchor_right = 0.5; action_btn.anchor_top = 1.0; action_btn.anchor_bottom = 1.0
+	action_btn.offset_left = -140.0; action_btn.offset_top = -200.0; action_btn.offset_right = 140.0; action_btn.offset_bottom = -110.0
 	action_btn.add_theme_font_size_override("font_size", 34)
 	action_btn.visible = false
 	$HUD.add_child(action_btn)
@@ -105,18 +117,29 @@ func _build_touch() -> void:
 
 func _on_action() -> void:
 	if battle or busy: return
-	var near := nearest_enemy()
+	var near := nearest_enemy() if not field_enabled else null
 	if near: start_fight(near)
 	elif player.global_position.distance_to(gate_pos) < 3.0 and save["carriedOz"] > 0: bank_at_gate()
 
 func _refresh_hud() -> void:
 	var c: Dictionary = save["creature"]
 	var s := Rules.creature_stats(c["id"], int(c["level"]), c["grade"])
-	info.text = "%s (%s) — Sv %d   Can %d/%d\nÖz %d / %d   Taşınan öz %d   Şekel %d\nGalibiyet %d · Yenilgi %d · Kaçış %d\n%s" % [
-		Rules.data["creatures"][c["id"]]["name"], c["grade"], c["level"], c["hp"], s["maxHp"],
-		c["oz"], EdinFightResult.oz_to_next(int(c["level"])), save["carriedOz"], save["sekel"],
-		save["stats"].get("wins", 0), save["stats"].get("losses", 0), save["stats"].get("flees", 0),
-		"Sol alt: yürü · Sağ alt düğme: savaş / öz yatır" if DisplayServer.is_touchscreen_available() else "WASD: hareket · E: savaş · G: kapıda yatır"]
+	var touch := DisplayServer.is_touchscreen_available()
+	var help: String
+	if field_enabled:
+		help = "Sol alt: yürü · Sağ alt: saldırı düğmeleri" if touch else "WASD yürü · J/sol tık saldır · K/sağ tık ağır · Boşluk kaçın · R nefes · Tab hedef · G kapıda yatır"
+	else:
+		help = "Sol alt: yürü · Sağ alt düğme: savaş / öz yatır" if touch else "WASD: hareket · E: savaş · G: kapıda yatır"
+	if field_enabled:   # ad ve can saha panelinde; burada ilerleme
+		info.offset_top = 122.0
+		info.text = "Öz %d / %d   Taşınan öz %d   Şekel %d\nGalibiyet %d · Yenilgi %d\n%s" % [
+			c["oz"], EdinFightResult.oz_to_next(int(c["level"])), save["carriedOz"], save["sekel"],
+			save["stats"].get("wins", 0), save["stats"].get("losses", 0), help]
+	else:
+		info.text = "%s (%s) — Sv %d   Can %d/%d\nÖz %d / %d   Taşınan öz %d   Şekel %d\nGalibiyet %d · Yenilgi %d · Kaçış %d\n%s" % [
+			Rules.data["creatures"][c["id"]]["name"], c["grade"], c["level"], c["hp"], s["maxHp"],
+			c["oz"], EdinFightResult.oz_to_next(int(c["level"])), save["carriedOz"], save["sekel"],
+			save["stats"].get("wins", 0), save["stats"].get("losses", 0), save["stats"].get("flees", 0), help]
 
 func persist() -> void:
 	if not battle: _store_location()
