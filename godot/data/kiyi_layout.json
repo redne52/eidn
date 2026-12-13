@@ -1,0 +1,75 @@
+{
+  "id": "kiyi",
+  "name": "Kıyı — Fırat Kıyısı ve Unutulmuş Ova",
+  "levels": [1, 4],
+  "size": [240, 240],
+  "units": "metre. x doğuya, z güneye (kuzey yukarıda). Godot dünyası: x-120, z-120.",
+  "walkSpeedNote": "Yürüme hızı rules.json constants.moveSpeed (5 m/sn). Yoğunluk kuralı: iki ilgi noktası arası 15–20 sn.",
+  "terrain": {
+    "river": { "name": "Fırat", "width": 26, "points": [[216, -10], [207, 40], [218, 86], [205, 132], [215, 178], [228, 250]] },
+    "reeds": [
+      [[188, 0], [196, 40], [205, 86], [192, 132], [200, 178], [212, 240], [196, 240], [184, 190], [178, 150], [186, 110], [182, 60], [174, 0]]
+    ],
+    "canals": [
+      [[30, 142], [100, 142], [150, 142], [194, 142]],
+      [[30, 166], [96, 166]],
+      [[62, 120], [62, 196]],
+      [[96, 142], [96, 192]]
+    ],
+    "hills": [ { "name": "Lamassu tepesi", "center": [44, 84], "radius": 28, "height": 8 } ],
+    "orchard": { "name": "Hurmalık", "center": [158, 206], "radius": 15 },
+    "ridge": { "note": "Batı ve kuzey kenarı geçilmez kayalık; güney kenarı kum tepeleri; doğu kenarı Fırat.", "west": 14, "north": 12, "south": 232 }
+  },
+  "paths": [
+    { "id": "ana_kuzey", "kind": "ana", "points": [[120, 214], [118, 196], [117, 182], [120, 128]] },
+    { "id": "ana_zigurat", "kind": "ana", "points": [[120, 128], [123, 92], [134, 66]] },
+    { "id": "ana_lahmu", "kind": "ana", "points": [[134, 66], [158, 50], [180, 36]] },
+    { "id": "ana_koy", "kind": "ana", "points": [[118, 196], [146, 186], [170, 178]] },
+    { "id": "yan_kanal", "kind": "yan", "points": [[120, 128], [92, 138], [64, 150]] },
+    { "id": "yan_tepe", "kind": "yan", "points": [[64, 150], [52, 122], [46, 96]] },
+    { "id": "yan_kamp_tepe", "kind": "yan", "points": [[120, 128], [88, 108], [46, 96]] },
+    { "id": "yan_koy_kamp", "kind": "yan", "points": [[170, 178], [150, 150], [120, 128]] },
+    { "id": "gizli_sazlik", "kind": "gizli", "points": [[170, 178], [188, 154], [194, 128], [204, 110]] },
+    { "id": "gizli_muhur", "kind": "gizli", "points": [[46, 72], [36, 56], [28, 44]] }
+  ],
+  "pois": [
+    { "id": "kapi_avlusu", "n": 1, "name": "Kapı Avlusu", "kind": "guvenli", "pos": [120, 214],
+      "content": "Ruh Kapısı, demirci, tüccar, kâhin, kiler. Başlangıç ve dönüş noktası." },
+    { "id": "sazlik_koyu", "n": 2, "name": "Sazlık Köyü harabesi", "kind": "gorev", "pos": [172, 178],
+      "content": "İlk görevler; korkmuş köylünün ruhu (NPC); 3 kerpiç ev harabesi; yan görev ödülü tablet." },
+    { "id": "kanallar", "n": 3, "name": "Sulama kanalları", "kind": "kaynak", "pos": [64, 152],
+      "content": "Ot ve et kaynağı; Başmu sürüleri." },
+    { "id": "lamassu_tepesi", "n": 4, "name": "Kırık Lamassu tepesi", "kind": "manzara", "pos": [46, 86],
+      "content": "Manzara noktası (harita açılır); ilk tablet." },
+    { "id": "zigurat_etegi", "n": 5, "name": "Zigurat eteği — Bašmu Ana", "kind": "miniboss", "pos": [136, 64],
+      "content": "Mini-boss Bašmu Ana'nın ini; mavi ve üstü eşya şansı; tablet." },
+    { "id": "nehir_magarasi", "n": 6, "name": "Nehir mağarası (gizli)", "kind": "gizli", "pos": [204, 110],
+      "content": "Sazlık içinden gizli patika; sandık, tunç anahtar, tablet; ruh mantarı." },
+    { "id": "kamp", "n": 7, "name": "Kamp ateşi", "kind": "guvenli", "pos": [120, 128],
+      "content": "Haritanın ortası; dinlenme ve yemek pişirme." },
+    { "id": "lahmu_alani", "n": 8, "name": "Laḫmu'nun alanı", "kind": "bekci", "pos": [182, 34],
+      "content": "Bölge bekçisi Laḫmu ile Dwar düellosu; tablet; arkasında Bozkır geçidi." }
+  ],
+  "landmarks": [
+    { "id": "zigurat", "name": "Zigurat", "pos": [108, 32], "size": 46, "height": 34 },
+    { "id": "lamassu", "name": "Kırık lamassu heykeli", "pos": [34, 76], "size": 8, "height": 14 },
+    { "id": "ruh_kapisi", "name": "Ruh Kapısı", "pos": [120, 229], "size": 10, "height": 12 }
+  ],
+  "minor": [
+    { "kind": "canavar", "type": "basmu", "pos": [84, 174], "count": 3 },
+    { "kind": "canavar", "type": "basmu", "pos": [36, 124], "count": 2 },
+    { "kind": "canavar", "type": "basmu", "pos": [154, 158], "count": 2 },
+    { "kind": "canavar", "type": "uridimmu", "pos": [78, 100], "count": 2 },
+    { "kind": "canavar", "type": "uridimmu", "pos": [160, 96], "count": 2 },
+    { "kind": "canavar", "type": "basmu", "pos": [172, 126], "count": 2 },
+    { "kind": "kaynak", "type": "ot", "pos": [38, 160] },
+    { "kind": "kaynak", "type": "ot", "pos": [104, 160] },
+    { "kind": "kaynak", "type": "meyve", "pos": [158, 206] },
+    { "kind": "kaynak", "type": "ruh_mantari", "pos": [196, 102] },
+    { "kind": "sandik", "type": "muhurlu", "pos": [28, 44], "note": "Mühürlü sandık: anahtarı nehir mağarasında." },
+    { "kind": "sandik", "type": "normal", "pos": [210, 100] },
+    { "kind": "sunak", "pos": [150, 104], "note": "Küçük sunak: güvenli nokta." },
+    { "kind": "gecit", "pos": [206, 10], "note": "Bozkır geçidi: Laḫmu yenilince açılır." }
+  ],
+  "tablets": ["lamassu_tepesi", "nehir_magarasi", "sazlik_koyu", "zigurat_etegi", "lahmu_alani"]
+}

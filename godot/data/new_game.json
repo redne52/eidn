@@ -1,0 +1,502 @@
+{
+ "ejder_ates": {
+  "version": 3,
+  "clock": 0,
+  "keeper": {
+   "level": 1
+  },
+  "creature": {
+   "id": "ejder_ates",
+   "grade": "C",
+   "level": 1,
+   "oz": 0,
+   "hp": 90,
+   "woundedUntil": 0,
+   "uid": "c1",
+   "mythic": false,
+   "woundedLeft": 0
+  },
+  "carriedOz": 0,
+  "location": "gate",
+  "inRun": false,
+  "runsCompleted": 0,
+  "sekel": 80,
+  "bag": {},
+  "eggs": [],
+  "eggSeq": 1,
+  "belt": [
+   {
+    "itemId": "can_iksiri",
+    "count": 1
+   },
+   {
+    "itemId": "bandaj",
+    "count": 3
+   },
+   null,
+   null
+  ],
+  "incubatingEggId": null,
+  "unlockedZones": [
+   "kiyi"
+  ],
+  "guardians": {},
+  "tablets": [],
+  "food": {},
+  "resources": {},
+  "camps": {},
+  "nodes": {},
+  "buffs": {
+   "atk": 0,
+   "fights": 0
+  },
+  "collection": {},
+  "kaderPuani": 0,
+  "stats": {
+   "fights": 0,
+   "wins": 0,
+   "losses": 0,
+   "flees": 0,
+   "ozLost": 0,
+   "ozGained": 0,
+   "deaths": 0
+  },
+  "settings": {
+   "sound": true,
+   "vibration": true,
+   "quality": "auto",
+   "testOz": false
+  },
+  "flags": {
+   "tutorialDone": false,
+   "firstFightDone": false,
+   "lastHint": null
+  },
+  "seed": 1346631033,
+  "roster": [
+   {
+    "id": "ejder_ates",
+    "grade": "C",
+    "level": 1,
+    "oz": 0,
+    "hp": 90,
+    "uid": "c1",
+    "mythic": false,
+    "woundedLeft": 0
+   }
+  ],
+  "activeUid": "c1",
+  "charSeq": 2,
+  "cores": {
+   "bag": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "depot": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "bagCap": 20,
+   "capLevel": 0,
+   "autoDeposit": true
+  },
+  "pulls": {
+   "counter": 0,
+   "seq": 1,
+   "pity": 0,
+   "pending": [],
+   "history": {
+    "opened": 0,
+    "mythics": 0,
+    "byType": {
+     "kil": 0,
+     "lacivert": 0,
+     "altin": 0,
+     "kader": 0
+    }
+   }
+  },
+  "kaderMuhru": 0,
+  "opLog": [],
+  "fight": null
+ },
+ "ejder_su": {
+  "version": 3,
+  "clock": 0,
+  "keeper": {
+   "level": 1
+  },
+  "creature": {
+   "id": "ejder_su",
+   "grade": "C",
+   "level": 1,
+   "oz": 0,
+   "hp": 110,
+   "woundedUntil": 0,
+   "uid": "c1",
+   "mythic": false,
+   "woundedLeft": 0
+  },
+  "carriedOz": 0,
+  "location": "gate",
+  "inRun": false,
+  "runsCompleted": 0,
+  "sekel": 80,
+  "bag": {},
+  "eggs": [],
+  "eggSeq": 1,
+  "belt": [
+   {
+    "itemId": "can_iksiri",
+    "count": 1
+   },
+   {
+    "itemId": "bandaj",
+    "count": 3
+   },
+   null,
+   null
+  ],
+  "incubatingEggId": null,
+  "unlockedZones": [
+   "kiyi"
+  ],
+  "guardians": {},
+  "tablets": [],
+  "food": {},
+  "resources": {},
+  "camps": {},
+  "nodes": {},
+  "buffs": {
+   "atk": 0,
+   "fights": 0
+  },
+  "collection": {},
+  "kaderPuani": 0,
+  "stats": {
+   "fights": 0,
+   "wins": 0,
+   "losses": 0,
+   "flees": 0,
+   "ozLost": 0,
+   "ozGained": 0,
+   "deaths": 0
+  },
+  "settings": {
+   "sound": true,
+   "vibration": true,
+   "quality": "auto",
+   "testOz": false
+  },
+  "flags": {
+   "tutorialDone": false,
+   "firstFightDone": false,
+   "lastHint": null
+  },
+  "seed": 1346631033,
+  "roster": [
+   {
+    "id": "ejder_su",
+    "grade": "C",
+    "level": 1,
+    "oz": 0,
+    "hp": 110,
+    "uid": "c1",
+    "mythic": false,
+    "woundedLeft": 0
+   }
+  ],
+  "activeUid": "c1",
+  "charSeq": 2,
+  "cores": {
+   "bag": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "depot": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "bagCap": 20,
+   "capLevel": 0,
+   "autoDeposit": true
+  },
+  "pulls": {
+   "counter": 0,
+   "seq": 1,
+   "pity": 0,
+   "pending": [],
+   "history": {
+    "opened": 0,
+    "mythics": 0,
+    "byType": {
+     "kil": 0,
+     "lacivert": 0,
+     "altin": 0,
+     "kader": 0
+    }
+   }
+  },
+  "kaderMuhru": 0,
+  "opLog": [],
+  "fight": null
+ },
+ "ejder_zehir": {
+  "version": 3,
+  "clock": 0,
+  "keeper": {
+   "level": 1
+  },
+  "creature": {
+   "id": "ejder_zehir",
+   "grade": "C",
+   "level": 1,
+   "oz": 0,
+   "hp": 100,
+   "woundedUntil": 0,
+   "uid": "c1",
+   "mythic": false,
+   "woundedLeft": 0
+  },
+  "carriedOz": 0,
+  "location": "gate",
+  "inRun": false,
+  "runsCompleted": 0,
+  "sekel": 80,
+  "bag": {},
+  "eggs": [],
+  "eggSeq": 1,
+  "belt": [
+   {
+    "itemId": "can_iksiri",
+    "count": 1
+   },
+   {
+    "itemId": "bandaj",
+    "count": 3
+   },
+   null,
+   null
+  ],
+  "incubatingEggId": null,
+  "unlockedZones": [
+   "kiyi"
+  ],
+  "guardians": {},
+  "tablets": [],
+  "food": {},
+  "resources": {},
+  "camps": {},
+  "nodes": {},
+  "buffs": {
+   "atk": 0,
+   "fights": 0
+  },
+  "collection": {},
+  "kaderPuani": 0,
+  "stats": {
+   "fights": 0,
+   "wins": 0,
+   "losses": 0,
+   "flees": 0,
+   "ozLost": 0,
+   "ozGained": 0,
+   "deaths": 0
+  },
+  "settings": {
+   "sound": true,
+   "vibration": true,
+   "quality": "auto",
+   "testOz": false
+  },
+  "flags": {
+   "tutorialDone": false,
+   "firstFightDone": false,
+   "lastHint": null
+  },
+  "seed": 1346631033,
+  "roster": [
+   {
+    "id": "ejder_zehir",
+    "grade": "C",
+    "level": 1,
+    "oz": 0,
+    "hp": 100,
+    "uid": "c1",
+    "mythic": false,
+    "woundedLeft": 0
+   }
+  ],
+  "activeUid": "c1",
+  "charSeq": 2,
+  "cores": {
+   "bag": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "depot": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "bagCap": 20,
+   "capLevel": 0,
+   "autoDeposit": true
+  },
+  "pulls": {
+   "counter": 0,
+   "seq": 1,
+   "pity": 0,
+   "pending": [],
+   "history": {
+    "opened": 0,
+    "mythics": 0,
+    "byType": {
+     "kil": 0,
+     "lacivert": 0,
+     "altin": 0,
+     "kader": 0
+    }
+   }
+  },
+  "kaderMuhru": 0,
+  "opLog": [],
+  "fight": null
+ },
+ "ejder_tas": {
+  "version": 3,
+  "clock": 0,
+  "keeper": {
+   "level": 1
+  },
+  "creature": {
+   "id": "ejder_tas",
+   "grade": "C",
+   "level": 1,
+   "oz": 0,
+   "hp": 120,
+   "woundedUntil": 0,
+   "uid": "c1",
+   "mythic": false,
+   "woundedLeft": 0
+  },
+  "carriedOz": 0,
+  "location": "gate",
+  "inRun": false,
+  "runsCompleted": 0,
+  "sekel": 80,
+  "bag": {},
+  "eggs": [],
+  "eggSeq": 1,
+  "belt": [
+   {
+    "itemId": "can_iksiri",
+    "count": 1
+   },
+   {
+    "itemId": "bandaj",
+    "count": 3
+   },
+   null,
+   null
+  ],
+  "incubatingEggId": null,
+  "unlockedZones": [
+   "kiyi"
+  ],
+  "guardians": {},
+  "tablets": [],
+  "food": {},
+  "resources": {},
+  "camps": {},
+  "nodes": {},
+  "buffs": {
+   "atk": 0,
+   "fights": 0
+  },
+  "collection": {},
+  "kaderPuani": 0,
+  "stats": {
+   "fights": 0,
+   "wins": 0,
+   "losses": 0,
+   "flees": 0,
+   "ozLost": 0,
+   "ozGained": 0,
+   "deaths": 0
+  },
+  "settings": {
+   "sound": true,
+   "vibration": true,
+   "quality": "auto",
+   "testOz": false
+  },
+  "flags": {
+   "tutorialDone": false,
+   "firstFightDone": false,
+   "lastHint": null
+  },
+  "seed": 1346631033,
+  "roster": [
+   {
+    "id": "ejder_tas",
+    "grade": "C",
+    "level": 1,
+    "oz": 0,
+    "hp": 120,
+    "uid": "c1",
+    "mythic": false,
+    "woundedLeft": 0
+   }
+  ],
+  "activeUid": "c1",
+  "charSeq": 2,
+  "cores": {
+   "bag": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "depot": {
+    "kil": 0,
+    "lacivert": 0,
+    "altin": 0,
+    "kader": 0
+   },
+   "bagCap": 20,
+   "capLevel": 0,
+   "autoDeposit": true
+  },
+  "pulls": {
+   "counter": 0,
+   "seq": 1,
+   "pity": 0,
+   "pending": [],
+   "history": {
+    "opened": 0,
+    "mythics": 0,
+    "byType": {
+     "kil": 0,
+     "lacivert": 0,
+     "altin": 0,
+     "kader": 0
+    }
+   }
+  },
+  "kaderMuhru": 0,
+  "opLog": [],
+  "fight": null
+ }
+}
