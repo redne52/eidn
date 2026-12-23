@@ -28,6 +28,8 @@ var marker: Sprite3D
 var _acc := 0.0
 var _save_acc := 0.0
 var _slow := 0
+var _in_gate := false
+var home_btn: Button        # Ruh Kapısı'na dönüş düğmesi
 const RES_MODEL := {"cig_et": "kaynak_et", "sifali_ot": "kaynak_ot", "sifali_meyve": "kaynak_meyve", "ruh_mantari": "kaynak_mantar"}
 const RES_KEY := {"ot": "sifali_ot", "meyve": "sifali_meyve", "ruh_mantari": "ruh_mantari", "et": "cig_et"}
 
@@ -68,7 +70,7 @@ func _place_items() -> void:
 			"kamp_atesi": items.append({"kind": "camp", "id": "kamp", "pos": at, "r": float(R["camps"]["useRadius"])})
 			"tezgah": items.append({"kind": "shop", "id": "tezgah", "pos": at, "r": ir + 0.8})
 			"ors": items.append({"kind": "smith", "id": "ors", "pos": at, "r": ir + 0.8})
-	items.append({"kind": "gate", "id": "kapi", "pos": main.gate_pos, "r": 3.0})
+	items.append({"kind": "gate", "id": "kapi", "pos": main.gate_pos, "r": float(W["gateRadius"])})
 	marker = Sprite3D.new(); marker.texture = EdinUi.icon("isaret"); marker.modulate = Color(1.0, 0.82, 0.25); marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED; marker.no_depth_test = true; marker.fixed_size = true; marker.pixel_size = 0.00035; main.add_child(marker)
 
 func _model(id: String, at: Vector3, yaw: float) -> Node3D:
@@ -88,7 +90,7 @@ func _process(dt: float) -> void:
 	var fighting: bool = main.field_ctl != null and main.field_ctl.in_fight()
 	_step_action(dt, fighting); _step_return(dt, fighting)
 	_acc += dt
-	if _acc > 0.12: _acc = 0.0; _scan(fighting); _discover(); _slow += 1
+	if _acc > 0.12: _acc = 0.0; _scan(fighting); _discover(); _gate_walk_in(fighting); _slow += 1
 	if _slow >= 4:
 		_slow = 0
 		if not fighting and main.title == null and EdinCamp.current_quest(main.save) != "" and _quest_done(): _quest_check()
@@ -120,7 +122,7 @@ func _label(it: Dictionary) -> String:
 		"smith": return "Demirci"
 		"gate":
 			if float(main.save["carriedOz"]) > 0: return "Özü yatır (%d)" % int(main.save["carriedOz"])
-			return "Dinlen" if float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save) else ""
+			return "Dinlen" if float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save) else "Ruh Kapısı"
 	return ""
 
 ## Etkileşim düğmesi ve [E]/[F] tuşu
@@ -136,7 +138,18 @@ func interact() -> void:
 		"camp": open_camp()
 		"shop": open_shop()
 		"smith": main.field_ctl.open_gear()
-		"gate": main.bank_at_gate()
+		"gate": use_gate()
+
+## Kapı: taşınan özü yatırır, canı doldurur. Yapacak bir şey yoksa nedenini söyler.
+func use_gate() -> void:
+	if float(main.save["carriedOz"]) > 0 or float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save): main.bank_at_gate()
+	else: say("Ruh Kapısı: canın dolu, yatıracak ruh özün yok.", EdinUi.RUH)
+
+## Kapının ışığına yürüyünce düğmeye basmadan çalışır (her girişte bir kez)
+func _gate_walk_in(fighting: bool) -> void:
+	var d := Vector2(main.portal_pos.x - player.global_position.x, main.portal_pos.z - player.global_position.z).length()
+	if d > 4.0: _in_gate = false
+	elif d < 2.0 and not _in_gate and not fighting and not player.locked and main.title == null: _in_gate = true; use_gate()
 
 func _begin(type: String, sec: float, it) -> void:
 	action = {"type": type, "left": sec, "total": sec, "it": it, "at": player.global_position}
@@ -186,6 +199,7 @@ func heal() -> void:
 func _heal_state(fighting: bool) -> void:
 	var p := _heal_pick(fighting); heal_btn.badge = str(p["n"]) if p.has("n") else ""; heal_btn.dim = p.is_empty()
 	heal_btn.cd = clampf(1.0 - (main.field_ctl.now() - last_heal) / float(W["itemCooldownSec"]), 0.0, 1.0) if main.field_ctl else 0.0
+	home_btn.visible = returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0; home_btn.dim = fighting; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
 	heal_btn.sync(); main.action_btn.visible = near != null and not fighting and main.title == null and menu == null
 	if near != null: main.action_btn.text = ""; main.prompt.text = _label(near) + ("" if main.touch else "  [E]"); main.action_btn.progress = 0.0 if action.is_empty() else 1.0 - action["left"] / action["total"]; main.action_btn.sync()
 	else: main.prompt.text = ""
@@ -270,6 +284,7 @@ func _build_hud() -> void:
 	for i in 3:
 		var b := _round(["menu", "harita", "canta"][i], EdinUi.ALTIN, "" if main.touch else ["Esc", "M", "I"][i]); b.anchor_left = 1.0; b.anchor_right = 1.0; b.offset_left = -260; b.offset_right = -196; b.offset_top = 14 + i * 68; b.offset_bottom = 78 + i * 68; hud.add_child(b)
 		b.tapped.connect([open_menu, open_map, func(): main.field_ctl.open_gear()][i])
+	home_btn = _round("kapi", EdinUi.RUH, "" if main.touch else "B"); home_btn.anchor_left = 1.0; home_btn.anchor_right = 1.0; home_btn.offset_left = -328; home_btn.offset_right = -264; home_btn.offset_top = 14; home_btn.offset_bottom = 78; hud.add_child(home_btn); home_btn.tapped.connect(_start_return)
 	heal_btn = _round("iksir", Color(0.55, 1.0, 0.6), "" if main.touch else "H"); heal_btn.anchor_left = 1.0; heal_btn.anchor_right = 1.0; heal_btn.anchor_top = 1.0; heal_btn.anchor_bottom = 1.0; heal_btn.offset_left = -118; heal_btn.offset_right = -26; heal_btn.offset_top = -480; heal_btn.offset_bottom = -388; hud.add_child(heal_btn); heal_btn.tapped.connect(heal)
 	place = EdinUi.label("", 44, EdinUi.ALTIN, true); place_sub = EdinUi.label("", 22, EdinUi.KREM)
 	for a in [[place, 176, 236], [place_sub, 234, 266]]: var l: Label = a[0]; l.anchor_left = 0.5; l.anchor_right = 0.5; l.offset_left = -480; l.offset_right = 480; l.offset_top = a[1]; l.offset_bottom = a[2]; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0.0; hud.add_child(l)
@@ -322,12 +337,14 @@ func settings_rows(v: VBoxContainer) -> void:
 
 func _start_return() -> void:
 	close_window(); var bag: Dictionary = main.save["bag"]
+	if main.field_ctl.in_fight() or player.locked: say("Savaşta dönülmez. Önce canavarı yen ya da ondan uzaklaş.", Color(1, 0.7, 0.5)); return
+	if returning >= 0.0: returning = -1.0; say("Dönüş büyüsü durduruldu.", EdinUi.KREM); return
 	if int(bag.get("donus_tableti", 0)) > 0: bag["donus_tableti"] = int(bag["donus_tableti"]) - 1; _arrive()
 	else: returning = float(R["constants"]["returnSpellSeconds"]); action = {}; main.sfx("kapi")
 
 func _step_return(dt: float, fighting: bool) -> void:
 	if returning < 0.0: return
-	if fighting or player.velocity.length() > 0.5: returning = -1.0; say("Dönüş büyüsü bozuldu.", Color(1, 0.7, 0.5)); return
+	if fighting or player.locked: returning = -1.0; say("Canavar saldırdı, dönüş büyüsü bozuldu.", Color(1, 0.7, 0.5)); return   # yürümek bozmaz (world.js ile aynı)
 	var b := int(ceil(returning)); returning -= dt
 	if int(ceil(returning)) != b: say("Kapıya dönüş: %d" % maxi(0, b - 1), EdinUi.RUH, 0.6); EdinFx.ring(main, player.global_position, Color(0.4, 0.8, 1.0, 0.8), 3.5, 0.5, 0.9)
 	if returning <= 0.0: returning = -1.0; _arrive()
@@ -368,6 +385,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			else: open_map()
 		KEY_H:
 			if menu == null: heal()
+		KEY_B:
+			if menu == null: _start_return()
 		KEY_E, KEY_F:
 			if menu == null: interact()
 		_: return

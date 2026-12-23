@@ -1878,6 +1878,7 @@
    "runAfterSec": 1.0,
    "discoverRadius": 13,
    "interactRadius": 2.8,
+   "gateRadius": 6,
    "itemCooldownSec": 8,
    "chests": {
     "normal": { "quality": "yesil", "sekel": 30 },

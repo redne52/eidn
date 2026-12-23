@@ -19,6 +19,7 @@ var busy := false
 var enemies: Array = []
 var gate_pos := Vector3(0, 0, 104)
 var smith_pos := Vector3.ZERO
+var portal_pos := Vector3.ZERO   # kapının ışığı
 var stick: Control       # dokunmatik joystick
 var action_btn: Button   # dokunmatik eylem düğmesi: topla, aç, pişir, özü yatır…
 var field_ctl: Node = null
@@ -45,7 +46,7 @@ func _ready() -> void:
 	EdinSettings.load_all()
 	world = $Ground; world.build()
 	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
-	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos)
+	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos); portal_pos = _prop_pos("ruh_kapisi", gate_pos)
 	atmos = EdinAtmosphere.new(); add_child(atmos)
 	atmos.quality_changed.connect(world.set_quality); atmos.setup($WorldEnvironment, $Sun)
 	player.camera = cam; player.world = world; cam.world = world
@@ -174,7 +175,7 @@ func _process(_d: float) -> void:
 	_footsteps(_d)
 	stick.visible = touch and title == null and not player.locked
 	if field_enabled and explore:   # etkileşimler explore.gd'de; G kısayolu kapıda çalışır
-		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < 3.0 and not field_ctl.in_fight() and not player.locked: bank_at_gate()
+		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < float(Rules.data["field"]["world"]["gateRadius"]) and not field_ctl.in_fight() and not player.locked: bank_at_gate()
 		return
 	var at_gate := player.global_position.distance_to(gate_pos) < 3.0
 	var fighting: bool = field_ctl != null and field_ctl.in_fight()

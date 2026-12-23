@@ -51,6 +51,8 @@ func _turn(d: Vector2) -> void:
 func look_from_behind() -> void: if target: _yaw_t = target.rotation.y + PI; _pitch_t = deg_to_rad(26)
 
 var _manual := 0.0
+var _extra := 0.0                 # savaşta hedef uzaklaştıkça eklenen mesafe
+const FOCUS_MAX := 13.0           # daha uzaktaki hedef artık kadraja alınmaz
 func _process(delta: float) -> void:
 	if not target: return
 	if cinematic: _cine(delta); return
@@ -62,9 +64,22 @@ func _process(delta: float) -> void:
 		var df := wrapf(atan2(target.velocity.x, target.velocity.z) + PI - _yaw_t, -PI, PI); _yaw_t += sin(df) * 0.75 * delta * (1.0 if absf(df) < 2.4 else 0.0)
 	var k := 1.0 - exp(-smooth * delta)
 	var want := target.global_position
-	if focus_enemy and is_instance_valid(focus_enemy) and focus_enemy.visible:
-		want = want.lerp(focus_enemy.global_position, 0.28)
-	elif target is CharacterBody3D: want += target.velocity * Vector3(0.16, 0, 0.16)
+	var extra := 0.0
+	if focus_enemy and is_instance_valid(focus_enemy) and focus_enemy.visible and target.global_position.distance_to(focus_enemy.global_position) < FOCUS_MAX:
+		var rel := focus_enemy.global_position - target.global_position; rel.y = 0.0; var sep := rel.length()
+		var mv: Vector3 = target.move_dir() if target.has_method("move_dir") else Vector3.ZERO
+		var flee := mv != Vector3.ZERO and sep > 0.1 and mv.dot(rel / sep) < -0.35
+		# hedef kamerayla ejderhanın arasındaysa ekranın altından taşmasın: kadraj ona daha çok kayar ve biraz açılır
+		var side := clampf(rel.dot(Vector3(sin(yaw), 0, cos(yaw))) / maxf(sep, 0.1), 0.0, 1.0)
+		want += rel.limit_length(7.0) * lerpf(0.3, 0.5, side); extra = clampf((sep - lerpf(4.0, 2.5, side)) * 0.5, 0.0, 1.6)
+		# savaş kamerası: hedef önde ve ejderhanın omzunun yanında kalır. Kaçarken dönmez (yön tuşları tersine dönmesin),
+		# elle çevrilince 1,6 sn karışmaz.
+		if _manual <= 0.0 and not flee and sep > 0.6:
+			var off := wrapf(atan2(-rel.x, -rel.z) - _yaw_t, -PI, PI); off -= signf(off) * 0.35
+			_yaw_t += clampf(off * (3.0 if mv == Vector3.ZERO else 2.0), -2.6, 2.6) * delta
+	else:
+		if target is CharacterBody3D: want += target.velocity * Vector3(0.16, 0, 0.16)
+	_extra = lerpf(_extra, extra, 1.0 - exp(-2.5 * delta))
 	_pos = _pos.lerp(want, k)
 	yaw = lerp_angle(yaw, _yaw_t, 1.0 - exp(-14.0 * delta)); pitch = lerpf(pitch, _pitch_t, 1.0 - exp(-14.0 * delta))
 	_place(delta)
@@ -72,13 +87,13 @@ func _process(delta: float) -> void:
 func _place(delta: float) -> void:
 	var look := _pos + Vector3(0, 1.25, 0)
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	var want := _dist_t
+	var want := _dist_t + _extra; var full := want
 	if world:
 		var t := 1.5
-		while t < _dist_t:
+		while t < full:
 			if world.cam_blocked(look + dir * t): want = maxf(2.2, t - 0.7); break
 			t += 0.5
-	_d = want if want < _d - 2.5 else lerpf(_d, want, 1.0 - exp(-6.0 * delta)) if delta > 0.0 else want
+	_d = lerpf(_d, want, 1.0 - exp(-(18.0 if want < _d else 4.0) * delta)) if delta > 0.0 else want
 	global_position = look + dir * _d
 	if world: global_position.y = maxf(global_position.y, world.height_at(global_position.x, global_position.z) + 0.6)
 	look_at(look + Vector3(0, 0.25, 0))

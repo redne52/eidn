@@ -82,5 +82,32 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 	m.field_ctl.engage(e); var pl: Dictionary = m.field_ctl.field.player; pl["hp"] = 1.0
 	m.field_ctl.field.use_item("can_iksiri")
 	check.call(pl["hp"] > 1.0 and EdinCamp.belt_count(m.save, "can_iksiri") == 0 and m.field_ctl.field.use_item("can_iksiri").is_empty(), "savaşta iksir can verir, kemerden bir kez düşer")
+	_gate_and_camera(m, R, check)
 	print("SAVE_OUT=" + ProjectSettings.globalize_path(sp)); m.queue_free(); await tree.process_frame
 	print("  ✓ Kıyı dünyası: yürünebilirlik, toplama, kamp, dükkân, sandık, tablet, görev, dönüş")
+
+## Kapıya yürüyerek dönüş, yürürken dönüş büyüsü ve savaş kamerası (telefonda bildirilen hatalar)
+static func _gate_and_camera(m, R: Dictionary, check: Callable) -> void:
+	var ex = m.explore; var pl = m.player
+	for x in m.enemies: if m.field_ctl.engaged(x): m.field_ctl.disengage(x)
+	for x in m.enemies: x.kill()
+	# kapının ışığına kadar yürünür; yol boyunca düğme görünür kalır, ışıkta öz kendiliğinden yatar
+	var disk: Dictionary = m.save.duplicate(true)
+	m.save["carriedOz"] = 7; pl.global_position = m.spawn_point(); ex._in_gate = false; var lost := false
+	for i in 200:
+		var to: Vector3 = m.portal_pos - pl.global_position; to.y = 0.0
+		pl.global_position = m.world.resolve(pl.global_position + to.limit_length(0.1), 0.6); ex._scan(false); lost = lost or ex.near == null; ex._gate_walk_in(false)
+		if int(m.save["carriedOz"]) == 0: break
+	check.call(not lost and int(m.save["carriedOz"]) == 0, "kapının ışığına yürüyünce öz yatar, düğme yolda kaybolmaz")
+	# dönüş büyüsü yürürken bozulmaz, savaşta bozulur
+	pl.global_position = m.world.poi("kamp"); ex._start_return(); pl.velocity = Vector3(4, 0, 0); ex._step_return(1.0, false); check.call(ex.returning > 0.0, "yürümek dönüş büyüsünü bozmaz")
+	ex._step_return(0.1, true); check.call(ex.returning < 0.0, "savaş dönüş büyüsünü bozar"); pl.velocity = Vector3.ZERO
+	# savaş kamerası: canavar arkada başlasa da kadraja girer ve orada kalır
+	var e = m.enemies[1]; e.alive = true; e.visible = true; var c = m.cam; c.focus_enemy = e
+	for ang in [0.0, 1.2, 2.4, 3.1, -1.8]:
+		e.global_position = m.world.resolve(m.world.poi("kamp") + Vector3(9, 0, 9)); pl.global_position = m.world.resolve(e.global_position + Vector3(sin(ang), 0, cos(ang)) * 3.0)
+		c._manual = 0.0; c._yaw_t = 0.0; c.snap()
+		for i in 60: c._process(1.0 / 30.0)
+		var p: Vector3 = e.global_position + Vector3(0, 0.8, 0); var v: Vector3 = c.global_transform.affine_inverse() * p
+		check.call(v.z < 0.0 and absf(v.x / v.z) < 0.6 and absf(v.y / v.z) < 0.42, "savaş kamerası hedefi 2 sn içinde kadraja alır (açı %.1f)" % ang)
+	c.focus_enemy = null; m.save.merge(disk, true); m.persist()

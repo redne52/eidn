@@ -43,6 +43,9 @@ im, d = new()                       # şekel: tartı taşı halkası
 d.ellipse(P([(14, 14), (114, 114)]), fill=255); d.ellipse(P([(25, 25), (103, 103)]), fill=60); d.polygon(P([(64 + math.cos(-math.pi / 2 + i * math.pi / 8) * (34 if i % 2 == 0 else 13), 64 + math.sin(-math.pi / 2 + i * math.pi / 8) * (34 if i % 2 == 0 else 13)) for i in range(16)]), fill=255); save('sekel', im)
 im, d = new(); d.polygon(P(bez((64, 8), (112, 66), (92, 96)) + bez((92, 96), (64, 130), (36, 96)) + bez((36, 96), (16, 66), (64, 8))), fill=255); d.polygon(P(bez((64, 48), (84, 76), (74, 94)) + bez((74, 94), (64, 104), (54, 94)) + bez((54, 94), (44, 76), (64, 48))), fill=90); save('oz', im)
 im, d = new(); d.polygon(P([(64, 8), (100, 64), (64, 120), (28, 64)]), fill=255); save('isaret', im)
+# Ruh Kapısı: kemer ve içine giren ok
+im, d = new(); d.pieslice(P([(18, 10), (110, 102)]), 180, 360, fill=255); d.rectangle(P([(18, 55), (110, 116)]), fill=255); d.pieslice(P([(34, 26), (94, 86)]), 180, 360, fill=0); d.rectangle(P([(34, 55), (94, 117)]), fill=0)
+d.polygon(P([(64, 44), (86, 72), (72, 72), (72, 104), (56, 104), (56, 72), (42, 72)]), fill=255); save('kapi', im)
 im, d = new(); d.polygon(P([(64, 14), (104, 110), (64, 88), (24, 110)]), fill=255); save('ok', im)
 im, d = new(); d.rounded_rectangle(P([(18, 14), (110, 114)]), 14 * K, fill=255)
 for i in range(4):
