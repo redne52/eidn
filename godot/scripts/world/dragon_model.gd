@@ -19,7 +19,7 @@ static func model_cfg(id: String) -> Dictionary:
 	return _models_cfg.get(id, {})
 
 func model_path() -> String:
-	return "res://assets/models/%s/%s.glb" % [creature_id, creature_id]
+	var f: String = model_cfg(creature_id).get("dosya", creature_id); return "res://assets/models/%s/%s.glb" % [f, f]
 
 func _ready() -> void:
 	var p := model_path()
@@ -31,16 +31,26 @@ func _ready() -> void:
 	model.rotation.y = float(cfg.get("rotY", 0.0))
 	target_height = float(cfg.get("height", target_height))
 	if cfg.get("ortak", false): EdinMaterials.apply(model)
+	if cfg.has("ton"): _tint(Color(cfg["ton"][0], cfg["ton"][1], cfg["ton"][2]))
 	add_child(model)
 	_fit_height()
 	anim = _find_anim(model)
 	if cfg.has("rig") and FileAccess.file_exists(cfg["rig"]):
 		rig = Node.new(); rig.set_script(load("res://scripts/world/%s_rig.gd" % cfg.get("surus", "dragon"))); add_child(rig)
-		if not rig.setup(model, JSON.parse_string(FileAccess.get_file_as_string(cfg["rig"]))):
+		var rm: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(cfg["rig"]))
+		if cfg.has("tur"): rm["frame"]["tur"] = cfg["tur"]
+		if not rig.setup(model, rm):
 			rig.queue_free(); rig = null
 	_base_pos = model.position; _base_basis = model.transform.basis
 	for mi in model.find_children("*", "MeshInstance3D", true, false): _meshes.append(mi)
 	play_anim("idle")
+
+## Aynı modelin renk çeşidi: gövde malzemesinin kopyası boyanır
+func _tint(c: Color) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m is StandardMaterial3D and not m.emission_enabled: var k: StandardMaterial3D = m.duplicate(); k.albedo_color = m.albedo_color * c; mi.set_surface_override_material(i, k)
 
 # ---------------------------------------------------------------- görsel vurgu: vuruş parlaması, kenar ışığı, gövde hamlesi
 var _meshes := []

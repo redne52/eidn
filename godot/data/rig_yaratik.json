@@ -1,0 +1,2 @@
+{ "_not": "make_creatures.py canavarları: model +Z'ye bakar, kemikler iskeletten okunur; tür (insan/dort/kus/akrep) models.json 'tur' alanından gelir.",
+  "frame": { "forward": [0, 0, 1], "left": [1, 0, 0], "up": [0, 1, 0] } }

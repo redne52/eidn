@@ -11,8 +11,8 @@ const DOKU := {   # ad: [doku, ton, pürüz, metal, normal gücü]
 	"govde": ["govde", Color.WHITE, 0.95, 0.0, 1.2], "tunc": ["tunc", Color(1.1, 1.0, 0.9), 0.42, 0.7, 0.8], "altin": ["tunc", Color(1.7, 1.35, 0.62), 0.32, 0.75, 0.5],
 	"patika": ["patika", Color(0.95, 0.92, 0.88), 0.95, 0.0, 1.0], "hasir": ["ahsap", Color(1.7, 1.55, 1.1), 0.95, 0.0, 0.6], "deri": ["pul", Color(1.0, 0.98, 0.95), 0.5, 0.0, 1.3], "kil": ["tas", Color(1.0, 0.62, 0.42), 0.85, 0.0, 0.6]}
 const DUZ := {"koyu": Color(0.06, 0.045, 0.04), "bez": Color(0.80, 0.68, 0.50), "bez_kirmizi": Color(0.55, 0.10, 0.07), "yesil": Color(0.32, 0.45, 0.16),
-	"mantar_sap": Color(0.86, 0.80, 0.70), "et": Color(0.62, 0.20, 0.16), "kemik": Color(0.90, 0.85, 0.74)}
-const ISIYAN := {"goz": [Color(1.0, 0.85, 0.25), 3.0], "kor": [Color(1.0, 0.42, 0.10), 2.6], "cicek": [Color(0.75, 0.95, 0.45), 0.5], "mantar": [Color(0.30, 0.75, 1.0), 1.5], "meyve": [Color(0.95, 0.42, 0.08), 0.25]}
+	"mantar_sap": Color(0.86, 0.80, 0.70), "et": Color(0.62, 0.20, 0.16), "kemik": Color(0.90, 0.85, 0.74), "boynuz": Color.WHITE, "tuy": Color.WHITE, "zar": Color.WHITE}
+const ISIYAN := {"goz": [Color(1.0, 0.85, 0.25), 3.0], "kor": [Color(1.0, 0.42, 0.10), 2.6], "cicek": [Color(0.75, 0.95, 0.45), 0.5], "mantar": [Color(0.30, 0.75, 1.0), 1.5], "meyve": [Color(0.95, 0.42, 0.08), 0.25], "zehir": [Color(0.45, 1.0, 0.12), 1.8], "kil_isik": [Color(0.30, 0.66, 1.0), 2.4]}
 
 static func tex(n: String) -> Texture2D: return load(TEX + n + ".png")
 
@@ -43,6 +43,8 @@ static func by_name(n: String) -> Material:
 			m.albedo_color = ISIYAN[n][0]; m.emission_enabled = true; m.emission = ISIYAN[n][0]; m.emission_energy_multiplier = ISIYAN[n][1]; m.vertex_color_use_as_albedo = false
 		elif DUZ.has(n):
 			m.albedo_color = DUZ[n]; m.roughness = 0.95; m.metallic_specular = 0.1
+			if n == "boynuz": m.roughness = 0.42; m.metallic_specular = 0.45
+			elif n in ["tuy", "zar"]: m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(0.30, 0.10, 0.05) if n == "zar" else Color(0.08, 0.07, 0.06)
 			if n.begins_with("bez"): m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = DUZ[n] * 0.5
 		else: return null
 		out = m
