@@ -99,6 +99,13 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 			ex.interact(); check.call(m.save["kesif"]["bitti"] and ex.menu != null, "Son Kapı açılır, final görünür"); ex._open_summary(); ex.close_window()
 		if zone == "kiyi": await _gate_ui(tree, m, R, check)
 		m.queue_free(); await tree.process_frame
+	# araya giren sütun solar, çekilince toplu çizime geri döner
+	var wo = load("res://scripts/world/kiyi_world.gd").new(); var bm := BoxMesh.new(); var mt := MultiMesh.new(); mt.transform_format = MultiMesh.TRANSFORM_3D; mt.mesh = bm; mt.instance_count = 1; var xf := Transform3D(Basis(), Vector3(0, 0, 5)); mt.set_instance_transform(0, xf)
+	wo.occ = [{"at": xf.origin, "r": 0.9, "top": 6.0, "mm": mt, "i": 0, "xf": xf, "node": null, "a": 0.0}]
+	for i in 30: wo.fade_occluders(Vector3(0, 6, 10), [Vector3(0, 1, 0)], 0.05)
+	check.call(wo.occ[0].node != null and is_equal_approx(wo.occ[0].a, wo.SOLUK), "kamerayı kapatan sütun saydamlaşır")
+	for i in 30: wo.fade_occluders(Vector3(9, 6, 10), [Vector3(9, 1, 0)], 0.05)
+	check.call(wo.occ[0].node == null, "sütun eski hâline döner"); wo.free()
 	# seçilen ejderha dünyada da odur (model yalnız adı değil, dosyasıyla)
 	var bitmis = SaveStore.load_save(sp)
 	for id in R["start"]["creatureChoice"]:

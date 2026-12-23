@@ -150,6 +150,41 @@ static func model_mesh(id: String) -> Mesh:
 	if m: EdinMaterials.mesh_materials(m)
 	return m
 
+## Kamerayla ejderha (ve hedefi) arasına giren ince uzun engeller saydamlaşır: örneği toplu çizimden çıkarılıp solan bir kopyayla değiştirilir
+const INCE := {"sutun": [0.9, 6.5], "sutun_kirik": [0.9, 3.0], "hurma": [1.0, 7.0], "akasya": [2.2, 5.5], "kuru_agac": [1.0, 6.0], "sancak": [0.4, 5.5], "dikit_a": [1.0, 6.0], "dikit_b": [1.0, 6.0], "dev_mantar": [1.5, 5.0], "lamba": [0.5, 3.5], "kristal_a": [1.2, 4.5], "mavi_duvar_kirik": [3.0, 4.0]}
+const SOLUK := 0.78
+var occ := []
+
+func _between(o: Dictionary, a: Vector3, b: Vector3) -> bool:
+	var d := Vector2(b.x - a.x, b.z - a.z); var l2 := d.length_squared()
+	if l2 < 1.0: return false
+	var t := (Vector2(o.at.x - a.x, o.at.z - a.z)).dot(d) / l2
+	if t < -0.05 or t > 0.93: return false
+	return absf(Vector2(o.at.x - a.x, o.at.z - a.z).cross(d)) / sqrt(l2) < o.r + 0.7 and lerpf(a.y, b.y, t) < o.at.y + o.top
+
+## Solabilen kopya: Mobile çizicide GeometryInstance3D.transparency çalışmadığı için malzemeler çoğaltılır; yaprak gölgelendiricisinin yerine aynı dokulu saydam malzeme geçer
+func _ghost(mesh: Mesh) -> MeshInstance3D:
+	var n := MeshInstance3D.new(); n.mesh = mesh; var mats := []
+	for i in mesh.get_surface_count():
+		var src := mesh.surface_get_material(i); var m: StandardMaterial3D
+		if src is StandardMaterial3D: m = src.duplicate(); m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		else: m = StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = src.get_shader_parameter("doku") if src is ShaderMaterial else null; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.roughness = 1.0
+		mats.append(m); n.set_surface_override_material(i, m)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var g := MeshInstance3D.new(); g.mesh = mesh; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; n.add_child(g)   # gölge özgün malzemeyle kalır
+	n.set_meta("mats", mats); return n
+
+func fade_occluders(eye: Vector3, points: Array, dt: float) -> void:
+	for o in occ:
+		var want := 0.0
+		if absf(o.at.x - eye.x) < 22.0 and absf(o.at.z - eye.z) < 22.0:
+			for q in points: if _between(o, eye, q): want = SOLUK; break
+		if want == 0.0 and o.node == null: continue
+		if o.node == null:
+			o.node = _ghost(o.mm.mesh); o.node.transform = o.xf; o.a = 0.0; add_child(o.node); o.mm.set_instance_transform(o.i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o.xf.origin))
+		o.a = move_toward(o.a, want, dt * 3.5)
+		for m in o.node.get_meta("mats"): m.albedo_color.a = 1.0 - o.a
+		if want == 0.0 and o.a <= 0.0: o.node.queue_free(); o.node = null; o.mm.set_instance_transform(o.i, o.xf)
+
 func _build_props() -> void:
 	var groups := {}
 	for p in props:
@@ -169,6 +204,7 @@ func _build_props() -> void:
 			var b := Basis(Vector3.UP, p["yaw"]).scaled(Vector3.ONE * s)
 			if id == "kopru": b = b * Basis.from_scale(Vector3(p["s"], 1, 1))
 			mm.set_instance_transform(i, Transform3D(b, Vector3(x, y, z)))
+			if INCE.has(id): occ.append({"at": Vector3(x, y, z), "r": INCE[id][0] * s, "top": INCE[id][1] * s, "mm": mm, "i": i, "xf": Transform3D(b, Vector3(x, y, z)), "node": null, "a": 0.0})
 			_prop_extras(id, Vector3(x, y, z), p)
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = key.replace("|", "_"); add_child(mi)
 		if not id in BIG and not id in ["hurma", "sancak", "akasya", "mavi_duvar", "mavi_duvar_kirik", "dikit_kemer"]: mi.visibility_range_end = 95.0

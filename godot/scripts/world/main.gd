@@ -238,6 +238,9 @@ func _process(_d: float) -> void:
 	var lvl := int(save["creature"]["level"])
 	for e in enemies: e.refresh_label(lvl)
 	if battle: return
+	if world.visual and not cam.cinematic:
+		var see := [player.global_position + Vector3(0, 0.9, 0)]; if is_instance_valid(cam.focus_enemy) and cam.focus_enemy: see.append(cam.focus_enemy.global_position + Vector3(0, 0.8, 0))
+		world.fade_occluders(cam.get_camera_transform().origin if cam is Camera3D else cam.global_position, see, _d)
 	_footsteps(_d)
 	stick.visible = touch and title == null and not player.locked
 	if field_enabled and explore:   # etkileşimler explore.gd'de; G kısayolu kapıda çalışır
