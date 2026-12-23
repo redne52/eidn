@@ -347,4 +347,5 @@ def hurma():
     b.out('hurma', aodist=1.4, tint=lambda p: 1.0)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 JOBS = {'zigurat': zigurat, 'kapi': ruh_kapisi, 'lamassu': lamassu, 'evler': evler, 'nesneler': nesneler, 'hurma': hurma}
-for k in (sys.argv[1:] or JOBS): JOBS[k]()
+if __name__ == '__main__':
+    for k in (sys.argv[1:] or JOBS): JOBS[k]()

@@ -33,9 +33,9 @@ static func rules_test(R: Dictionary, s: Dictionary, check: Callable) -> void:
 	check.call(EdinCamp.advance_quest(R, s) == int(R["field"]["world"]["quests"]["ilk_av"]["sekel"]) and s["sekel"] > sk, "ilk av ödülü")
 	check.call(EdinCamp.current_quest(s) == "ilk_yatirim" and EdinCamp.advance_quest(R, s) == -1, "sıradaki görev; ödül tekrarlanmaz")
 
-static func map_test(check: Callable) -> void:
-	var w := EdinKiyiWorld.new(); w.load_data(); var raw := FileAccess.get_file_as_string("res://data/kiyi_layout.json")
-	check.call(w.bake["layout_sha256"] == raw.sha256_text(), "pişirilmiş arazi güncel (değilse: tools/art/bake_kiyi.py)")
+static func map_test(check: Callable, zone := "kiyi") -> void:
+	var w := EdinKiyiWorld.new(); w.zone = zone; w.load_data(); var raw := FileAccess.get_file_as_string("res://data/%s_layout.json" % zone)
+	check.call(w.bake["layout_sha256"] == raw.sha256_text(), "pişirilmiş arazi güncel: %s (değilse: tools/art/bake_kiyi.py ya da bake_bolge.py)" % zone)
 	# kapıdan yürüyerek her yere varılır (1 m adımlı taşma dolgusu)
 	var seen := PackedByteArray(); seen.resize(240 * 240); var g := w.poi("kapi_avlusu") if w.poi("kapi_avlusu") != Vector3.ZERO else w.on_ground([120, 210]); g = w.resolve(g, 0.6)
 	var q := [Vector2i(int(g.x) + 120, int(g.z) + 120)]; seen[q[0].y * 240 + q[0].x] = 1
@@ -49,7 +49,9 @@ static func map_test(check: Callable) -> void:
 		var ok := false; var c := w.on_ground(a)
 		for dx in range(-2, 3): for dz in range(-2, 3): ok = ok or seen[clampi(int(c.z) + 120 + dz, 0, 239) * 240 + clampi(int(c.x) + 120 + dx, 0, 239)] == 1
 		check.call(ok, "yürüyerek varılır: " + name)
-	for s in w.layout["minor"]: if s["kind"] != "gecit": reach.call(s["pos"], str(s["kind"]) + " " + str(s["pos"]))   # Bozkır geçidi bekçi yenilene kadar kapalı
+	for p in w.props: if p["k"] in ["gecit", "son_kapi", "ruh_kapisi"]: reach.call([p["x"], p["z"] + (3.0 if p["k"] != "ruh_kapisi" else 0.0)], zone + " " + p["k"])   # düğme 1,6 m önde, yarıçapı ~5 m
+	for s in w.layout["minor"]: if s["kind"] != "gecit": reach.call(s["pos"], zone + " " + str(s["kind"]) + " " + str(s["pos"]))
+	for s in w.layout["pois"]: reach.call(s["pos"], zone + " " + s["id"])
 	for p in w.props: if p["k"] in ["sandik", "tablet", "tezgah", "ors", "kamp_atesi"]: reach.call([p["x"], p["z"]], p["k"] + " " + str(p.get("tip", "")))
 	w.free()
 
@@ -93,6 +95,7 @@ static func _gate_and_camera(m, R: Dictionary, check: Callable) -> void:
 	for x in m.enemies: x.kill()
 	# kapının ışığına kadar yürünür; yol boyunca düğme görünür kalır, ışıkta öz kendiliğinden yatar
 	var disk: Dictionary = m.save.duplicate(true)
+	pl.global_position = m.spawn_point(); m.cam._yaw_t = 0.0; m.cam.snap(); check.call(m.cam._d > 8.0, "kapıda doğunca kamera ejderhanın dibine girmez (%.1f m)" % m.cam._d)
 	m.save["carriedOz"] = 7; pl.global_position = m.spawn_point(); ex._in_gate = false; var lost := false
 	for i in 200:
 		var to: Vector3 = m.portal_pos - pl.global_position; to.y = 0.0

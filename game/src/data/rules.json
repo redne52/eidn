@@ -1,7 +1,7 @@
 {
  "meta": {
   "name": "Edin",
-  "version": "rules-v4.1",
+  "version": "rules-v4.2",
   "date": "2026-11-18",
   "maxLevel": 13,
   "note": "Tek kisilik ilk surum. Sayilar denge testine gore degisebilir."
@@ -1873,7 +1873,7 @@
    "shakeHeavy": 0.1
   },
   "world": {
-   "note": "Godot Kıyı haritası (240×240 m) oynanış ölçüleri: savaş dışı koşu, keşif, sandıklar, eşya bekleme süresi, görev ödülleri. Savaş, öz ve düşme kurallarını değiştirmez; Three.js sürümü kullanmaz.",
+   "note": "Godot haritaları (240×240 m) oynanış ölçüleri: savaş dışı koşu, keşif, sandıklar, eşya bekleme süresi, görev ödülleri. Savaş, öz ve düşme kurallarını değiştirmez; Three.js sürümü kullanmaz.",
    "runMult": 1.4,
    "runAfterSec": 1.0,
    "discoverRadius": 13,
@@ -1881,17 +1881,281 @@
    "gateRadius": 6,
    "itemCooldownSec": 8,
    "chests": {
-    "normal": { "quality": "yesil", "sekel": 30 },
-    "muhurlu": { "quality": "mavi", "sekel": 60, "needsKey": true }
+    "normal": {
+     "quality": "yesil",
+     "sekel": 30
+    },
+    "muhurlu": {
+     "quality": "mavi",
+     "sekel": 60,
+     "needsKey": true
+    },
+    "bozkir_kule": {
+     "quality": "mavi",
+     "sekel": 90,
+     "key": "bozkir"
+    },
+    "bozkir_muhurlu": {
+     "quality": "mor",
+     "sekel": 160,
+     "needsKey": true,
+     "key": "bozkir"
+    },
+    "derin_arsiv": {
+     "quality": "mor",
+     "sekel": 220,
+     "key": "derin"
+    },
+    "derin_muhurlu": {
+     "quality": "altin",
+     "sekel": 400,
+     "needsKey": true,
+     "key": "derin"
+    }
    },
    "quests": {
-    "ilk_av": { "sekel": 10 },
-    "ilk_yatirim": { "sekel": 10 },
-    "ilk_ekipman": { "sekel": 15 },
-    "kamp": { "sekel": 15 },
-    "tabletler": { "sekel": 60, "count": 5 },
-    "muhur": { "sekel": 40 },
-    "suruler": { "sekel": 40, "count": 15 }
+    "ilk_av": {
+     "sekel": 10
+    },
+    "ilk_yatirim": {
+     "sekel": 10
+    },
+    "ilk_ekipman": {
+     "sekel": 15
+    },
+    "kamp": {
+     "sekel": 15
+    },
+    "tabletler": {
+     "sekel": 60,
+     "count": 5
+    },
+    "muhur": {
+     "sekel": 40
+    },
+    "suruler": {
+     "sekel": 40,
+     "count": 15
+    },
+    "basmu_ana": {
+     "sekel": 60
+    },
+    "lahmu": {
+     "sekel": 100
+    },
+    "boz_kamp": {
+     "sekel": 30
+    },
+    "boz_av": {
+     "sekel": 80,
+     "count": 12
+    },
+    "boz_tablet": {
+     "sekel": 120,
+     "count": 5
+    },
+    "boz_muhur": {
+     "sekel": 80
+    },
+    "boz_reis": {
+     "sekel": 120
+    },
+    "anzu": {
+     "sekel": 250
+    },
+    "der_kamp": {
+     "sekel": 60
+    },
+    "der_av": {
+     "sekel": 160,
+     "count": 12
+    },
+    "der_tablet": {
+     "sekel": 240,
+     "count": 5
+    },
+    "der_muhur": {
+     "sekel": 160
+    },
+    "der_kralice": {
+     "sekel": 240
+    },
+    "usumgallu": {
+     "sekel": 600
+    },
+    "son_kapi": {
+     "sekel": 1000
+    }
+   },
+   "tablets": {
+    "kiyi": [
+     "lamassu_tepesi",
+     "nehir_magarasi",
+     "sazlik_koyu",
+     "zigurat_etegi",
+     "lahmu_alani"
+    ],
+    "bozkir": [
+     "ruzgar_halkasi",
+     "boga_otlagi",
+     "gozcu_kulesi",
+     "yankili_kanyon",
+     "anzu_alani"
+    ],
+    "derin": [
+     "akrep_bahcesi",
+     "kiskanu",
+     "arsiv",
+     "ejder_tapinagi",
+     "usumgallu_alani"
+    ]
+   }
+  },
+  "patterns": {
+   "note": "Telgraflı (ağır/bitirici) saldırıların saha biçimi. Hasar v2 hamlesidir; burada yalnız alan, uyarı süresi ve atılma var. sekil: cizgi (en×boy, önünde), koni (r, aci), daire (r, çevresinde), hedef (r, adet, yay: oyuncunun yerine), halka (ic–r; yakını güvenli). bitirici: yalnız bitiricide. ofke: yalnız öfkeliyken. agirlik: seçilme payı.",
+   "basmu": [
+    {"sekil": "cizgi", "boy": 4.5, "en": 2.2, "sure": 0.9, "atil": 2.5, "agirlik": 3},
+    {"sekil": "koni", "r": 4.4, "aci": 75, "sure": 0.95, "atil": 0, "agirlik": 2, "tur": "zehir"}
+   ],
+   "kulullu_yabani": [
+    {"sekil": "cizgi", "boy": 4.5, "en": 2.2, "sure": 0.9, "atil": 2.5, "agirlik": 3},
+    {"sekil": "daire", "r": 3.3, "sure": 1.0, "atil": 0, "agirlik": 2, "tur": "su"}
+   ],
+   "basmu_ana": [
+    {"sekil": "cizgi", "boy": 8, "en": 3, "sure": 0.95, "atil": 5, "agirlik": 3},
+    {"sekil": "koni", "r": 7, "aci": 90, "sure": 1.1, "atil": 0, "agirlik": 3, "tur": "zehir"},
+    {"sekil": "hedef", "r": 2, "adet": 4, "yay": 4, "sure": 1.25, "atil": 0, "agirlik": 2, "tur": "zehir"},
+    {"sekil": "daire", "r": 6, "sure": 1.4, "atil": 0, "agirlik": 1, "tur": "zehir", "bitirici": true}
+   ],
+   "lahmu": [
+    {"sekil": "cizgi", "boy": 9, "en": 3.2, "sure": 1.05, "atil": 6, "agirlik": 3, "eylem": "charge"},
+    {"sekil": "daire", "r": 5.2, "sure": 1.15, "atil": 0, "agirlik": 3, "tur": "toprak", "eylem": "slam"},
+    {"sekil": "koni", "r": 6.5, "aci": 110, "sure": 0.95, "atil": 1, "agirlik": 2, "eylem": "spin"},
+    {"sekil": "halka", "ic": 3.4, "r": 8.5, "sure": 1.35, "atil": 0, "agirlik": 2, "tur": "su", "ofke": true, "eylem": "slam"},
+    {"sekil": "daire", "r": 7.5, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "toprak", "bitirici": true, "eylem": "slam"}
+   ],
+   "ugallu_yabani": [
+    {"sekil": "cizgi", "boy": 6, "en": 2.2, "sure": 0.85, "atil": 4, "agirlik": 3},
+    {"sekil": "koni", "r": 4.8, "aci": 95, "sure": 0.85, "atil": 0.5, "agirlik": 2, "eylem": "spin"}
+   ],
+   "kusarikku_yabani": [
+    {"sekil": "cizgi", "boy": 8.5, "en": 2.4, "sure": 1.05, "atil": 7, "agirlik": 3, "eylem": "charge"},
+    {"sekil": "daire", "r": 3.8, "sure": 1.0, "atil": 0, "agirlik": 2, "tur": "toprak", "eylem": "slam"}
+   ],
+   "uridimmu": [
+    {"sekil": "koni", "r": 5.2, "aci": 110, "sure": 0.8, "atil": 1, "agirlik": 3, "eylem": "spin"},
+    {"sekil": "cizgi", "boy": 6.5, "en": 2.2, "sure": 0.8, "atil": 5, "agirlik": 3}
+   ],
+   "uridimmu_reisi": [
+    {"sekil": "koni", "r": 6.5, "aci": 120, "sure": 0.85, "atil": 1.5, "agirlik": 3, "eylem": "spin"},
+    {"sekil": "cizgi", "boy": 9, "en": 2.8, "sure": 0.85, "atil": 7, "agirlik": 3, "eylem": "charge"},
+    {"sekil": "hedef", "r": 2.1, "adet": 3, "yay": 4, "sure": 1.1, "atil": 0, "agirlik": 2, "tur": "ruh", "eylem": "breath"},
+    {"sekil": "daire", "r": 6.2, "sure": 1.4, "atil": 0, "agirlik": 1, "tur": "ruh", "bitirici": true, "eylem": "slam"}
+   ],
+   "anzu": [
+    {"sekil": "hedef", "r": 2.3, "adet": 5, "yay": 6, "sure": 1.2, "atil": 0, "agirlik": 3, "tur": "yildirim", "eylem": "breath"},
+    {"sekil": "koni", "r": 9, "aci": 80, "sure": 1.05, "atil": 0, "agirlik": 2, "tur": "ruzgar", "eylem": "spin"},
+    {"sekil": "cizgi", "boy": 12, "en": 3.4, "sure": 1.05, "atil": 9, "agirlik": 3, "eylem": "charge"},
+    {"sekil": "halka", "ic": 3.6, "r": 10, "sure": 1.4, "atil": 0, "agirlik": 2, "tur": "yildirim", "ofke": true, "eylem": "slam"},
+    {"sekil": "halka", "ic": 3.2, "r": 12, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "yildirim", "bitirici": true, "eylem": "slam"}
+   ],
+   "girtablullu_yabani": [
+    {"sekil": "cizgi", "boy": 6, "en": 1.9, "sure": 0.8, "atil": 0.5, "agirlik": 3, "tur": "zehir"},
+    {"sekil": "daire", "r": 3.8, "sure": 0.95, "atil": 0, "agirlik": 2, "eylem": "spin"},
+    {"sekil": "hedef", "r": 1.8, "adet": 3, "yay": 3.5, "sure": 1.1, "atil": 0, "agirlik": 2, "tur": "zehir", "eylem": "breath"}
+   ],
+   "mushussu": [
+    {"sekil": "koni", "r": 7, "aci": 65, "sure": 0.95, "atil": 0, "agirlik": 3, "tur": "ates", "eylem": "breath"},
+    {"sekil": "cizgi", "boy": 7, "en": 2.3, "sure": 0.85, "atil": 5.5, "agirlik": 3, "eylem": "charge"}
+   ],
+   "mushussu_kralice": [
+    {"sekil": "koni", "r": 8.5, "aci": 75, "sure": 1.0, "atil": 0, "agirlik": 3, "tur": "ates", "eylem": "breath"},
+    {"sekil": "cizgi", "boy": 10, "en": 2.8, "sure": 0.9, "atil": 8, "agirlik": 3, "eylem": "charge"},
+    {"sekil": "hedef", "r": 2.1, "adet": 4, "yay": 4.5, "sure": 1.15, "atil": 0, "agirlik": 2, "tur": "ates", "eylem": "breath"},
+    {"sekil": "daire", "r": 6.5, "sure": 1.4, "atil": 0, "agirlik": 1, "tur": "ates", "bitirici": true, "eylem": "slam"}
+   ],
+   "usumgallu": [
+    {"sekil": "koni", "r": 11, "aci": 70, "sure": 1.2, "atil": 0, "agirlik": 3, "tur": "ates", "eylem": "breath"},
+    {"sekil": "daire", "r": 6, "sure": 1.15, "atil": 0, "agirlik": 2, "tur": "toprak", "eylem": "slam"},
+    {"sekil": "cizgi", "boy": 12, "en": 3.8, "sure": 1.05, "atil": 8, "agirlik": 2, "eylem": "charge"},
+    {"sekil": "hedef", "r": 2.4, "adet": 6, "yay": 6.5, "sure": 1.25, "atil": 0, "agirlik": 3, "tur": "ates", "eylem": "roar"},
+    {"sekil": "halka", "ic": 3.8, "r": 10, "sure": 1.4, "atil": 0, "agirlik": 2, "tur": "ates", "ofke": true, "eylem": "slam"},
+    {"sekil": "daire", "r": 9, "sure": 1.95, "atil": 0, "agirlik": 1, "tur": "ates", "bitirici": true, "eylem": "slam"}
+   ]
+  },
+  "guardian": {
+   "note": "Bekçilerin saha değerleri (yazılmayan alan field.monster'dan). telegraphChance: ısırık yerine telgraflı saldırı payı. rageIntervalMult: canı ai.guardianRageBelowHp altına inince saldırı aralığı çarpanı. body: gövde yarıçapı (oyuncunun menziline eklenir).",
+   "hpMult": 9.0,
+   "aggroRadius": 11.0,
+   "leashRadius": 27.0,
+   "chaseSpeed": 3.7,
+   "attackRange": 3.4,
+   "attackInterval": 2.1,
+   "firstAttackDelay": 1.6,
+   "biteWindup": 0.45,
+   "returnSpeed": 6.0,
+   "telegraphChance": 0.5,
+   "rageIntervalMult": 0.75,
+   "body": 1.5
+  },
+  "miniboss": {
+   "note": "Ara patronların saha değerleri.",
+   "hpMult": 8.0,
+   "aggroRadius": 9.0,
+   "leashRadius": 24.0,
+   "chaseSpeed": 3.7,
+   "attackRange": 2.9,
+   "attackInterval": 2.0,
+   "firstAttackDelay": 1.6,
+   "biteWindup": 0.45,
+   "returnSpeed": 6.0,
+   "telegraphChance": 0.42,
+   "rageIntervalMult": 0.85,
+   "body": 1.1
+  },
+  "minibosses": {
+   "note": "Ara patronlar (yalnız Godot sahası). type: kuralı alınan canavar; mods onun üstüne çarpılır; öz ve çekirdek ödülü nadir canavarla aynıdır, ek olarak sekel ve en az minQuality ekipman verir.",
+   "basmu_ana": {
+    "zone": "kiyi",
+    "type": "basmu",
+    "name": "Bašmu Ana",
+    "level": 4,
+    "mods": {
+     "hp": 2.2,
+     "atk": 1.15
+    },
+    "poi": "zigurat_etegi",
+    "respawnSeconds": 300,
+    "minQuality": "mavi",
+    "sekel": 40
+   },
+   "uridimmu_reisi": {
+    "zone": "bozkir",
+    "type": "uridimmu",
+    "name": "Uridimmu Reisi",
+    "level": 8,
+    "mods": {
+     "hp": 2.2,
+     "atk": 1.15
+    },
+    "poi": "aslan_ini",
+    "respawnSeconds": 420,
+    "minQuality": "mavi",
+    "sekel": 90
+   },
+   "mushussu_kralice": {
+    "zone": "derin",
+    "type": "mushussu",
+    "name": "Kraliçe Mušḫuššu",
+    "level": 12,
+    "mods": {
+     "hp": 2.2,
+     "atk": 1.1
+    },
+    "poi": "ejder_tapinagi",
+    "respawnSeconds": 600,
+    "minQuality": "mor",
+    "sekel": 180
    }
   }
  },
@@ -2128,6 +2392,110 @@
    "lahmu_tablet_tilsim": {
     "name": "Kırık Tablet Tılsımı",
     "slot": "tilsim"
+   },
+   "ugallu_firtina_migfer": {
+    "name": "Fırtına Yelesi Boynuzluk",
+    "slot": "migfer"
+   },
+   "ugallu_pence": {
+    "name": "Ugallu Fırtına Pençesi",
+    "slot": "pence"
+   },
+   "ugallu_post_boyun": {
+    "name": "Aslan Postu Boyunluk",
+    "slot": "boyun"
+   },
+   "kusarikku_boga_gogus": {
+    "name": "Boğa Derisi Göğüslük",
+    "slot": "gogus"
+   },
+   "kusarikku_toynak_bacak": {
+    "name": "Tunç Toynak Bacaklık",
+    "slot": "bacak"
+   },
+   "kusarikku_boynuz_migfer": {
+    "name": "Boğa Boynuzu Miğfer",
+    "slot": "migfer"
+   },
+   "uridimmu_hilal_tilsim": {
+    "name": "Hilal Tılsımı",
+    "slot": "tilsim"
+   },
+   "uridimmu_kuyruk": {
+    "name": "Kudurmuş Kuyruk Bıçağı",
+    "slot": "kuyruk"
+   },
+   "anzu_kanat": {
+    "name": "Anzû Tüyü Kanat Zırhı",
+    "slot": "kanat"
+   },
+   "anzu_pence": {
+    "name": "Kader Hırsızı Pençesi",
+    "slot": "pence"
+   },
+   "anzu_kader_tilsim": {
+    "name": "Çalınmış Kader Tılsımı",
+    "slot": "tilsim"
+   },
+   "anzu_yele_boyun": {
+    "name": "Yıldırım Yelesi Boyunluk",
+    "slot": "boyun"
+   },
+   "anzu_gogus": {
+    "name": "Gök Fırtınası Göğüslüğü",
+    "slot": "gogus"
+   },
+   "girtablullu_kabuk_gogus": {
+    "name": "Akrep Kabuğu Göğüslük",
+    "slot": "gogus"
+   },
+   "girtablullu_igne_kuyruk": {
+    "name": "Akrep İğnesi",
+    "slot": "kuyruk"
+   },
+   "girtablullu_kiskac_pence": {
+    "name": "Kıskaç Pençe",
+    "slot": "pence"
+   },
+   "girtablullu_kabuk_bacak": {
+    "name": "Kabuk Bacaklık",
+    "slot": "bacak"
+   },
+   "mushussu_pul_boyun": {
+    "name": "Mušḫuššu Pulu Boyunluk",
+    "slot": "boyun"
+   },
+   "mushussu_boynuz_migfer": {
+    "name": "Kızıl Yılan Boynuzluğu",
+    "slot": "migfer"
+   },
+   "mushussu_kanat": {
+    "name": "Marduk'un Kanat Zırhı",
+    "slot": "kanat"
+   },
+   "usumgallu_tac": {
+    "name": "Büyük Ejder Tacı",
+    "slot": "migfer"
+   },
+   "usumgallu_pul_gogus": {
+    "name": "Tiamat Pulu Göğüslük",
+    "slot": "gogus"
+   },
+   "usumgallu_pence": {
+    "name": "Ušumgallu'nun Pençesi",
+    "slot": "pence"
+   },
+   "usumgallu_kanat": {
+    "name": "Gece Kanadı Zırhı",
+    "slot": "kanat"
+   },
+   "usumgallu_kuyruk": {
+    "name": "Dünya Kıran Kuyruk",
+    "slot": "kuyruk"
+   },
+   "usumgallu_goz_tilsim": {
+    "name": "Ejder Gözü Tılsımı",
+    "slot": "tilsim"
    }
   },
   "monsterItems": {
@@ -2149,6 +2517,46 @@
     "lahmu_dalga_kanat",
     "lahmu_kapi_pence",
     "lahmu_tablet_tilsim"
+   ],
+   "ugallu_yabani": [
+    "ugallu_firtina_migfer",
+    "ugallu_pence",
+    "ugallu_post_boyun"
+   ],
+   "kusarikku_yabani": [
+    "kusarikku_boga_gogus",
+    "kusarikku_toynak_bacak",
+    "kusarikku_boynuz_migfer"
+   ],
+   "uridimmu": [
+    "uridimmu_hilal_tilsim",
+    "uridimmu_kuyruk"
+   ],
+   "anzu": [
+    "anzu_kanat",
+    "anzu_pence",
+    "anzu_kader_tilsim",
+    "anzu_yele_boyun",
+    "anzu_gogus"
+   ],
+   "girtablullu_yabani": [
+    "girtablullu_kabuk_gogus",
+    "girtablullu_igne_kuyruk",
+    "girtablullu_kiskac_pence",
+    "girtablullu_kabuk_bacak"
+   ],
+   "mushussu": [
+    "mushussu_pul_boyun",
+    "mushussu_boynuz_migfer",
+    "mushussu_kanat"
+   ],
+   "usumgallu": [
+    "usumgallu_tac",
+    "usumgallu_pul_gogus",
+    "usumgallu_pence",
+    "usumgallu_kanat",
+    "usumgallu_kuyruk",
+    "usumgallu_goz_tilsim"
    ]
   },
   "sets": {
@@ -2156,7 +2564,9 @@
     "name": "Akrep",
     "style": "Kritik vuruş",
     "affinity": [
-     "basmu"
+     "basmu",
+     "girtablullu_yabani",
+     "mushussu"
     ],
     "bonus": {
      "2": {
@@ -2176,7 +2586,10 @@
     "name": "Kartal",
     "style": "Kaçınma",
     "affinity": [
-     "kulullu_yabani"
+     "kulullu_yabani",
+     "ugallu_yabani",
+     "anzu",
+     "usumgallu"
     ],
     "bonus": {
      "2": {
@@ -2195,7 +2608,9 @@
     "name": "Boğa",
     "style": "Blok",
     "affinity": [
-     "lahmu"
+     "lahmu",
+     "kusarikku_yabani",
+     "uridimmu"
     ],
     "bonus": {
      "2": {

@@ -1,0 +1,1646 @@
+{
+ "id": "derin",
+ "name": "Derin Edin — Yeraltı Bahçesi",
+ "levels": [
+  10,
+  13
+ ],
+ "size": [
+  240,
+  240
+ ],
+ "units": "metre. x doğuya, z güneye. Godot dünyası: x-120, z-120.",
+ "seed": 37,
+ "terrain": {
+  "edge": {
+   "west": 14,
+   "north": 14,
+   "south": 232,
+   "east": 226,
+   "height": 15,
+   "southHeight": 12,
+   "gap": null
+  },
+  "roll": 0.8,
+  "hills": [
+   {
+    "name": "Ağaç tepesi",
+    "center": [
+     52,
+     80
+    ],
+    "radius": 30,
+    "height": 4
+   },
+   {
+    "name": "Eşik",
+    "center": [
+     120,
+     34
+    ],
+    "radius": 40,
+    "height": 4
+   }
+  ],
+  "ridges": [
+   {
+    "points": [
+     [
+      84,
+      102
+     ],
+     [
+      92,
+      86
+     ],
+     [
+      88,
+      72
+     ]
+    ],
+    "width": 5,
+    "height": 9
+   },
+   {
+    "points": [
+     [
+      154,
+      104
+     ],
+     [
+      150,
+      92
+     ]
+    ],
+    "width": 5,
+    "height": 8
+   },
+   {
+    "points": [
+     [
+      196,
+      70
+     ],
+     [
+      192,
+      46
+     ],
+     [
+      194,
+      30
+     ]
+    ],
+    "width": 6,
+    "height": 12
+   },
+   {
+    "points": [
+     [
+      86,
+      190
+     ],
+     [
+      66,
+      186
+     ]
+    ],
+    "width": 5,
+    "height": 8
+   },
+   {
+    "points": [
+     [
+      156,
+      190
+     ],
+     [
+      180,
+      194
+     ]
+    ],
+    "width": 5,
+    "height": 8
+   }
+  ],
+  "water": [
+   {
+    "name": "Hubur",
+    "width": 6.5,
+    "points": [
+     [
+      -20,
+      168
+     ],
+     [
+      30,
+      174
+     ],
+     [
+      74,
+      180
+     ],
+     [
+      120,
+      177
+     ],
+     [
+      166,
+      172
+     ],
+     [
+      206,
+      178
+     ],
+     [
+      260,
+      170
+     ]
+    ]
+   },
+   {
+    "name": "Kara kanal",
+    "width": 4,
+    "points": [
+     [
+      36,
+      60
+     ],
+     [
+      30,
+      96
+     ],
+     [
+      24,
+      140
+     ],
+     [
+      28,
+      174
+     ]
+    ]
+   }
+  ],
+  "ponds": [
+   {
+    "name": "Kişkanu gölü",
+    "center": [
+     44,
+     74
+    ],
+    "radius": 11
+   },
+   {
+    "name": "Ayna gölet",
+    "center": [
+     168,
+     132
+    ],
+    "radius": 6
+   }
+  ],
+  "groves": [
+   {
+    "kind": "dev_mantar",
+    "center": [
+     120,
+     120
+    ],
+    "radius": 108,
+    "n": 44,
+    "gap": 8
+   },
+   {
+    "kind": "kuru_agac",
+    "center": [
+     120,
+     120
+    ],
+    "radius": 105,
+    "n": 16,
+    "gap": 11
+   },
+   {
+    "kind": "kristal_a",
+    "center": [
+     120,
+     120
+    ],
+    "radius": 110,
+    "n": 26,
+    "gap": 9
+   },
+   {
+    "kind": "kristal_b",
+    "center": [
+     120,
+     120
+    ],
+    "radius": 108,
+    "n": 44,
+    "gap": 6
+   }
+  ],
+  "rocks": {
+   "edge": 60,
+   "big": 34,
+   "small": 60
+  },
+  "grass": {
+   "cimen": 1.0,
+   "kuru": 0.25,
+   "saz": 0.8
+  }
+ },
+ "paths": [
+  {
+   "id": "ana_kuzey",
+   "kind": "ana",
+   "points": [
+    [
+     120,
+     214
+    ],
+    [
+     120,
+     186
+    ],
+    [
+     120,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "ana_yol",
+   "kind": "ana",
+   "points": [
+    [
+     120,
+     150
+    ],
+    [
+     120,
+     118
+    ],
+    [
+     120,
+     84
+    ],
+    [
+     120,
+     46
+    ]
+   ]
+  },
+  {
+   "id": "yan_akrep",
+   "kind": "yan",
+   "points": [
+    [
+     120,
+     150
+    ],
+    [
+     88,
+     154
+    ],
+    [
+     54,
+     148
+    ]
+   ]
+  },
+  {
+   "id": "yan_agac",
+   "kind": "yan",
+   "points": [
+    [
+     54,
+     148
+    ],
+    [
+     44,
+     118
+    ],
+    [
+     60,
+     92
+    ]
+   ]
+  },
+  {
+   "id": "yan_agac_yol",
+   "kind": "yan",
+   "points": [
+    [
+     60,
+     92
+    ],
+    [
+     76,
+     60
+    ],
+    [
+     100,
+     58
+    ],
+    [
+     120,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "yan_arsiv",
+   "kind": "yan",
+   "points": [
+    [
+     120,
+     150
+    ],
+    [
+     156,
+     154
+    ],
+    [
+     190,
+     150
+    ]
+   ]
+  },
+  {
+   "id": "yan_tapinak",
+   "kind": "yan",
+   "points": [
+    [
+     190,
+     150
+    ],
+    [
+     208,
+     120
+    ],
+    [
+     188,
+     90
+    ]
+   ]
+  },
+  {
+   "id": "yan_tapinak_yol",
+   "kind": "yan",
+   "points": [
+    [
+     188,
+     90
+    ],
+    [
+     164,
+     74
+    ],
+    [
+     142,
+     70
+    ],
+    [
+     120,
+     70
+    ]
+   ]
+  },
+  {
+   "id": "gizli_mezar",
+   "kind": "gizli",
+   "points": [
+    [
+     188,
+     90
+    ],
+    [
+     208,
+     78
+    ],
+    [
+     212,
+     50
+    ]
+   ]
+  }
+ ],
+ "pois": [
+  {
+   "id": "kapi_avlusu",
+   "n": 1,
+   "name": "Yedinci Kapı",
+   "kind": "guvenli",
+   "pos": [
+    120,
+    214
+   ],
+   "content": "Ruh Kapısı'nın yeraltındaki eşi; demirci, tüccar."
+  },
+  {
+   "id": "kamp",
+   "n": 2,
+   "name": "Kül Ocağı",
+   "kind": "guvenli",
+   "pos": [
+    120,
+    150
+   ],
+   "content": "Mavi ateşli son ocak."
+  },
+  {
+   "id": "lacivert_yol",
+   "n": 3,
+   "name": "Lacivert Yol",
+   "kind": "manzara",
+   "pos": [
+    120,
+    112
+   ],
+   "content": "Sırlı tuğladan aslanlı kapı; tören yolu."
+  },
+  {
+   "id": "akrep_bahcesi",
+   "n": 4,
+   "name": "Akrep Bahçesi",
+   "kind": "kaynak",
+   "pos": [
+    54,
+    148
+   ],
+   "content": "Girtablullu nöbetçileri; tablet."
+  },
+  {
+   "id": "kiskanu",
+   "n": 5,
+   "name": "Kişkanu Ağacı",
+   "kind": "gorev",
+   "pos": [
+    60,
+    92
+   ],
+   "content": "Işıklı ulu ağaç; tablet; ruh mantarı."
+  },
+  {
+   "id": "arsiv",
+   "n": 6,
+   "name": "Unutulmuş Arşiv",
+   "kind": "gorev",
+   "pos": [
+    190,
+    150
+   ],
+   "content": "Kil tablet rafları; sandık; tablet."
+  },
+  {
+   "id": "ejder_tapinagi",
+   "n": 7,
+   "name": "Mušḫuššu Tapınağı",
+   "kind": "miniboss",
+   "pos": [
+    188,
+    88
+   ],
+   "content": "Kraliçe Mušḫuššu'nun yuvası; tablet."
+  },
+  {
+   "id": "yedi_mezar",
+   "n": 8,
+   "name": "Yedi Mezar (gizli)",
+   "kind": "gizli",
+   "pos": [
+    212,
+    50
+   ],
+   "content": "Mühürlü sandık; lahitler."
+  },
+  {
+   "id": "usumgallu_alani",
+   "n": 9,
+   "name": "Tiamat'ın Eşiği",
+   "kind": "bekci",
+   "pos": [
+    120,
+    40
+   ],
+   "content": "Son bekçi Ušumgallu; tablet; Son Kapı."
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "ruh_kapisi",
+   "name": "Ruh Kapısı",
+   "pos": [
+    120,
+    229
+   ],
+   "size": 10,
+   "height": 12
+  },
+  {
+   "id": "istar_kapisi",
+   "name": "Lacivert Kapı",
+   "pos": [
+    120,
+    118
+   ],
+   "size": 16,
+   "height": 15
+  },
+  {
+   "id": "kiskanu",
+   "name": "Kişkanu Ağacı",
+   "pos": [
+    52,
+    84
+   ],
+   "size": 12,
+   "height": 13
+  },
+  {
+   "id": "son_kapi",
+   "name": "Son Kapı",
+   "pos": [
+    120,
+    16
+   ],
+   "size": 12,
+   "height": 12
+  }
+ ],
+ "props": [
+  {
+   "k": "ors",
+   "pos": [
+    129.5,
+    211
+   ],
+   "yaw": -0.9,
+   "s": 1,
+   "r": 1.5
+  },
+  {
+   "k": "tezgah",
+   "pos": [
+    110.5,
+    211
+   ],
+   "yaw": 0.9,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    106,
+    204
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    134,
+    204
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    106,
+    220
+   ],
+   "yaw": 0.5,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    134,
+    220
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    98,
+    212
+   ],
+   "yaw": 1.4,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    142,
+    212
+   ],
+   "yaw": -1.4,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "kamp_atesi",
+   "pos": [
+    120,
+    150
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 1.05
+  },
+  {
+   "k": "istar_kapisi",
+   "pos": [
+    120,
+    118
+   ],
+   "yaw": 0,
+   "s": 1
+  },
+  {
+   "k": "kiskanu",
+   "pos": [
+    52,
+    84
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 2.2
+  },
+  {
+   "k": "raf",
+   "pos": [
+    183,
+    142
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    4.4,
+    1.2
+   ]
+  },
+  {
+   "k": "raf",
+   "pos": [
+    190,
+    142
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    4.4,
+    1.2
+   ]
+  },
+  {
+   "k": "raf",
+   "pos": [
+    197,
+    142
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    4.4,
+    1.2
+   ]
+  },
+  {
+   "k": "raf",
+   "pos": [
+    200,
+    150
+   ],
+   "yaw": -1.57,
+   "s": 1,
+   "box": [
+    4.4,
+    1.2
+   ]
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    180,
+    157
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    200,
+    157
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    190,
+    160
+   ],
+   "yaw": 0.7,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "harabe_c",
+   "pos": [
+    206,
+    158
+   ],
+   "yaw": -1.2,
+   "s": 1,
+   "box": [
+    8,
+    7
+   ]
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    178,
+    82
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    198,
+    82
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    178,
+    97
+   ],
+   "yaw": 0.4,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    199,
+    97
+   ],
+   "yaw": 2.1,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sunak",
+   "pos": [
+    188,
+    79
+   ],
+   "yaw": 0,
+   "s": 1.2,
+   "r": 1.4
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    206,
+    44
+   ],
+   "yaw": 0.3,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    218,
+    46
+   ],
+   "yaw": -0.3,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    205,
+    54
+   ],
+   "yaw": 1.5,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "lahit",
+   "pos": [
+    219,
+    55
+   ],
+   "yaw": 1.5,
+   "s": 1,
+   "r": 1.7
+  },
+  {
+   "k": "son_kapi",
+   "pos": [
+    120,
+    16
+   ],
+   "yaw": 0,
+   "s": 1
+  },
+  {
+   "k": "sandik",
+   "pos": [
+    196,
+    146
+   ],
+   "yaw": -0.5,
+   "s": 1,
+   "r": 0.7,
+   "tip": "derin_arsiv"
+  },
+  {
+   "k": "sandik",
+   "pos": [
+    212,
+    42
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.7,
+   "tip": "derin_muhurlu"
+  },
+  {
+   "k": "tablet",
+   "pos": [
+    60,
+    155
+   ],
+   "yaw": 0.4,
+   "s": 1,
+   "r": 0.45,
+   "tip": "akrep_bahcesi"
+  },
+  {
+   "k": "tablet",
+   "pos": [
+    66,
+    97
+   ],
+   "yaw": 0.6,
+   "s": 1,
+   "r": 0.45,
+   "tip": "kiskanu"
+  },
+  {
+   "k": "tablet",
+   "pos": [
+    185,
+    147
+   ],
+   "yaw": 0.2,
+   "s": 1,
+   "r": 0.45,
+   "tip": "arsiv"
+  },
+  {
+   "k": "tablet",
+   "pos": [
+    194,
+    92
+   ],
+   "yaw": -0.6,
+   "s": 1,
+   "r": 0.45,
+   "tip": "ejder_tapinagi"
+  },
+  {
+   "k": "tablet",
+   "pos": [
+    131,
+    48
+   ],
+   "yaw": -0.5,
+   "s": 1,
+   "r": 0.45,
+   "tip": "usumgallu_alani"
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    106.0,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    97.8,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar_kirik",
+   "pos": [
+    89.6,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    81.4,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    73.2,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar_kirik",
+   "pos": [
+    65.0,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    56.800000000000004,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    134.0,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar_kirik",
+   "pos": [
+    142.2,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    150.4,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    158.6,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar_kirik",
+   "pos": [
+    166.8,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    175.0,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar",
+   "pos": [
+    183.2,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "mavi_duvar_kirik",
+   "pos": [
+    191.39999999999998,
+    118
+   ],
+   "yaw": 0,
+   "s": 1,
+   "box": [
+    8.2,
+    2.2
+   ]
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    200
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    200
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    188
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    188
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    166
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    166
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    136
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    136
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    104
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    104
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    92
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    92
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    80
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    80
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    115,
+    68
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    125,
+    68
+   ],
+   "yaw": 0,
+   "s": 1,
+   "r": 0.5
+  },
+  {
+   "k": "kutuk",
+   "pos": [
+    122.7,
+    151.5
+   ],
+   "yaw": -0.5,
+   "s": 1,
+   "r": 0.6
+  },
+  {
+   "k": "kutuk",
+   "pos": [
+    117.5,
+    151.9
+   ],
+   "yaw": -2.5,
+   "s": 1,
+   "r": 0.6
+  },
+  {
+   "k": "kutuk",
+   "pos": [
+    119.0,
+    147.1
+   ],
+   "yaw": -4.4,
+   "s": 1,
+   "r": 0.6
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    63.9,
+    154.8
+   ],
+   "yaw": -2.17,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "kristal_a",
+   "pos": [
+    54.9,
+    160.0
+   ],
+   "yaw": -3.07,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    45.2,
+    156.1
+   ],
+   "yaw": -3.97,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    42.1,
+    146.2
+   ],
+   "yaw": -4.86,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "kristal_a",
+   "pos": [
+    48.0,
+    137.6
+   ],
+   "yaw": -5.76,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun",
+   "pos": [
+    58.4,
+    136.8
+   ],
+   "yaw": -6.66,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    65.5,
+    144.5
+   ],
+   "yaw": -7.56,
+   "s": 1,
+   "r": 0.8
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    136.2,
+    45.2
+   ],
+   "yaw": -1.88,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    130.0,
+    53.7
+   ],
+   "yaw": -2.51,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    110.1,
+    53.8
+   ],
+   "yaw": -3.76,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    103.9,
+    45.3
+   ],
+   "yaw": -4.39,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    103.8,
+    34.8
+   ],
+   "yaw": -5.02,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    110.0,
+    26.3
+   ],
+   "yaw": -5.65,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "lamba",
+   "pos": [
+    129.9,
+    26.2
+   ],
+   "yaw": -6.91,
+   "s": 1,
+   "r": 0.7
+  },
+  {
+   "k": "sutun_kirik",
+   "pos": [
+    136.1,
+    34.7
+   ],
+   "yaw": -7.53,
+   "s": 1,
+   "r": 0.7
+  }
+ ],
+ "minor": [
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    96,
+    164
+   ],
+   "count": 1,
+   "note": "Nehri geçince ilk karşılaşma."
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    54,
+    140
+   ],
+   "count": 2
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    150,
+    146
+   ],
+   "count": 2
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    42,
+    116
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    106,
+    96
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    136,
+    88
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    206,
+    128
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "mushussu",
+   "pos": [
+    82,
+    58
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "mushussu",
+   "pos": [
+    162,
+    82
+   ],
+   "count": 1
+  },
+  {
+   "kind": "canavar",
+   "type": "girtablullu_yabani",
+   "pos": [
+    208,
+    72
+   ],
+   "count": 1
+  },
+  {
+   "kind": "miniboss",
+   "type": "mushussu_kralice",
+   "pos": [
+    188,
+    90
+   ]
+  },
+  {
+   "kind": "bekci",
+   "type": "usumgallu",
+   "pos": [
+    120,
+    40
+   ]
+  },
+  {
+   "kind": "kaynak",
+   "type": "ruh_mantari",
+   "pos": [
+    66,
+    86
+   ]
+  },
+  {
+   "kind": "kaynak",
+   "type": "ruh_mantari",
+   "pos": [
+    174,
+    130
+   ]
+  },
+  {
+   "kind": "kaynak",
+   "type": "ruh_mantari",
+   "pos": [
+    84,
+    172
+   ]
+  },
+  {
+   "kind": "sunak",
+   "pos": [
+    188,
+    79
+   ]
+  },
+  {
+   "kind": "gecit",
+   "pos": [
+    120,
+    18
+   ],
+   "to": "",
+   "note": "Son Kapı: Ušumgallu yenilince açılır (final)."
+  }
+ ],
+ "tablets": [
+  "akrep_bahcesi",
+  "kiskanu",
+  "arsiv",
+  "ejder_tapinagi",
+  "usumgallu_alani"
+ ]
+}

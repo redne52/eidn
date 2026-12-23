@@ -52,7 +52,8 @@ func look_from_behind() -> void: if target: _yaw_t = target.rotation.y + PI; _pi
 
 var _manual := 0.0
 var _extra := 0.0                 # savaşta hedef uzaklaştıkça eklenen mesafe
-const FOCUS_MAX := 13.0           # daha uzaktaki hedef artık kadraja alınmaz
+const FOCUS_MAX := 13.0           # daha uzaktaki hedef artık kadraja alınmaz (patronlarda daha geniş)
+var _tall := 0.0                  # uzun patronda bakış yükselir ve kamera açılır
 func _process(delta: float) -> void:
 	if not target: return
 	if cinematic: _cine(delta); return
@@ -64,8 +65,9 @@ func _process(delta: float) -> void:
 		var df := wrapf(atan2(target.velocity.x, target.velocity.z) + PI - _yaw_t, -PI, PI); _yaw_t += sin(df) * 0.75 * delta * (1.0 if absf(df) < 2.4 else 0.0)
 	var k := 1.0 - exp(-smooth * delta)
 	var want := target.global_position
-	var extra := 0.0
-	if focus_enemy and is_instance_valid(focus_enemy) and focus_enemy.visible and target.global_position.distance_to(focus_enemy.global_position) < FOCUS_MAX:
+	var extra := 0.0; var boss: bool = focus_enemy != null and is_instance_valid(focus_enemy) and focus_enemy.get("boss") == true
+	_tall = lerpf(_tall, 1.0 if boss and focus_enemy.visible else 0.0, 1.0 - exp(-1.8 * delta))
+	if focus_enemy and is_instance_valid(focus_enemy) and focus_enemy.visible and target.global_position.distance_to(focus_enemy.global_position) < FOCUS_MAX + (9.0 if boss else 0.0):
 		var rel := focus_enemy.global_position - target.global_position; rel.y = 0.0; var sep := rel.length()
 		var mv: Vector3 = target.move_dir() if target.has_method("move_dir") else Vector3.ZERO
 		var flee := mv != Vector3.ZERO and sep > 0.1 and mv.dot(rel / sep) < -0.35
@@ -85,9 +87,9 @@ func _process(delta: float) -> void:
 	_place(delta)
 
 func _place(delta: float) -> void:
-	var look := _pos + Vector3(0, 1.25, 0)
+	var look := _pos + Vector3(0, 1.25 + _tall * 0.75, 0)
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	var want := _dist_t + _extra; var full := want
+	var want := _dist_t + _extra + _tall * 2.6; var full := want
 	if world:
 		var t := 1.5
 		while t < full:

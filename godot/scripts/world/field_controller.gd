@@ -73,12 +73,12 @@ func engaged(e) -> bool: return field.foes.has(e.key) and not field.foes[e.key][
 
 func engage(e) -> void:
 	if engaged(e) or not e.alive: return
-	field.engage(e.key, e.info())
+	field.engage(e.key, e.info()); if e.boss: _on_boss_engage(e)
 	e.state = "chase"
-	e.next_attack = now() + float(MF["firstAttackDelay"]) + field.rng.range_f(0.0, float(MF["attackInterval"]) * 0.5)
+	e.next_attack = now() + float(e.MP["firstAttackDelay"]) + field.rng.range_f(0.0, float(e.MP["attackInterval"]) * 0.5)
 	if target == null or not target.alive: target = e
 	for o in main.enemies:   # sürü: yakındaki boştaki canavarlar da katılır
-		if o != e and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]):
+		if o != e and not o.boss and not e.boss and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]):
 			engage(o)
 
 func disengage(e) -> void:
@@ -89,9 +89,29 @@ func disengage(e) -> void:
 func player_hittable(e, p: Dictionary) -> bool:
 	if now() < iframe_until: return false
 	if p["tele"]: return e.in_telegraph(p, player.global_position)
-	return _flat(e.global_position - player.global_position).length() <= float(MF["attackRange"]) + 0.6
+	return _flat(e.global_position - player.global_position).length() <= float(e.MP["attackRange"]) + 0.6
 
 func dodged_since(t0: float) -> bool: return last_dodge_t >= t0 - 0.05
+
+# ---------------------------------------------------------------- patronlar
+func _on_boss_engage(e) -> void:
+	if e.model: e.model.act("roar")
+	main.sfx("kukreme", 0.8 if e.guardian else 1.0); main.cam.shake(float(FEEL["shakeHeavy"]))
+	if main.explore: main.explore.show_place(e.display_name(), ("Bölge bekçisi" if e.guardian else "Ara patron") + " · Seviye %d" % e.level)
+
+func on_rage(e) -> void:
+	if e.model: e.model.act("roar"); e.model.flash(Color(1.0, 0.2, 0.05), 0.35, 1.2, 1.8)
+	main.sfx("kukreme", 0.7); main.cam.shake(float(FEEL["shakeCrit"]) * 1.5); EdinFx.ring(main, e.global_position, Color(1.0, 0.25, 0.08), 1.0, 12.0, 0.8); _popup("%s öfkelendi!" % e.display_name(), Color(1.0, 0.3, 0.15))
+
+func on_boss_finisher(e) -> void:
+	main.sfx("kukreme", 0.9); _popup("%s: %s" % [e.display_name(), e.def.get("finisher", {}).get("name", "Bitirici") if e.def.get("finisher") is Dictionary else "Büyük saldırı"], Color(1.0, 0.2, 0.3))
+
+func on_strike(e, p: Dictionary) -> void:
+	var tur: String = p["p"].get("tur", ""); main.sfx({"yildirim": "yildirim", "ates": "patlama", "zehir": "patlama", "ruh": "patlama", "su": "patlama"}.get(tur, "carpma_yer"), randf_range(0.9, 1.1))
+	if e.boss and e.global_position.distance_to(player.global_position) < 16.0: main.cam.shake(float(FEEL["shakeHeavy"]) * (1.8 if p["intent"] == "finisher" else 1.0))
+
+## Hedefin gövde yarıçapı kadar uzaktan vurulabilir (büyük patronlar)
+func reach(tg) -> float: return float(P["attackRange"]) + tg.body
 
 func on_counter_window(e) -> void:
 	target = e
@@ -138,7 +158,7 @@ func _do(kind: String) -> void:
 		return
 	if not engaged(tg): engage(tg)
 	target = tg
-	if _flat(tg.global_position - player.global_position).length() > float(P["attackRange"]):
+	if _flat(tg.global_position - player.global_position).length() > reach(tg):
 		approach = {"kind": kind, "until": now() + 1.2}
 		return
 	_execute(kind, tg)
@@ -226,7 +246,7 @@ func _step_player() -> void:
 			approach = {}; player.auto_dir = Vector3.ZERO
 		else:
 			var to := _flat(target.global_position - player.global_position)
-			if to.length() <= float(P["attackRange"]) * 0.95:
+			if to.length() <= reach(target) * 0.95:
 				var k: String = approach["kind"]; approach = {}; player.auto_dir = Vector3.ZERO
 				_execute(k, target)
 			else:
@@ -236,7 +256,7 @@ func _step_player() -> void:
 		var tg = s["tg"]
 		if tg and tg.alive and engaged(tg):
 			if s["kind"] == "breath": _breath(tg)
-			elif _flat(tg.global_position - player.global_position).length() <= float(P["attackRange"]) + 1.2:
+			elif _flat(tg.global_position - player.global_position).length() <= reach(tg) + 1.2:
 				on_events(field.player_attack(tg.key, s["kind"]))
 	if t >= busy_until and sched.is_empty() and approach.is_empty():
 		player.move_scale = 1.0; player.face_dir = Vector3.ZERO
@@ -252,10 +272,10 @@ func _breath(tg) -> void:
 	for e in main.enemies:
 		if e == tg or not e.alive or not engaged(e): continue
 		var to := _flat(e.global_position - player.global_position)
-		if to.length() <= float(P["breathRange"]) and fwd.angle_to(to.normalized()) <= half: keys.append(e.key)
+		if to.length() <= float(P["breathRange"]) + e.body and fwd.angle_to(to.normalized()) <= half: keys.append(e.key)
 	_fire_fx(fwd)
 	for k in keys:
-		var en = main.enemy_by_key(k); if en: EdinFx.burst(main, en.global_position + Vector3(0, 0.8, 0), "alev", 14, 0.7, [Color(1, 0.8, 0.3, 0.9), Color(1, 0.35, 0.05, 0.6), Color(0.3, 0.03, 0, 0)], 1.0, 0.5, 2.5, 2.0)
+		var en = main.enemy_by_key(k); if en: EdinFx.burst(main, en.global_position + Vector3(0, 0.8, 0), "alev", 14, 0.7, [Color(elem().lightened(0.5), 0.9), Color(elem(), 0.6), Color(elem().darkened(0.7), 0)], 1.0, 0.5, 2.5, 2.0)
 	on_events(field.player_breath(tg.key, keys))
 
 # ---------------------------------------------------------------- olaylar → görüntü
@@ -271,9 +291,11 @@ func on_events(events: Array, _src = null) -> void:
 					if ev["result"] != "dodge":
 						_hitstop(int(FEEL["hitstopHeavyMs"] if heavy or ev["result"] == "crit" else FEEL["hitstopMs"]))
 						_knock(e, float(FEEL["knockback"]) * (1.6 if heavy else 1.0))
-						if e.model: e.model.act("hit"); e.model.flash(Color(1.0, 0.85, 0.65), 0.85)
+						if e.model:
+							if not e.boss or (heavy and e.state != "windup"): e.model.act("hit")
+							e.model.flash(Color(1.0, 0.85, 0.65), 0.85)
 						var kind: String = "kritik" if ev["result"] == "crit" else ("blok" if ev["result"] == "block" else ("agir" if heavy else "normal"))
-						EdinFx.impact(main, e.global_position + Vector3(0, 1.0, 0) + _flat(player.global_position - e.global_position).normalized() * 0.5, kind); main.sfx("vurus_" + kind, randf_range(0.93, 1.08)); main.buzz(18 if kind == "normal" else 38)
+						EdinFx.impact(main, e.global_position + Vector3(0, 1.0, 0) + _flat(player.global_position - e.global_position).normalized() * (0.5 + e.body), kind); main.sfx("vurus_" + kind, randf_range(0.93, 1.08)); main.buzz(18 if kind == "normal" else 38)
 						if ev["result"] == "crit" or heavy: main.cam.kick(3.0)
 						if ev["result"] == "crit": main.cam.shake(float(FEEL["shakeCrit"]))
 						elif heavy: main.cam.shake(float(FEEL["shakeHeavy"]))
@@ -312,13 +334,42 @@ func _on_result(res: Dictionary) -> void:
 				var fx := Node3D.new(); fx.set_script(load("res://scripts/world/soul_absorb.gd")); fx.main_text = false; main.add_child(fx)
 				var ab: Dictionary = res["absorb"]
 				if e.model: e.model.act("die")
-				e.label.visible = false; e._show_decal(false); main.sfx("ol_" + ("yilan" if e.type_id == "basmu" else "kulullu"))
+				e.label.visible = false; e._show_decal(false); main.sfx("ol_buyuk" if e.boss else ("ol_yilan" if e.type_id == "basmu" else "ol_kulullu"), {"ugallu_yabani": 0.85, "kusarikku_yabani": 0.7, "uridimmu": 0.8, "mushussu": 0.75}.get(e.type_id, 1.0))
 				fx.play(e.global_position, player, e, ab["kind"], float(ab["dur"]) * 0.6, float(ab["oz"]))
 				fx.finished.connect(func(): e.kill(); fx.queue_free())
+		var extra := 0
+		if e: extra = EdinCamp.on_win(Rules.data, main.save, main.ZONE, e.info())
+		if extra > 0: _toast(msg.replace("+%d şekel" % int(res["sekel"]), "+%d şekel" % (int(res["sekel"]) + extra)), Color(0.6, 0.9, 1.0))
+		_core_news(res, e)
 		if not field.in_fight(): _model().act("victory")
 		main.persist(); main._refresh_hud()
 	elif res["winner"] == "enemy":
 		_die(res)
+
+## Çekirdek düşmesi, çatlayan eski yumurta, açılan bölge: ekranda haber verilir
+func _core_news(res: Dictionary, e) -> void:
+	var SC: Dictionary = Rules.data["soulCores"]; var cs: Array = res.get("cores", [])
+	for i in cs.size():
+		var t: Dictionary = SC["types"][cs[i]["type"]]; var col := Color(t["color"]).lightened(0.25)
+		if e and not main.fast: _core_fly(e.global_position, col, 0.5 + i * 0.35)
+	if not cs.is_empty():
+		var names := {}
+		for c in cs: names[c["type"]] = int(names.get(c["type"], 0)) + 1
+		var l := []; for k in names: l.append(("%d× " % names[k] if names[k] > 1 else "") + SC["types"][k]["name"])
+		var full: bool = cs.any(func(c): return not c["toBag"])
+		main.news(", ".join(l) + ("  (çekirdek çantan dolu, bir kısmı kayboldu)" if full else ""), "Kapıda aç: yeni ejderha ya da mitolojik yaratık", Color(SC["types"][cs[-1]["type"]]["color"]).lightened(0.35)); main.sfx("cekirdek")
+	if res.get("hatched") != null: main.news("Yumurta çatladı", "Sonucu kapıda, Ruh Çekirdekleri ekranında gör", EdinUi.ALTIN)
+	if res.get("unlocked") != null:
+		var z := EdinKiyiWorld.zone_view(res["unlocked"]); main.news("%s açıldı" % z["ad"], "Bekçinin ardındaki geçitten ya da Ruh Kapısı'ndan git", EdinUi.ALTIN); main.sfx("seviye"); if main.explore: main.explore.refresh_pass()
+
+func _core_fly(from: Vector3, col: Color, delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	var n := Node3D.new(); main.add_child(n); n.global_position = from + Vector3(0, 0.6, 0)
+	var g := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.28; sm.height = 0.62; sm.radial_segments = 8; sm.rings = 4; g.mesh = sm; var m := StandardMaterial3D.new(); m.albedo_color = col; m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 1.6; m.metallic = 0.4; m.roughness = 0.25; g.material_override = m; n.add_child(g)
+	var p := EdinFx.particles("parlama", 14, 0.9, col, 0.24); p.local_coords = false; n.add_child(p); p.emitting = true; EdinFx.flash(main, n.global_position, "parlama", col, 3.0, 0.5)
+	var tw := n.create_tween(); tw.tween_property(n, "global_position", from + Vector3(0, 2.6, 0), 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); tw.parallel().tween_property(g, "rotation:y", 9.0, 1.6); tw.tween_interval(0.5)
+	var s := n.global_position + Vector3(0, 2.0, 0); tw.tween_method(func(k: float): n.global_position = s.lerp(player.global_position + Vector3(0, 1.2, 0), k); n.scale = Vector3.ONE * (1.0 - k * 0.7), 0.0, 1.0, 0.45).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): EdinFx.ring(main, player.global_position, Color(col, 0.9), 0.5, 4.0, 0.5); n.queue_free())
 
 func _die(res: Dictionary) -> void:
 	dying = true; player.locked = true
@@ -328,13 +379,23 @@ func _die(res: Dictionary) -> void:
 	for e in main.enemies:
 		if e.alive and e.state in ["chase", "windup", "recover"]: e.state = "return"; e._show_decal(false)
 	_model().act("die"); main.sfx("yenilgi")
-	_toast("Yenildin… Kapıya döndün. Kaybedilen öz: %d" % int(res.get("lost", 0)), Color(1.0, 0.5, 0.45))
+	_toast("Yenildin… Kapıya döndün. Kaybedilen öz: %d%s" % [int(res.get("lost", 0)), _lost_cores(res)], Color(1.0, 0.5, 0.45))
 	if not main.fast: await get_tree().create_timer(1.6).timeout
 	player.global_position = main.spawn_point(); main.cam.snap()
 	_model().revive()
 	main.save["inRun"] = true
 	player.locked = false; dying = false
 	main.persist(); main._refresh_hud()
+
+func _lost_cores(res: Dictionary) -> String:
+	var c = res.get("coresLost"); var n := 0
+	if c is Dictionary: for t in Rules.data["soulCores"]["order"]: n += int((c["lost"] if c.has("lost") else c).get(t, 0))
+	return ", çekirdek: %d" % n if n > 0 else ""
+
+## Oyuncunun elementi: nefes, alev ve ağır vuruş rengi
+const ELEM := {"ates": Color(1.0, 0.45, 0.10), "su": Color(0.20, 0.60, 1.0), "zehir": Color(0.66, 0.34, 1.0), "tas": Color(1.0, 0.72, 0.30)}
+func elem() -> Color:
+	var c: Dictionary = Rules.data["creatures"][main.save["creature"]["id"]]; return ELEM.get(c.get("element"), {"ugallu": Color(0.7, 0.8, 1.0), "girtablullu": Color(0.6, 0.95, 0.3), "kulullu": Color(0.2, 0.75, 0.95), "kusarikku": Color(1.0, 0.6, 0.25)}.get(main.save["creature"]["id"], Color(1.0, 0.45, 0.10)))
 
 # ---------------------------------------------------------------- ganimet (Adım 4)
 func spawn_loot(pos: Vector3, item: Dictionary) -> void:
@@ -388,12 +449,13 @@ func _hitstop(ms: int) -> void:
 	if _hitstop_n <= 0: _hitstop_n = 0; Engine.time_scale = 1.0
 
 func _knock(e, dist: float) -> void:
+	if e.boss: dist *= 0.0 if e.state == "windup" else 0.2   # patronlar kolay itilmez; uyarı alanı yerinde kalır
 	var dir := _flat(e.global_position - player.global_position).normalized()
 	var tw: Tween = e.create_tween()
 	tw.tween_property(e, "global_position", main.world.resolve(e.global_position + dir * dist, 0.7), 0.08)
 	var s: Vector3 = e.scale
 	var tw2: Tween = e.create_tween()
-	tw2.tween_property(e, "scale", s * Vector3(1.12, 0.9, 1.12), 0.05)
+	tw2.tween_property(e, "scale", Vector3.ONE * Vector3(1.03, 0.98, 1.03) if e.boss else s * Vector3(1.12, 0.9, 1.12), 0.05)
 	tw2.tween_property(e, "scale", Vector3.ONE, 0.1)
 
 func _hit_number(pos: Vector3, ev: Dictionary, on_player := false) -> void:
@@ -422,24 +484,24 @@ func _swipe(kind: String, delay := 0.0) -> void:
 	var f: Vector3 = player.face_dir if player.face_dir.length() > 0.01 else player.forward()
 	var yaw := atan2(f.x, f.z); var at := player.global_position + f * 1.5 + Vector3(0, 1.0, 0)
 	if kind == "heavy":
-		EdinFx.slash(main, at, yaw, Color(1.0, 0.5, 0.15), 4.6, mir, 0.6); EdinFx.slash(main, at, yaw, Color(1.0, 0.75, 0.3), 4.0, not mir, 0.5); EdinFx.dust(main, player.global_position + f, 10, 1.6); main.sfx("savur_agir")
+		EdinFx.slash(main, at, yaw, elem(), 4.6, mir, 0.6); EdinFx.slash(main, at, yaw, elem().lightened(0.35), 4.0, not mir, 0.5); EdinFx.dust(main, player.global_position + f, 10, 1.6); main.sfx("savur_agir")
 	else: EdinFx.slash(main, at, yaw, Color(1.0, 0.8, 0.5), 3.2, mir); main.sfx("savur", randf_range(0.92, 1.1))
 
 func _charge(dur: float) -> void:
 	main.sfx("nefes")
-	var p := EdinFx.particles("parlama", 24, dur, Color(1.0, 0.55, 0.15), 0.22); p.one_shot = true; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 1.4; p.radial_accel_min = -9.0; p.radial_accel_max = -6.0
+	var p := EdinFx.particles("parlama", 24, dur, elem(), 0.22); p.one_shot = true; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 1.4; p.radial_accel_min = -9.0; p.radial_accel_max = -6.0
 	player.add_child(p); p.position = Vector3(0, 1.5, 0.7); p.emitting = true
 	get_tree().create_timer(dur + 0.5).timeout.connect(p.queue_free)
 
 func _fire_fx(fwd: Vector3) -> void:
-	var root := Node3D.new(); main.add_child(root); var p: CPUParticles3D = null
+	var root := Node3D.new(); main.add_child(root); var p: CPUParticles3D = null; var k := elem()
 	for layer in 3:   # çekirdek alev, dış alev, duman
 		var q := EdinFx.particles(["alev", "alev", "duman"][layer], [70, 60, 24][layer], [0.55, 0.75, 1.1][layer], Color.WHITE, [0.7, 1.15, 1.3][layer], layer < 2)
 		q.one_shot = true; q.explosiveness = 0.15; q.direction = Vector3(0, 0.02, 1); q.spread = float(P["breathAngleDeg"]) * [0.18, 0.36, 0.3][layer]; q.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; q.emission_sphere_radius = 0.15
 		q.initial_velocity_min = 8.0; q.initial_velocity_max = 13.0; q.damping_min = 5.0; q.damping_max = 8.0; q.gravity = Vector3(0, 1.8, 0); q.angle_max = 360.0; q.angular_velocity_max = 220.0; q.scale_amount_curve = EdinFx.curve([0.35, 1.0, 1.7])
-		q.color_ramp = EdinFx.ramp([[Color(1, 0.95, 0.6, 1), Color(1, 0.7, 0.2, 0.9), Color(1, 0.3, 0.05, 0.5), Color(0.4, 0.04, 0.01, 0)], [Color(1, 0.6, 0.15, 0.8), Color(1, 0.35, 0.06, 0.7), Color(0.8, 0.12, 0.02, 0.4), Color(0.3, 0.02, 0, 0)], [Color(0.2, 0.15, 0.12, 0), Color(0.2, 0.15, 0.12, 0.3), Color(0.25, 0.2, 0.18, 0.15), Color(0.3, 0.25, 0.2, 0)]][layer])
+		q.color_ramp = EdinFx.ramp([[Color(k.lightened(0.75), 1), Color(k.lightened(0.35), 0.9), Color(k, 0.5), Color(k.darkened(0.7), 0)], [Color(k.lightened(0.2), 0.8), Color(k, 0.7), Color(k.darkened(0.3), 0.4), Color(k.darkened(0.8), 0)], [Color(0.2, 0.15, 0.12, 0), Color(0.2, 0.15, 0.12, 0.3), Color(0.25, 0.2, 0.18, 0.15), Color(0.3, 0.25, 0.2, 0)]][layer])
 		root.add_child(q); p = q
-	var gl := OmniLight3D.new(); gl.light_color = Color(1.0, 0.5, 0.15); gl.omni_range = 11.0; gl.light_energy = 5.0; gl.position = Vector3(0, 0.6, 2.5); root.add_child(gl); gl.create_tween().tween_property(gl, "light_energy", 0.0, 0.9)
+	var gl := OmniLight3D.new(); gl.light_color = k; gl.omni_range = 11.0; gl.light_energy = 5.0; gl.position = Vector3(0, 0.6, 2.5); root.add_child(gl); gl.create_tween().tween_property(gl, "light_energy", 0.0, 0.9)
 	root.global_position = player.global_position + fwd * 1.25 + Vector3(0, 1.35, 0); root.rotation.y = atan2(fwd.x, fwd.z)
 	for c in root.get_children(): if c is CPUParticles3D: c.emitting = true
 	main.cam.kick(5.0)
@@ -496,18 +558,18 @@ func _update_hud() -> void:
 	var pts := int(field.player["points"]) if field.player != null else 0
 	vit.pts = pts; vit.pts_max = int(Rules.data["combat2"]["maxPoints"])
 	btn["heavy"].cd = clampf((heavy_cd_until - t) / float(P["heavyCooldown"]), 0.0, 1.0); btn["dodge"].cd = clampf((dodge_cd_until - t) / float(P["dodgeCooldown"]), 0.0, 1.0)
-	btn["breath"].dim = not field.can_breathe(); btn["breath"].pips = pts; btn["breath"].glow = (0.6 + 0.4 * sin(t * 7.0)) if pts >= vit.pts_max else 0.0
+	btn["breath"].tint = elem(); btn["breath"].dim = not field.can_breathe(); btn["breath"].pips = pts; btn["breath"].glow = (0.6 + 0.4 * sin(t * 7.0)) if pts >= vit.pts_max else 0.0
 	var counter: bool = target != null and field.foes.has(target.key) and t <= float(field.foes[target.key]["counter_until"])
 	btn["quick"].glow = 1.0 if counter else 0.0
 	for id in btn: btn[id].sync()
 	fps_lbl.visible = EdinSettings.g("fps"); fps_lbl.text = "FPS %d" % Engine.get_frames_per_second()
 	var show_ring: bool = target != null and target.alive and target.state != "dying"
 	ring.visible = show_ring; main.cam.focus_enemy = target if show_ring and in_fight() else null; player.can_run = not in_fight()
-	vit.foe_name = ""
+	vit.foe_name = ""; vit.boss = false
 	for e in main.enemies: if e.engaged_hide != in_fight(): e.engaged_hide = in_fight()
 	if show_ring:
-		ring.global_position = target.global_position + Vector3(0, 0.1, 0); ring.rotation.y = t * 0.8; ring.scale = Vector3.ONE * (1.0 + sin(t * 5.0) * 0.04)
-		if in_fight(): vit.foe_name = target.label.text; vit.foe_col = target.label.modulate; vit.foe = target.hp_frac; vit.foe_warn = target.state == "windup" and target.pending.get("tele", false)
+		ring.global_position = target.global_position + Vector3(0, 0.1, 0); ring.rotation.y = t * 0.8; ring.scale = Vector3.ONE * (1.0 + target.body * 0.9 + sin(t * 5.0) * 0.04)
+		if in_fight(): vit.boss = target.boss; vit.rage = target.boss and field.raged(target.key); vit.foe_name = target.label.text; vit.foe_col = target.label.modulate; vit.foe = target.hp_frac; vit.foe_warn = target.state == "windup" and target.pending.get("tele", false)
 	if vit.foe_name != _foe_last: _foe_last = vit.foe_name; vit.foe_lag = vit.foe
 
 func _build_ring() -> void:

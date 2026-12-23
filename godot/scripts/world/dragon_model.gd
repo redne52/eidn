@@ -101,7 +101,7 @@ var gear_nodes := []
 func set_gear(R: Dictionary, save: Dictionary) -> void:
 	for n in gear_nodes: if is_instance_valid(n): n.queue_free()
 	gear_nodes.clear()
-	if rig == null or not rig.ready_ok: return
+	if rig == null or not rig.get("ready_ok") or not rig.get("map") is Dictionary or not rig.map.has("wingL"): return   # yalnız ejderha iskeleti
 	var map: Dictionary = rig.map
 	for it in EdinGear.equipped_items(save):
 		if int(it["dur"]) <= 0 or not R["gear"]["slots"][it["slot"]].get("visible", false): continue

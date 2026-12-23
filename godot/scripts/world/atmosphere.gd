@@ -7,6 +7,11 @@ signal quality_changed(q: int)
 var env: Environment
 var sun: DirectionalLight3D
 var fill: DirectionalLight3D
+var V := {}
+var flash := 0.0                  # uzak şimşek
+var _next_flash := 6.0
+var sky_mat: ShaderMaterial
+signal thunder
 var level := -1
 var auto := true
 var _acc := 0.0
@@ -14,20 +19,21 @@ var _frames := 0
 var _good := 0
 var scale3d := 1.0
 
-func setup(we: WorldEnvironment, s: DirectionalLight3D) -> void:
-	sun = s
-	sun.rotation_degrees = Vector3(-34, -58, 0); sun.light_color = Color(1.0, 0.86, 0.68); sun.light_energy = 2.05; sun.shadow_enabled = true
+func setup(we: WorldEnvironment, s: DirectionalLight3D, v: Dictionary) -> void:
+	V = v; sun = s; var c := func(a) -> Color: return Color(a[0], a[1], a[2])
+	sun.rotation_degrees = Vector3(v["gunes"][0], v["gunes"][1], 0); sun.light_color = c.call(v["gunes"][2]); sun.light_energy = v["gunes"][3]; sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48.0; sun.shadow_bias = 0.05; sun.shadow_normal_bias = 1.4; sun.shadow_opacity = 0.88; sun.directional_shadow_fade_start = 0.75
-	fill = DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-32, 140, 0); fill.light_color = Color(0.55, 0.70, 1.0); fill.light_energy = 0.38; fill.light_specular = 0.6; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
+	fill = DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-32, 140, 0); fill.light_color = c.call(v["dolgu"][0]); fill.light_energy = v["dolgu"][1]; fill.light_specular = 0.6; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
 	env = Environment.new(); we.environment = env
-	var sky := Sky.new(); sky.sky_material = EdinMaterials.shader_mat("gok", {"gurultu": EdinMaterials.tex("gurultu")}); sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	sky_mat = EdinMaterials.shader_mat("gok", {"gurultu": EdinMaterials.tex("gurultu")}); for k in v["gok"]: sky_mat.set_shader_parameter(k, c.call(v["gok"][k]) if v["gok"][k] is Array else v["gok"][k])
+	var sky := Sky.new(); sky.sky_material = sky_mat; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.52, 0.60, 0.86); env.ambient_light_energy = 0.55
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = c.call(v["ortam"][0]); env.ambient_light_energy = v["ortam"][1]
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = 0.98; env.tonemap_white = 4.0
-	env.fog_enabled = true; env.fog_light_color = Color(0.93, 0.70, 0.50); env.fog_density = 0.0042; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.25; env.fog_aerial_perspective = 0.35
-	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_strength = 0.95; env.glow_bloom = 0.04; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT; env.glow_hdr_threshold = 1.0
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.07; env.adjustment_saturation = 1.04
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_exposure = v["poz"]; env.tonemap_white = 4.0
+	env.fog_enabled = true; env.fog_light_color = c.call(v["sis"][0]); env.fog_density = v["sis"][1]; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.25; env.fog_aerial_perspective = 0.35
+	env.glow_enabled = true; env.glow_intensity = v["parlama"]; env.glow_strength = 0.95; env.glow_bloom = 0.04; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT; env.glow_hdr_threshold = 1.0
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.07; env.adjustment_saturation = v["doygun"]
 	apply_setting()
 
 func apply_setting() -> void:
@@ -49,7 +55,14 @@ func set_level(q: int) -> void:
 
 func _scale() -> void: get_viewport().scaling_3d_scale = clampf([0.62, 0.8, 1.0][level] * scale3d, 0.5, 1.0)
 
+## Bozkır: ufukta şimşek; gök ve dolgu ışığı kısa süre parlar, gök gürültüsü gecikmeyle gelir
+func _storm(dt: float) -> void:
+	_next_flash -= dt
+	if _next_flash <= 0.0: _next_flash = randf_range(9.0, 24.0); flash = randf_range(0.6, 1.0); get_tree().create_timer(randf_range(0.8, 2.2)).timeout.connect(func(): thunder.emit())
+	if flash > 0.0: flash = maxf(0.0, flash - dt * 1.8); var f := flash * (0.6 + 0.4 * sin(flash * 40.0)); sky_mat.set_shader_parameter("simsek", f); fill.light_energy = float(V["dolgu"][1]) + f * 1.6
+
 func _process(dt: float) -> void:
+	if V.get("simsek", false): _storm(dt)
 	if not auto or Engine.time_scale < 0.9 or DisplayServer.get_name() == "headless": return
 	_acc += dt; _frames += 1
 	if _acc < 2.5: return

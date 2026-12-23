@@ -29,13 +29,16 @@ var _acc := 0.0
 var _save_acc := 0.0
 var _slow := 0
 var _in_gate := false
+var gate_ui: Node           # Ruh Kapısı ekranları (çekirdek, kadro, yolculuk, defter)
+var _news := []             # sıradaki büyük bildirimler: [başlık, alt yazı, renk]
+var _news_left := 0.0
 var home_btn: Button        # Ruh Kapısı'na dönüş düğmesi
 const RES_MODEL := {"cig_et": "kaynak_et", "sifali_ot": "kaynak_ot", "sifali_meyve": "kaynak_meyve", "ruh_mantari": "kaynak_mantar"}
 const RES_KEY := {"ot": "sifali_ot", "meyve": "sifali_meyve", "ruh_mantari": "ruh_mantari", "et": "cig_et"}
 
 func setup(m) -> void:
 	main = m; player = m.player; R = Rules.data; W = R["field"]["world"]; T = JSON.parse_string(FileAccess.get_file_as_string("res://data/kesif.json"))
-	EdinCamp.ensure(m.save)
+	EdinCamp.ensure(m.save); gate_ui = Node.new(); gate_ui.set_script(load("res://scripts/world/gate_ui.gd")); add_child(gate_ui); gate_ui.setup(m, self)
 	_place_items(); _build_hud(); _quest_refresh()
 
 # ---------------------------------------------------------------- dünya nesneleri
@@ -69,9 +72,17 @@ func _place_items() -> void:
 				items.append({"kind": "tablet", "id": p["tip"], "pos": at, "r": ir, "node": n})
 			"kamp_atesi": items.append({"kind": "camp", "id": "kamp", "pos": at, "r": float(R["camps"]["useRadius"])})
 			"tezgah": items.append({"kind": "shop", "id": "tezgah", "pos": at, "r": ir + 0.8})
+			"gecit", "son_kapi": items.append({"kind": "pass", "id": p["k"], "pos": at + Vector3(0, 0, 1.6), "r": ir + 2.6}); if p["k"] == "gecit": pass_at = at; refresh_pass()
 			"ors": items.append({"kind": "smith", "id": "ors", "pos": at, "r": ir + 0.8})
 	items.append({"kind": "gate", "id": "kapi", "pos": main.gate_pos, "r": float(W["gateRadius"])})
 	marker = Sprite3D.new(); marker.texture = EdinUi.icon("isaret"); marker.modulate = Color(1.0, 0.82, 0.25); marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED; marker.no_depth_test = true; marker.fixed_size = true; marker.pixel_size = 0.00035; main.add_child(marker)
+
+var pass_at := Vector3.INF; var _pass_open := false
+## Sonraki bölge açıksa geçidin önü ruh ışığıyla dolar
+func refresh_pass() -> void:
+	if _pass_open or pass_at == Vector3.INF or not next_zone() in main.save["unlockedZones"]: return
+	_pass_open = true; var q := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(3.7, 3.9); q.mesh = qm; q.material_override = EdinMaterials.by_name("portal"); q.position = pass_at + Vector3(0, 2.0, 0.55); q.name = "GecitIsigi"; main.world.add_child(q)
+	main.world._glow(pass_at + Vector3(0, 2.6, 2.2), Color(0.35, 0.65, 1.0), 9.0, 2.0); main.world.add_child(main.world._motes(pass_at + Vector3(0, 2.0, 1.2), Vector3(1.8, 1.8, 0.8), Color(0.5, 0.85, 1.0), 22))
 
 func _model(id: String, at: Vector3, yaw: float) -> Node3D:
 	var s := EdinKiyiWorld.model_scene(id)
@@ -85,7 +96,9 @@ func _glint(col: Color) -> Node3D:
 
 # ---------------------------------------------------------------- kare döngüsü
 func _process(dt: float) -> void:
-	main.save["clock"] = float(main.save.get("clock", 0)) + dt
+	if main.save.is_empty(): return   # bölge değişiyor
+	main.save["clock"] = float(main.save.get("clock", 0)) + dt; if main.title == null: EdinCamp.pass_time(main.save, dt)
+	_step_news(dt)
 	hud.visible = main.battle == null and main.title == null and not (main.field_ctl and main.field_ctl.gear_ui and main.field_ctl.gear_ui.visible) and menu == null
 	var fighting: bool = main.field_ctl != null and main.field_ctl.in_fight()
 	_step_action(dt, fighting); _step_return(dt, fighting)
@@ -93,7 +106,7 @@ func _process(dt: float) -> void:
 	if _acc > 0.12: _acc = 0.0; _scan(fighting); _discover(); _gate_walk_in(fighting); _slow += 1
 	if _slow >= 4:
 		_slow = 0
-		if not fighting and main.title == null and EdinCamp.current_quest(main.save) != "" and _quest_done(): _quest_check()
+		if not fighting and main.title == null and EdinCamp.current_quest(main.save, main.ZONE) != "" and _quest_done(): _quest_check()
 		else: _quest_refresh()
 	_save_acc += dt
 	if _save_acc > 20.0 and not main.fast and main.title == null: _save_acc = 0.0; main.persist()
@@ -122,8 +135,42 @@ func _label(it: Dictionary) -> String:
 		"smith": return "Demirci"
 		"gate":
 			if float(main.save["carriedOz"]) > 0: return "Özü yatır (%d)" % int(main.save["carriedOz"])
+			if not gate_ui.cores.pending(main.save).is_empty(): return "Ruh Kapısı: sonuç bekliyor"
 			return "Dinlen" if float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save) else "Ruh Kapısı"
+		"pass":
+			if it["id"] == "son_kapi": return "Son Kapı"
+			var nx := next_zone(); return "%s'%s geç" % [EdinKiyiWorld.zone_view(nx)["ad"], "a" if nx == "bozkir" else "e"] if nx in main.save["unlockedZones"] else "Mühürlü geçit"
 	return ""
+
+func next_zone() -> String:
+	for i in R["zones"].size(): if R["zones"][i]["id"] == main.ZONE and i + 1 < R["zones"].size(): return R["zones"][i + 1]["id"]
+	return ""
+
+func _use_pass(it: Dictionary) -> void:
+	if it["id"] == "son_kapi":
+		if not EdinCamp.guardian_beaten(main.save, "usumgallu"): say("Kapı kıpırdamıyor. Onu Ušumgallu tutuyor.", Color(1, 0.75, 0.5), 3.5); main.sfx("tik")
+		else: open_ending()
+		return
+	var nx := next_zone()
+	if not nx in main.save["unlockedZones"]: say("Geçit mühürlü. Bölge bekçisini yenince açılır.", Color(1, 0.75, 0.5), 3.5); main.sfx("tik")
+	else: gate_ui.go(nx)
+
+## Hikâye penceresi: başlık, ortalanmış metin, tek düğme
+func story(t: Dictionary, button: String, f := Callable()) -> void:
+	var v := open_window(t["ad"], Vector2(860, 560)); var l := EdinUi.label(t["metin"], 25, EdinUi.KREM); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_vertical = Control.SIZE_EXPAND_FILL; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	l.visible_ratio = 0.0; l.create_tween().tween_property(l, "visible_ratio", 1.0, 0.0 if main.fast else 3.0)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h); var b := EdinUi.button(button, Vector2(300, 60), 24); h.add_child(b); b.pressed.connect(func(): close_window(); if f.is_valid(): f.call())
+
+func open_ending() -> void:
+	var first: bool = not main.save["kesif"]["bitti"]; main.save["kesif"]["bitti"] = true; main.persist(); main.sfx("seviye")
+	if first: for i in 4: EdinFx.ring(main, player.global_position, Color(1.0, 0.85, 0.5), 0.5, 10.0 + i * 5.0, 1.0 + i * 0.4)
+	story(T["final"], "Yolculuğun özeti", _open_summary); _quest_check()
+
+func _open_summary() -> void:
+	var s: Dictionary = main.save; var v := open_window("YOLCULUĞUN ÖZETİ", Vector2(680, 520)); var c: Dictionary = s["creature"]; var mn := int(float(s.get("clock", 0)) / 60.0)
+	for r in [["Ejderhan", "%s, %s derece" % [R["creatures"][c["id"]]["name"], c["grade"]]], ["Seviye", str(int(c["level"]))], ["Süre", "%d sa %d dk" % [mn / 60, mn % 60]], ["Galibiyet", str(int(s["stats"].get("wins", 0)))], ["Yenilgi", str(int(s["stats"].get("losses", 0)))], ["Okunan tablet", "%d / 15" % s["kesif"]["tablet"].size()], ["Açılan çekirdek", str(int(s["pulls"]["history"]["opened"]))]]:
+		var h := HBoxContainer.new(); v.add_child(h); var a := EdinUi.label(r[0], 23, EdinUi.SOLUK); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(a); h.add_child(EdinUi.label(r[1], 23, EdinUi.KREM))
+	v.add_child(EdinUi.label("Oyun bitti ama Edin açık: bekçiler döner, çekirdekler bekler.", 18, EdinUi.ALTIN))
 
 ## Etkileşim düğmesi ve [E]/[F] tuşu
 func interact() -> void:
@@ -138,12 +185,15 @@ func interact() -> void:
 		"camp": open_camp()
 		"shop": open_shop()
 		"smith": main.field_ctl.open_gear()
-		"gate": use_gate()
+		"pass": _use_pass(near)
+		"gate":
+			if float(main.save["carriedOz"]) > 0 or float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save): main.bank_at_gate()
+			gate_ui.open_gate()
 
 ## Kapı: taşınan özü yatırır, canı doldurur. Yapacak bir şey yoksa nedenini söyler.
 func use_gate() -> void:
 	if float(main.save["carriedOz"]) > 0 or float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save): main.bank_at_gate()
-	else: say("Ruh Kapısı: canın dolu, yatıracak ruh özün yok.", EdinUi.RUH)
+	else: say("Canın dolu, yatıracak özün yok. Çekirdekler ve yolculuk için düğmeye bas.", EdinUi.RUH, 3.2)
 
 ## Kapının ışığına yürüyünce düğmeye basmadan çalışır (her girişte bir kez)
 func _gate_walk_in(fighting: bool) -> void:
@@ -207,7 +257,7 @@ func _heal_state(fighting: bool) -> void:
 
 # ---------------------------------------------------------------- sandık, tablet, yer keşfi
 func _open_chest(it: Dictionary) -> void:
-	var r := EdinCamp.open_chest(R, main.save, it["id"], it["id"], main.rng)
+	var r := EdinCamp.open_chest(R, main.save, it["id"], it["id"], main.rng, main.ZONE)
 	if r.has("why"): say(r["why"], Color(1, 0.75, 0.5)); main.sfx("tik"); return
 	main.sfx("sandik"); main.buzz(40); var col := Color(R["gear"]["qualities"][r["item"]["quality"]]["color"])
 	if it["lid"]: it["lid"].create_tween().tween_property(it["lid"], "rotation:x", -1.9, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -220,19 +270,29 @@ func _read_tablet(it: Dictionary) -> void:
 	var k: Dictionary = main.save["kesif"]; var t: Dictionary = T["tabletler"][it["id"]]; main.sfx("tablet")
 	if not it["id"] in k["tablet"]: k["tablet"].append(it["id"])
 	var v := open_window(t["ad"], Vector2(720, 420)); var l := EdinUi.label(t["metin"], 26, EdinUi.KREM); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.size_flags_vertical = Control.SIZE_EXPAND_FILL; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
-	v.add_child(EdinUi.label("Okunan tablet: %d / %d" % [k["tablet"].size(), int(W["quests"]["tabletler"]["count"])], 18, EdinUi.SOLUK)); main.persist(); _quest_check()
+	var here: Array = W["tablets"][main.ZONE]; v.add_child(EdinUi.label("Bu bölgede okunan tablet: %d / %d" % [k["tablet"].filter(func(x): return x in here).size(), here.size()], 18, EdinUi.SOLUK)); main.persist(); _quest_check()
 
 func _discover() -> void:
 	if main.title != null: return
 	var k: Array = main.save["kesif"]["yer"]
 	for p in main.world.layout["pois"]:
-		if p["id"] in k: continue
+		var pk := EdinCamp.place_key(main.ZONE, p["id"]); if pk in k: continue
 		var at: Vector3 = main.world.on_ground(p["pos"])
 		if Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length() < float(W["discoverRadius"]):
-			k.append(p["id"]); show_place(String(p["name"]).split(" — ")[0].replace(" (gizli)", ""), "Yeni yer keşfedildi"); main.sfx("kesif"); _quest_check()
+			k.append(pk); show_place(String(p["name"]).split(" — ")[0].replace(" (gizli)", ""), "Yeni yer keşfedildi"); main.sfx("kesif"); _quest_check()
 
 func show_place(t: String, sub: String) -> void:
-	place.text = t.replace("ḫ", "h").replace("Ḫ", "H"); place_sub.text = sub
+	news(t, sub, EdinUi.ALTIN)
+
+## Büyük bildirimler üst üste binmez: sırayla gösterilir
+func news(t: String, sub: String, col: Color) -> void:
+	_news.append([t, sub, col]); if _news_left <= 0.0: _step_news(0.0)
+
+func _step_news(dt: float) -> void:
+	_news_left -= dt
+	if _news_left > 0.0 or _news.is_empty(): return
+	var n: Array = _news.pop_front(); _news_left = 3.4 if _news.size() < 2 else 2.6
+	place.text = EdinUi.title_text(n[0]); place.add_theme_color_override("font_color", n[2]); place_sub.text = n[1]
 	for l in [place, place_sub]:
 		l.modulate.a = 0.0; var tw: Tween = l.create_tween(); tw.tween_property(l, "modulate:a", 1.0, 0.5); tw.tween_interval(2.4); tw.tween_property(l, "modulate:a", 0.0, 0.9)
 
@@ -240,19 +300,19 @@ func say(t: String, col: Color, dur := 2.4) -> void: if main.field_ctl: main.fie
 
 # ---------------------------------------------------------------- görev
 func _quest_done() -> bool:
-	var p := EdinCamp.quest_progress(R, main.save, EdinCamp.current_quest(main.save)); return p[0] >= p[1]
+	var p := EdinCamp.quest_progress(R, main.save, EdinCamp.current_quest(main.save, main.ZONE)); return p[0] >= p[1]
 
 func _quest_check() -> void:
-	var id := EdinCamp.current_quest(main.save)
+	var id := EdinCamp.current_quest(main.save, main.ZONE)
 	while id != "":
-		var s := EdinCamp.advance_quest(R, main.save)
+		var s := EdinCamp.advance_quest(R, main.save, main.ZONE)
 		if s < 0: break
-		main.sfx("gorev"); show_place(T["gorevler"][id]["ad"], "Görev tamamlandı   +%d şekel" % s); main.persist(); id = EdinCamp.current_quest(main.save)
+		main.sfx("gorev"); show_place(T["gorevler"][id]["ad"], "Görev tamamlandı   +%d şekel" % s); main.persist(); id = EdinCamp.current_quest(main.save, main.ZONE)
 	main._refresh_hud(); _quest_refresh()
 
 func _quest_refresh() -> void:
-	var id := EdinCamp.current_quest(main.save); var q: Dictionary = T["gorevler"][id] if id != "" else T["bitti"]
-	quest_pos = Vector3.INF; q_title.text = q["ad"]
+	var id := EdinCamp.current_quest(main.save, main.ZONE); var q: Dictionary = T["gorevler"][id] if id != "" else T["bittiler"][main.ZONE]
+	quest_pos = Vector3.INF; q_title.text = EdinUi.title_text(q["ad"])
 	if id != "":
 		var h = q["hedef"]; var best := INF
 		if h is Array: quest_pos = main.world.on_ground(h)
@@ -261,7 +321,14 @@ func _quest_refresh() -> void:
 		elif h == "tablet":
 			for it in items: if it["kind"] == "tablet" and not it["id"] in main.save["kesif"]["tablet"] and it["pos"].distance_to(player.global_position) < best: best = it["pos"].distance_to(player.global_position); quest_pos = it["pos"]
 		elif h == "canavar":
-			for e in main.enemies: if e.alive and e.home.distance_to(player.global_position) < best: best = e.home.distance_to(player.global_position); quest_pos = e.home
+			for e in main.enemies: if e.alive and not e.boss and e.home.distance_to(player.global_position) < best: best = e.home.distance_to(player.global_position); quest_pos = e.home
+		elif h == "mini" or h == "bekci":
+			for e in main.enemies: if e.boss and e.guardian == (h == "bekci"): quest_pos = e.home
+		elif h == "gecit":
+			for it in items: if it["kind"] == "pass": quest_pos = it["pos"]
+		elif h is String and h.begins_with("sandik:"):   # mühürlü: önce anahtarın olduğu diğer sandık
+			var want: String = h.get_slice(":", 1); var key: String = W["chests"][want].get("key", "")
+			for it in items: if it["kind"] == "chest" and (it["id"] == want) == (key in main.save["kesif"]["anahtarlar"]): quest_pos = it["pos"]
 		if id == "ilk_ekipman" and "normal" in main.save["kesif"]["sandik"]: quest_pos = Vector3.INF
 		if id == "muhur" and not main.save["kesif"]["anahtar"]: quest_pos = main.world.on_ground(T["gorevler"]["ilk_ekipman"]["hedef"])
 	_quest_text(q, id)
@@ -294,7 +361,7 @@ func _round(ic: String, col: Color, key: String) -> Button:
 
 func refresh() -> void:
 	var c: Dictionary = main.save["creature"]; var o := int(main.save["carriedOz"])
-	purse.text = "%d şekel" % int(main.save["sekel"]) + ("   Taşınan öz %d" % o if o > 0 else "")
+	purse.text = ("Yaralı   " if EdinCamp.wounded(main.save) else "") + "%d şekel" % int(main.save["sekel"]) + ("   Taşınan öz %d" % o if o > 0 else "")
 	_quest_refresh()
 
 ## Ortada tunç çerçeveli pencere; içerik kutusunu döndürür. Ejderha bekler.
@@ -303,23 +370,23 @@ func open_window(title: String, sz: Vector2) -> VBoxContainer:
 	var dimr := ColorRect.new(); dimr.color = Color(0.04, 0.02, 0.01, 0.55); dimr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); menu.add_child(dimr)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", EdinUi.panel("panel", 1.0, 34)); p.anchor_left = 0.5; p.anchor_top = 0.5; p.anchor_right = 0.5; p.anchor_bottom = 0.5; p.offset_left = -sz.x / 2; p.offset_right = sz.x / 2; p.offset_top = -sz.y / 2; p.offset_bottom = sz.y / 2; menu.add_child(p)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); p.add_child(v)
-	var top := HBoxContainer.new(); v.add_child(top); var t := EdinUi.label(title, 30, EdinUi.ALTIN, true); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t)
+	var top := HBoxContainer.new(); v.add_child(top); var t := EdinUi.label(EdinUi.title_text(title), 30, EdinUi.ALTIN, true); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t)
 	var x := EdinUi.button("Kapat", Vector2(120, 48), 20); x.pressed.connect(close_window); top.add_child(x); main.sfx("tik")
 	return v
 
 func close_window() -> void:
-	if menu == null: return
+	if menu == null or gate_ui.opening: return
 	menu.queue_free(); menu = null; if main.title == null: player.locked = false
 	main.sfx("tik")
 
 func open_map() -> void:
 	if main.field_ctl.in_fight(): return
-	var v := open_window("KIYI", Vector2(690, 700)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
+	var v := open_window(main.world.V["baslik"], Vector2(690, 700)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
 	var m := Control.new(); m.set_script(load("res://scripts/world/minimap.gd")); m.custom_minimum_size = Vector2(540, 540); h.add_child(m); m.setup(main, true)
 
 func open_menu() -> void:
 	if main.battle != null: return
-	var v := open_window("DURAKLAT", Vector2(620, 640)); settings_rows(v)
+	var v := open_window("DURAKLAT", Vector2(620, 700)); settings_rows(v)
 	var tabs := int(main.save["bag"].get("donus_tableti", 0)); var r := EdinUi.button("Kapıya dön" + ("  (dönüş tableti: %d)" % tabs if tabs > 0 else "  (%d sn büyü)" % int(R["constants"]["returnSpellSeconds"])), Vector2(520, 54), 22); r.pressed.connect(_start_return); r.disabled = main.field_ctl.in_fight(); v.add_child(r)
 	var s := EdinUi.button("Kaydet ve açılışa dön", Vector2(520, 54), 22); s.pressed.connect(main.to_title); s.disabled = main.field_ctl.in_fight(); v.add_child(s)
 
@@ -365,7 +432,7 @@ func open_shop() -> void:
 func open_camp() -> void:
 	var left := EdinCamp.cooks_left(R, main.save, main.ZONE); var v := open_window("KAMP ATEŞİ", Vector2(780, 520))
 	var have := []; for t in main.save["resources"]: if main.save["resources"][t] > 0: have.append("%s %d" % [R["resources"]["types"][t]["name"], int(main.save["resources"][t])])
-	v.add_child(EdinUi.label("Torban: " + (", ".join(have) if not have.is_empty() else "boş. Kıyıda parlayan bitkileri topla."), 19, EdinUi.SOLUK)); v.add_child(EdinUi.label("Bu seferde kalan pişirme: %d" % left, 19, EdinUi.ALTIN))
+	v.add_child(EdinUi.label("Torban: " + (", ".join(have) if not have.is_empty() else "boş. Yerde parlayan bitkileri topla."), 19, EdinUi.SOLUK)); v.add_child(EdinUi.label("Bu seferde kalan pişirme: %d" % left, 19, EdinUi.ALTIN))
 	for id in R["recipes"]["list"]:
 		var r: Dictionary = R["recipes"]["list"][id]; var h := HBoxContainer.new(); v.add_child(h); var c := VBoxContainer.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
 		var n := []; for k in r["needs"]: n.append("%d %s" % [int(r["needs"][k]), R["resources"]["types"][k]["name"].to_lower()])

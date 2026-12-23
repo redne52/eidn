@@ -18,7 +18,7 @@ func _clear() -> void: for c in box.get_children(): c.queue_free()
 func _home() -> void:
 	_clear(); var t := EdinUi.label("EDİN", 128, EdinUi.ALTIN, true); t.add_theme_constant_override("outline_size", 14); box.add_child(t)
 	var s := EdinUi.label("RUH KAPISI", 30, EdinUi.KREM, true); s.position.x = 8; box.add_child(s); var gap := Control.new(); gap.custom_minimum_size.y = 26; box.add_child(gap)
-	var a := EdinUi.button("Devam et" if has_save else "Yolculuğa başla", Vector2(360, 66), 28); a.pressed.connect(_start); a.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(a)
+	var a := EdinUi.button("Devam et" if has_save else "Yolculuğa başla", Vector2(360, 66), 28); a.pressed.connect(_start if has_save else _choose); a.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(a)
 	if has_save: var c: Dictionary = main.save["creature"]; box.add_child(EdinUi.label("%s · Seviye %d · %d galibiyet" % [Rules.data["creatures"][c["id"]]["name"], int(c["level"]), int(main.save["stats"].get("wins", 0))], 19, EdinUi.SOLUK)); var n := EdinUi.button("Yeni yolculuk", Vector2(360, 54), 22); n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; n.pressed.connect(_ask_new); box.add_child(n)
 	var o := EdinUi.button("Ayarlar", Vector2(360, 54), 22); o.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; o.pressed.connect(_settings); box.add_child(o)
 
@@ -27,7 +27,18 @@ func _settings() -> void:
 
 func _ask_new() -> void:
 	_clear(); box.add_child(EdinUi.label("YENİ YOLCULUK", 34, EdinUi.ALTIN, true)); var l := EdinUi.label("Şimdiki ejderhan yedeğe alınır ve oyun baştan başlar.", 22); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; box.add_child(l)
-	var y := EdinUi.button("Baştan başla", Vector2(300, 58), 24); y.pressed.connect(main.new_game); y.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(y); var b := EdinUi.button("Vazgeç", Vector2(300, 58), 24); b.pressed.connect(_home); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(b)
+	var y := EdinUi.button("Ejderhanı seç", Vector2(300, 58), 24); y.pressed.connect(_choose); y.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(y); var b := EdinUi.button("Vazgeç", Vector2(300, 58), 24); b.pressed.connect(_home); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(b)
+
+## Ejderha seçimi: seçilen ejderha arkada canlı görünür
+var _pick := "ejder_ates"
+func _choose() -> void:
+	_clear(); box.add_child(EdinUi.label("EJDERHANI SEÇ", 38, EdinUi.ALTIN, true)); var note := EdinUi.label("", 20, EdinUi.KREM); note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; note.custom_minimum_size = Vector2(430, 62); var bs := {}
+	var pick := func(id: String) -> void:
+		_pick = id; main.swap_model(id); main.player.get_node("Model").act("victory"); note.text = main.explore.T["ejderler"][id]; for k in bs: bs[k].modulate = Color.WHITE if k == id else Color(0.68, 0.64, 0.6)
+	for id in Rules.data["start"]["creatureChoice"]: var b := EdinUi.button(Rules.data["creatures"][id]["name"], Vector2(360, 56), 23); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.pressed.connect(func(): main.sfx("tik"); pick.call(id)); box.add_child(b); bs[id] = b
+	box.add_child(note); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); box.add_child(h)
+	var go := EdinUi.button("Yolculuğa başla", Vector2(270, 62), 24); go.pressed.connect(func(): main.sfx("kapi"); var tw := create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.45); tw.tween_callback(func(): main.new_game(_pick))); h.add_child(go)
+	var bk := EdinUi.button("Geri", Vector2(140, 62), 22); bk.pressed.connect(func(): main.swap_model(main.save["creature"]["id"]); _home()); h.add_child(bk); pick.call(_pick)
 
 func _start() -> void:
 	main.sfx("kapi"); var tw := create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.45); tw.tween_callback(main.leave_title); tw.tween_callback(func(): for c in get_children(): if c != veil: c.queue_free()); tw.tween_property(veil, "color:a", 0.0, 0.7); tw.tween_callback(queue_free)

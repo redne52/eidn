@@ -23,8 +23,14 @@ static func panel(tex := "panel", alpha := 1.0, pad := 18.0) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new(); s.texture = icon(tex); var m := 50.0 if tex == "panel" else 20.0
 	s.set_texture_margin_all(m); s.set_content_margin_all(pad); s.modulate_color = Color(1, 1, 1, alpha); return s
 
+## Başlık yazı tipinde olmayan harfler (ḫ) sadeleştirilir
+static func title_text(t: String) -> String: return t.replace("ḫ", "h").replace("Ḫ", "H").replace("i\u0307", "i").replace("i", "i\u0307")   # başlık yazısının küçük harfleri küçük büyük harftir: i → noktalı İ
+
+## Kurallardaki sade adların ekrandaki yazımı
+static func monster_name(n: String) -> String: return n.replace(" (bekci)", "").replace("Lahmu", "Laḫmu").replace("Anzu", "Anzû").replace("Usumgallu", "Ušumgallu").replace("Mushussu", "Mušḫuššu").replace("Basmu", "Başmu").replace("Bašmu", "Başmu")
+
 static func label(text: String, size := 20, col := KREM, title := false) -> Label:
-	var l := Label.new(); l.text = text; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col)
+	var l := Label.new(); l.text = title_text(text) if title else text; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col)
 	l.add_theme_constant_override("outline_size", 5); l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85)); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if title: l.add_theme_font_override("font", title_font())
 	return l

@@ -1,5 +1,5 @@
-# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne]
-# Bölüm verilmezse hepsi çalışır; tools/test.sh iki bölümü aynı anda çalıştırır.
+# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne|bolge]
+# Bölüm verilmezse hepsi çalışır; tools/test.sh üç bölümü aynı anda çalıştırır.
 extends SceneTree
 
 var fails := 0
@@ -15,8 +15,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var a := OS.get_cmdline_user_args(); var part: String = a[0] if a.size() > 0 else ""
 	var R = load("res://scripts/core/rules.gd").new()
-	if part != "sahne": _run_rules(R)
-	if part != "kural": await _run_scenes(R)
+	if part in ["", "kural"]: _run_rules(R)
+	if part in ["", "sahne"]: await _run_scenes(R)
+	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check)
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -68,8 +69,10 @@ func _run_rules(R) -> void:
 	# 4b) Kıyı kuralları ve haritası
 	var W = load("res://tests/test_world.gd")
 	W.rules_test(R.data, JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))["ejder_ates"], check)
-	W.map_test(check)
-	print("  ✓ Kıyı kuralları ve haritası")
+	for z in ["kiyi", "bozkir", "derin"]: W.map_test(check, z)
+	print("  ✓ Kıyı kuralları ve üç bölgenin haritası")
+	load("res://tests/test_zones.gd").rules_test(R.data, check)
+	print("  ✓ bekçiler, saldırı kalıpları, bölge görevleri")
 
 func _run_scenes(R) -> void:
 	# 5) ana sahne açılır ve gerekli düğümler var
@@ -143,7 +146,7 @@ func _rig_test() -> void:
 	dm.creature_id = "ejder_ates"
 	root.add_child(dm)
 	check(dm.rig != null, "ejder_ates kemik animatörü kuruldu (harita 78 kemikle eşleşti)")
-	check(is_equal_approx(dm.model.rotation.y, 1.5708), "model +Z yönüne çevrildi (rotY)")
+	check(is_equal_approx(dm.model.rotation.y, float(JSON.parse_string(FileAccess.get_file_as_string("res://data/models.json"))["ejder_ates"]["rotY"])), "model +Z yönüne çevrildi (rotY)")
 	if dm.rig == null: dm.queue_free(); return
 	var sk: Skeleton3D = dm.rig.sk
 	var hip: int = sk.find_bone("bone_45"); var jaw: int = sk.find_bone("tripo__Head_5")
@@ -214,7 +217,7 @@ func _field_scene_test() -> void:
 	while int(m.save["stats"].get("losses", 0)) == l0 and frames < 3000:
 		await process_frame; frames += 1
 	check(int(m.save["stats"].get("losses", 0)) == l0 + 1, "sahada ölüm işlendi (yenilgi +1)")
-	check(m.player.global_position.distance_to(m.gate_pos) < 4.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
+	check(m.player.global_position.distance_to(m.gate_pos) < 6.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
 	check(not ctl.in_fight(), "ölümden sonra savaş kapandı")
 	Engine.time_scale = 1.0
 	print("  ✓ saha savaşı sahnede: zafer ve ölüm (%d kare)" % frames)

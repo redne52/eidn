@@ -72,9 +72,11 @@ static func roll_drop(R: Dictionary, save: Dictionary, monster: Dictionary, rng:
 	var plv := int(save["creature"]["level"])
 	var mlv := int(monster["level"])
 	var guardian: bool = bool(monster.get("isGuardian", false))
-	if plv - mlv >= int(gg["noDropLevelDiff"]): return null           # Dwar kuralı: çok düşük canavar eşya düşürmez
-	if not guardian and not rng.chance(float(gg["dropChance"])): return null
-	var quality := roll_quality(R, rng, guardian)
+	if plv - mlv >= int(gg["noDropLevelDiff"]) and not guardian and not monster.has("minQuality"): return null           # Dwar kuralı: çok düşük canavar eşya düşürmez
+	var least: String = monster.get("minQuality", "")                 # ara patron: eşya kesin düşer, en az bu kalitede
+	if not guardian and least == "" and not rng.chance(float(gg["dropChance"])): return null
+	var quality := roll_quality(R, rng, guardian or least != "")
+	if least != "" and QUALITY_ORDER.find(quality) < QUALITY_ORDER.find(least): quality = least
 	var base_id: String = list[rng.int_range(0, list.size() - 1)]
 	var set_id := ""
 	var slot: String = gg["bases"][base_id]["slot"]

@@ -1,21 +1,243 @@
 {
- "_not": "Kıyı bölgesinin metinleri: görevler ve kil tabletler. Sayılar rules.json → field.world.",
+ "_not": "Bölgelerin metinleri: açılış, görevler, kil tabletler, canavar defteri, final. Sayılar rules.json → field.world. hedef: [x,z], kapi, kamp, tablet, canavar, bekci, mini, gecit, sandik:<id>.",
  "gorevler": {
-  "ilk_av": { "ad": "İlk Av", "metin": "Yol kenarındaki Başmu'yu yen.", "hedef": [127, 172] },
-  "ilk_yatirim": { "ad": "Kapının Payı", "metin": "Ruh Kapısı'na dön ve taşıdığın özü yatır.", "hedef": "kapi" },
-  "kamp": { "ad": "Yolun Ateşi", "metin": "Kuzeydeki kamp ateşini bul.", "hedef": "kamp" },
-  "ilk_ekipman": { "ad": "Tunç ve Pul", "metin": "Nehir mağarasındaki sandığı aç, bir ekipman kuşan.", "hedef": [210, 100] },
-  "tabletler": { "ad": "Kırık Sözler", "metin": "Kıyıya dağılmış kil tabletleri oku.", "hedef": "tablet" },
-  "muhur": { "ad": "Mühürlü Sandık", "metin": "Lamassu tepesinin ardındaki mühürlü sandığı aç.", "hedef": [28, 44] },
-  "suruler": { "ad": "Kıyının Bekçisi", "metin": "Kıyıdaki canavar sürülerini dağıt.", "hedef": "canavar" }
+  "ilk_av": {
+   "ad": "İlk Av",
+   "metin": "Yol kenarındaki Başmu'yu yen.",
+   "hedef": [
+    127,
+    172
+   ]
+  },
+  "ilk_yatirim": {
+   "ad": "Kapının Payı",
+   "metin": "Ruh Kapısı'na dön ve taşıdığın özü yatır.",
+   "hedef": "kapi"
+  },
+  "kamp": {
+   "ad": "Yolun Ateşi",
+   "metin": "Kuzeydeki kamp ateşini bul.",
+   "hedef": "kamp"
+  },
+  "ilk_ekipman": {
+   "ad": "Tunç ve Pul",
+   "metin": "Nehir mağarasındaki sandığı aç, bir ekipman kuşan.",
+   "hedef": [
+    210,
+    100
+   ]
+  },
+  "tabletler": {
+   "ad": "Kırık Sözler",
+   "metin": "Kıyıya dağılmış kil tabletleri oku.",
+   "hedef": "tablet"
+  },
+  "muhur": {
+   "ad": "Mühürlü Sandık",
+   "metin": "Lamassu tepesinin ardındaki mühürlü sandığı aç.",
+   "hedef": [
+    28,
+    44
+   ]
+  },
+  "suruler": {
+   "ad": "Kıyının Sürüleri",
+   "metin": "Kıyıdaki canavar sürülerini dağıt.",
+   "hedef": "canavar"
+  },
+  "basmu_ana": {
+   "ad": "Yuvanın Anası",
+   "metin": "Zigurat eteğindeki Bašmu Ana'yı yen.",
+   "hedef": "mini"
+  },
+  "lahmu": {
+   "ad": "Altı Büklüm Saçlı",
+   "metin": "Bölge bekçisi Laḫmu'yu yen. Bozkır'ın yolu onun ardında.",
+   "hedef": "bekci"
+  },
+  "boz_kamp": {
+   "ad": "Rüzgârın Ağzı",
+   "metin": "Bozkır'ın ortasındaki kamp ateşine ulaş.",
+   "hedef": "kamp"
+  },
+  "boz_av": {
+   "ad": "Fırtına Yeleliler",
+   "metin": "Bozkır'da Ugallu ve Kusarikku avla.",
+   "hedef": "canavar"
+  },
+  "boz_tablet": {
+   "ad": "Dikili Taşlar",
+   "metin": "Bozkır'a dağılmış kil tabletleri oku.",
+   "hedef": "tablet"
+  },
+  "boz_muhur": {
+   "ad": "Kanyonun Yankısı",
+   "metin": "Gözcü kulesindeki anahtarı al, yankılı kanyondaki mühürlü sandığı aç.",
+   "hedef": "sandik:bozkir_muhurlu"
+  },
+  "boz_reis": {
+   "ad": "Kudurmuş Aslan",
+   "metin": "Aslan inindeki Uridimmu Reisi'ni yen.",
+   "hedef": "mini"
+  },
+  "anzu": {
+   "ad": "Kader Hırsızı",
+   "metin": "Göğü tutan Anzû'yu yere indir. Derin Edin'in kapısı onda.",
+   "hedef": "bekci"
+  },
+  "der_kamp": {
+   "ad": "Mavi Ateş",
+   "metin": "Derin Edin'deki Kül Ocağı'na ulaş.",
+   "hedef": "kamp"
+  },
+  "der_av": {
+   "ad": "Bahçenin Bekçileri",
+   "metin": "Akrep adamları ve Mušḫuššu'ları avla.",
+   "hedef": "canavar"
+  },
+  "der_tablet": {
+   "ad": "Unutulmuş Arşiv",
+   "metin": "Derin Edin'deki kil tabletleri oku.",
+   "hedef": "tablet"
+  },
+  "der_muhur": {
+   "ad": "Yedi Mezar",
+   "metin": "Arşivdeki anahtarı al, yedi mezardaki mühürlü sandığı aç.",
+   "hedef": "sandik:derin_muhurlu"
+  },
+  "der_kralice": {
+   "ad": "Kızıl Kraliçe",
+   "metin": "Ejder tapınağındaki Kraliçe Mušḫuššu'yu yen.",
+   "hedef": "mini"
+  },
+  "usumgallu": {
+   "ad": "Büyük Ejder",
+   "metin": "Ušumgallu'yu yen. O, ruhları kapının ardında tutan son zincirdir.",
+   "hedef": "bekci"
+  },
+  "son_kapi": {
+   "ad": "Son Kapı",
+   "metin": "Son Kapı'ya yürü ve onu aç.",
+   "hedef": "gecit"
+  }
  },
- "bitti": { "ad": "Kıyı Sessiz", "metin": "Kıyının bütün işleri bitti. Seviye al, daha iyi ekipman topla." },
+ "bitti": {
+  "ad": "Kıyı Sessiz",
+  "metin": "Kıyının bütün işleri bitti. Ruh Kapısı'ndan Bozkır'a git."
+ },
  "tabletler": {
-  "sazlik_koyu": { "ad": "Sazlık Tableti", "metin": "Sular çekildiğinde köylüler sazları kesmedi. \"Sazın içinde boynuzlu olan uyur\" dediler. Üç gece sonra köyde ne ses kaldı ne ateş." },
-  "nehir_magarasi": { "ad": "Mağara Tableti", "metin": "Mührün anahtarını buraya sakladım. Lamassu görmez; onun kanadı kırıldı. Beni arayan olursa söyleyin: sandığı ejder soyundan biri açsın." },
-  "lamassu_tepesi": { "ad": "Lamassu Tableti", "metin": "İnsan yüzüm yolu, boğa ayaklarım toprağı, kanatlarım göğü tuttu. Kanadım düştüğü gün gök kapıya eğildi." },
-  "zigurat_etegi": { "ad": "Zigurat Tableti", "metin": "Yedi basamak yedi kapıdır. Her kapıda bir parçanı bırakırsın; tepeye yalnız ruhun çıkar. Ruhu ağır olan geri döner." },
-  "lahmu_alani": { "ad": "Laḫmu Tableti", "metin": "Altı büklüm saçlı bekçi burada uyur. Onu uyandıran bozkırın yolunu açar. Henüz değil, küçük ejder. Henüz değil." }
+  "sazlik_koyu": {
+   "ad": "Sazlık Tableti",
+   "metin": "Sular çekildiğinde köylüler sazları kesmedi. \"Sazın içinde boynuzlu olan uyur\" dediler. Üç gece sonra köyde ne ses kaldı ne ateş."
+  },
+  "nehir_magarasi": {
+   "ad": "Mağara Tableti",
+   "metin": "Mührün anahtarını buraya sakladım. Lamassu görmez; onun kanadı kırıldı. Beni arayan olursa söyleyin: sandığı ejder soyundan biri açsın."
+  },
+  "lamassu_tepesi": {
+   "ad": "Lamassu Tableti",
+   "metin": "İnsan yüzüm yolu, boğa ayaklarım toprağı, kanatlarım göğü tuttu. Kanadım düştüğü gün gök kapıya eğildi."
+  },
+  "zigurat_etegi": {
+   "ad": "Zigurat Tableti",
+   "metin": "Yedi basamak yedi kapıdır. Her kapıda bir parçanı bırakırsın; tepeye yalnız ruhun çıkar. Ruhu ağır olan geri döner."
+  },
+  "lahmu_alani": {
+   "ad": "Laḫmu Tableti",
+   "metin": "Altı büklüm saçlı bekçi burada nöbet tutar. Onu yenen bozkırın yolunu açar. Vurmadan önce yeri dinle: toprak, yumruğundan önce kızarır."
+  },
+  "ruzgar_halkasi": {
+   "ad": "Rüzgâr Tableti",
+   "metin": "Taşları biz dikmedik, burada bulduk. Rüzgâr aralarından geçerken adımızı söyler. Adını duyan o gece uyumaz."
+  },
+  "boga_otlagi": {
+   "ad": "Boğa Tableti",
+   "metin": "Boğa adamlar bir zamanlar kapıları tutardı. Kapılar kapanınca otlağa döndüler. Boynuzlarını indirdiklerinde önlerinde durma, yanlarına çekil."
+  },
+  "gozcu_kulesi": {
+   "ad": "Gözcü Tableti",
+   "metin": "Otuz gün Anzû'yu gözledim. Gökten indiğinde gölgesi yok. Yıldırımı düştüğün yere değil, durduğun yere atar."
+  },
+  "yankili_kanyon": {
+   "ad": "Kanyon Tableti",
+   "metin": "Buraya yedi kişi girdik. Yankımız sekiz kişiydi. Sekizinciye sandığı emanet ettik, çünkü o hiç yorulmadı."
+  },
+  "anzu_alani": {
+   "ad": "Anzû Tableti",
+   "metin": "Kader Tableti'ni uyuyan tanrının göğsünden çaldı. O günden beri kimin öleceği yazılmaz; herkes biraz erken, biraz geç ölür."
+  },
+  "akrep_bahcesi": {
+   "ad": "Akrep Tableti",
+   "metin": "Güneşin battığı kapıyı akrep adamlar bekler. Bakışları ölümdür derler. Yalan: ölüm bakışta değil, kuyruktadır."
+  },
+  "kiskanu": {
+   "ad": "Kiškanû Tableti",
+   "metin": "Bu ağacın yaprağı lacivert taştır, kökü tatlı suya iner. Dokunan her ruh bir an için adını hatırlar. Bir an."
+  },
+  "arsiv": {
+   "ad": "Arşiv Tableti",
+   "metin": "Ölenlerin adını yazardık. Kil bitti, ölenler bitmedi. Son tablette tek bir satır var: \"Ejder kapıyı içeriden tutuyor.\""
+  },
+  "ejder_tapinagi": {
+   "ad": "Tapınak Tableti",
+   "metin": "Kızıl yılanı biz büyüttük. Önce adak yedi, sonra adağı getireni. Tapınak hâlâ onun; biz artık yokuz."
+  },
+  "usumgallu_alani": {
+   "ad": "Son Tablet",
+   "metin": "Ušumgallu kötü değildi. Ruhlar dağılmasın diye kapıyı sırtıyla örttü ve bin yıl kıpırdamadı. Onu yenen, yükünü de alır."
+  }
  },
- "ipuclari": [ "Kırmızı alan dolmadan kaçın: karşı saldırı penceresi açılır.", "Kısa, kısa, ağır… Zincirler Kan Ateşi doldurur.", "Beş puanda Ejder Nefesi en güçlü hâlindedir.", "Taşıdığın öz ancak kapıda güvendedir.", "Kamp ateşinde pişen yemek savaş dışında can verir." ]
+ "ipuclari": [
+  "Kırmızı alan dolmadan kaçın: karşı saldırı penceresi açılır.",
+  "Kısa, kısa, ağır… Zincirler Kan Ateşi doldurur.",
+  "Beş puanda Ejder Nefesi en güçlü hâlindedir.",
+  "Taşıdığın öz ancak kapıda güvendedir.",
+  "Kamp ateşinde pişen yemek savaş dışında can verir.",
+  "Bekçinin canı yarıya inince saldırıları hızlanır.",
+  "Ortası boş halka uyarısında bekçinin dibine gir.",
+  "Ruh çekirdeklerini kapıda aç: yeni ejderha ya da mitolojik yaratık çıkabilir."
+ ],
+ "bittiler": {
+  "kiyi": {
+   "ad": "Kıyı Sessiz",
+   "metin": "Kıyının bütün işleri bitti. Ruh Kapısı'ndan Bozkır'a git."
+  },
+  "bozkir": {
+   "ad": "Rüzgâr Dindi",
+   "metin": "Bozkır'ın bütün işleri bitti. Ruh Kapısı'ndan Derin Edin'e git."
+  },
+  "derin": {
+   "ad": "Kapı Açık",
+   "metin": "Edin'in ruhları özgür. Bekçiler yine de döner; daha güçlü bir kan bağı kur."
+  }
+ },
+ "baslangic": {
+  "ad": "EDİN",
+  "metin": "Gökle yer arasındaki kapı kapandığında ölülerin ruhları Edin'de kaldı. Canavarlar onları yuttu ve büyüdü.\n\nSen son ejder soyundansın. Canavarları yen, içlerindeki ruhu al, Ruh Kapısı'na taşı. Yolun sonunda Büyük Ejder Ušumgallu, Son Kapı'yı sırtıyla tutuyor."
+ },
+ "final": {
+  "ad": "SON KAPI",
+  "metin": "Kapı bin yıl sonra ilk kez açıldı. Işık dışarı değil, içeri aktı; taşıdığın bütün ruhlar adlarını hatırladı ve birer birer geçti.\n\nEn sonda Ušumgallu'nun ruhu durdu. \"Yük şimdi senin,\" dedi, \"ama kapı artık açık.\"\n\nEdin'in son ejderi arkasını döndü. Bozkırda rüzgâr, kıyıda sazlar… İlk kez hiçbiri ağlamıyordu."
+ },
+ "defter": {
+  "basmu": "Zehirli boynuzlu yılan. Atılmadan önce geri çekilir; yana kaç.",
+  "kulullu_yabani": "Balık adam. Çevresine su çarpar, yakınında kalma.",
+  "basmu_ana": "Zigurat eteğindeki yuvanın anası. Zehir püskürtür ve ayağının altına zehir çukurları açar.",
+  "lahmu": "Kıllı Kahraman, Kıyı'nın bekçisi. Öfkelenince yere vurur: ya dibine gir ya çok uzaklaş.",
+  "ugallu_yabani": "Aslan başlı fırtına iblisi. Hızlıdır, kanatır.",
+  "kusarikku_yabani": "Boğa adam. Uzun hücumuna karşı yana kaç; hemen ardından açık verir.",
+  "uridimmu": "Kudurmuş aslan adam. Pençesi geniş bir yay çizer.",
+  "uridimmu_reisi": "Aslan ininin reisi. Ruh ateşi çağırır, uzun mesafeden atılır.",
+  "anzu": "Aslan başlı fırtına kuşu, Bozkır'ın bekçisi. Yıldırımı durduğun yere düşer: durma.",
+  "girtablullu_yabani": "Akrep adam. Kuyruğu dar ve uzun vurur, zehri uzun sürer.",
+  "mushussu": "Marduk'un kızıl yılanı. Ateş püskürtür, yandan yaklaş.",
+  "mushussu_kralice": "Ejder tapınağının kızıl kraliçesi. Ateşi yere yağdırır.",
+  "usumgallu": "Büyük Ejder, Derin Edin'in bekçisi ve Son Kapı'nın zinciri. Bütün saldırıları geniştir; uyarı çıkınca hemen kaç."
+ },
+ "ejderler": {
+  "ejder_ates": "Ateş · En yüksek saldırı, güçlü kritikler. Hızlı öldürür.",
+  "ejder_su": "Su · Zincirleri can yeniler. Uzun savaşta zor düşer.",
+  "ejder_zehir": "Zehir · Zehirler, yavaşlatır, hasarı geri yansıtır.",
+  "ejder_tas": "Taş · En kalın zırh ve kalkan. Yeni başlayana en kolayı."
+ }
 }

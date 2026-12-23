@@ -5,6 +5,8 @@ uniform sampler2D doku : source_color, filter_linear_mipmap;
 uniform float salinim = 0.12;
 uniform float boy = 1.0;           // salınımın tam olduğu yükseklik
 uniform vec3 ton : source_color = vec3(1.0);
+uniform float gri = 0.0;             // doku yeşili griye çekilir, renk tondan gelir
+uniform vec3 isik = vec3(0.0);       // ışıyan yapraklar (Derin Edin)
 uniform float dik_normal = 1.0;     // 1: normal yukarı (çimen), 0: modelin kendi normali
 global uniform vec3 oyuncu_poz;
 void vertex() {
@@ -19,13 +21,14 @@ void vertex() {
 	if (dik_normal > 0.5) NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
 void fragment() {
-	vec4 t = texture(doku, UV);
+	vec4 t = texture(doku, UV); t.rgb = mix(t.rgb, vec3(max(t.g, t.r) * 0.9), gri);
 	ALBEDO = t.rgb * ton * COLOR.rgb * mix(1.0, mix(0.78, 1.12, 1.0 - UV.y), dik_normal);
 	// kameraya çok yakın yapraklar noktalı saydamlaşır (görüşü kapatmaz)
 	float yakin = smoothstep(2.0, 5.0, -VERTEX.z); vec2 px = FRAGCOORD.xy;
 	if (yakin < fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))) + 0.001) discard;
 	ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 	if (dik_normal > 0.5) NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	EMISSION = isik * t.rgb * (1.2 - UV.y * dik_normal);
 	BACKLIGHT = vec3(0.32, 0.30, 0.10);
 	ROUGHNESS = 1.0;
 }
