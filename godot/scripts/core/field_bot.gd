@@ -44,9 +44,9 @@ func boss(id: String) -> Dictionary:
 	var d: Dictionary = R["field"]["minibosses"][id]
 	return {"typeId": d["type"], "miniId": id, "name": d["name"], "level": int(d["level"]), "isGuardian": false, "rare": true, "mods": d["mods"], "minQuality": d["minQuality"]}
 
-func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int) -> Dictionary:
+func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone := "kiyi") -> Dictionary:
 	var rng := EdinRng.new(seed)
-	var fd := EdinField.new(R, save, "kiyi", rng)
+	var fd := EdinField.new(R, save, zone, rng)
 	var P: Dictionary = R["field"]["player"]; var M: Dictionary = R["field"]["monster"]
 	var keys := []; var drink := 0.0
 	for i in monsters.size():

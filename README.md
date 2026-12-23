@@ -10,6 +10,8 @@ Mezopotamya temalı 3B yaratık RPG'si. Tek kişilik; mobil yatay ekran.
 - `scripts/world/field_controller.gd` — saha kontrolleri, hedef kilidi, vuruş hissi, arayüz; canavar davranışı `enemy.gd`
 - `scripts/core/gear.gd` — ekipman ve ganimet (8 yuva, 6 kalite, setler, güçlendirme, parçalama, dayanıklılık); bonuslar v2 dövüşçüsüne eklenir; ekran `scripts/world/gear_ui.gd`, yerdeki ganimet ve demirci kapıda
 - `scripts/world/` — oynanış ve görsel: oyuncu, kamera, canavar, savaş arayüzü, dokunmatik joystick (`touch_stick.gd`) ve eylem düğmesi (`touch_button.gd`)
+- `scripts/core/cores.gd` — ruh çekirdekleri, kadro, bekçi ödülü, bölge açma (JS ile eşitlik testli); ekranı `scripts/world/gate_ui.gd`
+- Üç bölge: Kıyı, Bozkır, Derin Edin (`data/*_layout.json`, görünüm `data/bolgeler.json`); ayrıntı `MIGRATION.md` §6
 - `data/kiyi_layout.json` — Kıyı haritasının yerleşimi; `docs/kiyi_harita.png` bu dosyadan çizilir (`tools/render_map.py`)
 - `assets/TRIPO-URETIM.md` — Tripo model üretim listesi ve kuralları
 - `tests/` + `tools/test.sh` — parite testleri (400 savaş, 400 kayıt) ve sahne testi

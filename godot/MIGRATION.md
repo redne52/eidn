@@ -25,7 +25,7 @@ Three.js sürümü (`game/`) **dokunulmadan** kalır ve kuralların referans uyg
 - `combat.gd`: `make_combatant`, `start_battle`, `play_turn`, `auto_choice`, `combo_hints`, `can_use` — JS ile aynı adlar (snake_case), aynı olay sözlükleri.
 - Parite: `tools/gen_battles.mjs` 400 rastgele savaş üretir (4 ejderha × derece × seviye 1–13, bütün canavarlar ve bekçiler, ayna yaratık, öğretici, eşya, kaçış, zorla bitirici). Godot her turun olaylarını, can/puan/niyet/telgraf/zincir ipuçlarını JS ile karşılaştırır. Bir kez 3000 savaşla da doğrulandı.
 - `fight_result.gd`: savaş sonucu → v3 kayıt. Öz = (10+5×sv)×renk×bölge×test; şekel; eşya düşmesi; kemer eşitleme; güçlendirme sayacı; kaçışta 4 birim itme; ölümde korumalı sefer, öz kaybı, yaralı süresi, kapıya dönüş (öz yatırma + seviye atlama + can dolumu). İdempotent. `tools/gen_results.mjs` gerçek world.js oyunundan 400 önce/sonra kaydı üretir; Godot bunları alan alan eşler.
-- **Henüz taşınmayanlar** (sonuçta `unsupported` olarak işaretlenir, sahnede tetiklenmez): bekçi ödülü (bölge açma/tablet), nadir canavar ve bekçi çekirdek düşmesi, çekirdek ölüm kaybı, eski yumurta çatlaması, yaralı sürenin oynanışa etkisi.
+- **O aşamada taşınmayanlar, sonradan taşındı (bkz. §6)** (sonuçta `unsupported` olarak işaretlenir, sahnede tetiklenmez): bekçi ödülü (bölge açma/tablet), nadir canavar ve bekçi çekirdek düşmesi, çekirdek ölüm kaybı, eski yumurta çatlaması, yaralı sürenin oynanışa etkisi.
 - Sahne: Kıyı (60×60), 2 Basmu + 1 Yabani Kulullu. Yaklaş → E ile savaş, 1–7 tuşları/düğmeler veya Boşluk (otomatik). Zaferde ruh yutma efekti (süre `absorbFx.durations`), canavar 45 sn sonra doğar. Kapıda G ile taşınan öz yatırılır, seviye atlanır. Kayıt `user://edin_save.json` (JS ile aynı biçim; `tools/check_save.mjs` Three.js'te açılabildiğini doğrular).
 
 ## 3. Model hattı (Ateş Ejderhası)
@@ -50,4 +50,11 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Oynanış kodu:** `core/camp.gd` (toplama, yemek, pişirme, dükkân, sandık, görev; saf) + `world/explore.gd` (sahne ve arayüz). Metinler `data/kesif.json`, sayılar `rules.json` → `field.world`. Savaş matematiği ve öz/düşme kuralları değişmedi.
 - **Kayıt:** `save.kesif = {yer, tablet, sandik, anahtar, yatirdi, gorev}` eklendi; eski kayıtta yoksa boş kurulur, Three.js sürümü kaydı yine açar.
 - **Testler:** `tools/test.sh` kural ve sahne bölümlerini aynı anda çalıştırır. Görüntü: `tools/shots.gd`, `tools/scenario_shot.gd`.
-- **Henüz yok:** Laḫmu bekçi savaşı ve Bozkır geçidi, mini patron Bašmu Ana, Uridimmu, ruh çekirdeği ekranı.
+
+## 6. Bütün oyun (dal: tam-oyun)
+- **Bölgeler:** Kıyı (Sv 1–4), Bozkır (5–9), Derin Edin (10–13). Her biri 240×240 m; yerleşim `data/<bölge>_layout.json`, pişirme `tools/art/bake_*.py`, bölgeye özgü renk/ışık `data/bolgeler.json`. Bölge değişimi sahneyi yeniden yükler.
+- **Kurallar:** `core/cores.gd` (ruh çekirdeği, kadro, bekçi ödülü, bölge açma, ölüm kaybı) ve kayıt geçişi JS ile eşitlik testli. Savaş matematiği, öz ve düşme kuralları değişmedi.
+- **Bekçiler ve ara patronlar:** Laḫmu, Anzû, Ušumgallu; Başmu Ana, Uridimmu Reisi, Mušḫuššu Kraliçe. Saldırı alanları `rules.json` → `field.patterns` (çizgi, koni, daire, hedef, halka); hasar v2 hamlesinin hasarıdır.
+- **Modeller:** `tools/art/make_creatures.py` ve `make_variants.py` ile Blender'da kodla üretildi (Tripo kredisi harcanmadı). Hareketler `world/*_rig.gd`; biçim ve renkler `data/models.json`.
+- **Ekranlar:** Ruh Kapısı (`gate_ui.gd`: çekirdek, kadro, seyahat, Edin Defteri), ekipman (`gear_ui.gd`), ejderha seçimi, final ve özet.
+- **Testler:** `tools/test.sh` artık kural, sahne ve bolge bölümlerini aynı anda çalıştırır. `tools/campaign_sim.gd` oyunu baştan sona oynayan bottur (ilerleme hızını ölçer).

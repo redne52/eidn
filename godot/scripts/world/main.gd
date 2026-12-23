@@ -61,7 +61,7 @@ func _ready() -> void:
 	ui.choice.connect(_on_choice)
 	rng = EdinRng.new(int(save.get("seed", 1)))  # testte belirlenimci
 	if not fast: rng = EdinRng.new(int(Time.get_unix_time_from_system()))
-	player.get_node("Model").creature_id = save["creature"]["id"]
+	if player.get_node("Model").creature_id != save["creature"]["id"]: swap_model(save["creature"]["id"])   # model sahneyle birlikte yüklenmişti
 	_build_touch()
 	_enter_zone()
 	_spawn_enemies()
@@ -108,10 +108,16 @@ func travel(zone: String) -> String:
 	return ""
 
 func _veil(a: float) -> ColorRect:
-	var v := ColorRect.new(); v.color = Color(0, 0, 0, a); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(v); return v
+	var v := ColorRect.new(); v.color = Color(0, 0, 0, a); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(v)
+	if _tip == "": var T: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/kesif.json"))["ipuclari"]; _tip = T[randi() % T.size()]
+	var l := EdinUi.label(_tip, 24, EdinUi.KREM); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.offset_top = 330; l.offset_left = 180; l.offset_right = -180; l.modulate.a = a; v.add_child(l)
+	if a < 0.5: l.create_tween().tween_property(l, "modulate:a", 1.0, 0.6)
+	else: l.create_tween().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(1.2); _tip = ""   # aynı ipucu iki sahnede de görünür, sonra değişir
+	return v
+static var _tip := ""
 
 func _arrive_zone() -> void:
-	cam.look_from_behind(); cam.snap(); var v := _veil(1.0); var tw := v.create_tween(); tw.tween_interval(0.35); tw.tween_property(v, "color:a", 0.0, 1.1); tw.tween_callback(v.queue_free)
+	player.global_position = spawn_point(); player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var v := _veil(1.0); var tw := v.create_tween(); tw.tween_interval(1.1); tw.tween_property(v, "color:a", 0.0, 1.0); tw.tween_callback(v.queue_free)
 	explore.show_place(world.V["ad"], world.V["alt"]); persist()
 	if int(save["stats"].get("fights", 0)) == 0 and float(save.get("clock", 0)) < 1.0: explore.story(explore.T["baslangic"], "Yürü")
 
@@ -184,6 +190,7 @@ func _enter_zone() -> void:
 	var loc = save.get("location")
 	if loc is Dictionary and loc.get("zoneId") == ZONE:
 		player.position = world.resolve(Vector3(loc["x"] / loc_scale - HALF, 0, loc["z"] / loc_scale - HALF), 0.7)
+		if player.position.distance_to(gate_pos) < 9.0: player.rotation.y = PI   # kapıdan bölgeye bakar
 	else:
 		player.position = spawn_point(); player.rotation.y = PI
 	if not save.get("inRun", false): save["inRun"] = true

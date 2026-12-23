@@ -269,6 +269,12 @@ func _gear_scene_test() -> void:
 	var cbx := EdinCombat.new(R)
 	var naked := cbx.make_combatant({"kind": "creature", "id": "ejder_ates", "level": 1, "grade": s["creature"]["grade"]})
 	check(fd.player["stats"]["cev"] > naked["stats"]["cev"], "kuşanılan kanat zırhı savaşta çeviklik verir")
+	# en iyileri kuşan / toplu parçalama
+	var s2: Dictionary = s.duplicate(true); s2["creature"]["level"] = 5; s2["gear"] = {}; s2.erase("gear"); EdinGear.ensure(s2); var gr := EdinRng.new(21)
+	for q in ["gri", "mavi", "yesil"]: EdinGear.add_item(R, s2, EdinGear.make_item(R, s2, "basmu_pul_gogus", 4, q, gr))
+	EdinGear.add_item(R, s2, EdinGear.make_item(R, s2, "basmu_pul_gogus", 9, "altin", gr))
+	check(EdinGear.equip_best(R, s2) == 1 and EdinGear.equipped_items(s2)[0]["quality"] == "mavi" and EdinGear.equip_best(R, s2) == 0, "en iyileri kuşan: seviyesi yeten en güçlü parça, ikinci kez değişmez")
+	var dj := EdinGear.dismantle_all(R, s2, ["gri", "yesil"]); check(dj["count"] == 2 and EdinGear.bag_items(s2).size() == 1 and EdinGear.equipped_items(s2).size() == 1, "toplu parçalama takılıya ve değerliye dokunmaz")
 	print("  ✓ ekipman sahnede: ganimet, ekran, kuşanma, görünen kanat zırhı")
 	m.queue_free()
 	await process_frame

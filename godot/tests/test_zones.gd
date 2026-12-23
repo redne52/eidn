@@ -99,6 +99,12 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 			ex.interact(); check.call(m.save["kesif"]["bitti"] and ex.menu != null, "Son Kapı açılır, final görünür"); ex._open_summary(); ex.close_window()
 		if zone == "kiyi": await _gate_ui(tree, m, R, check)
 		m.queue_free(); await tree.process_frame
+	# seçilen ejderha dünyada da odur (model yalnız adı değil, dosyasıyla)
+	var bitmis = SaveStore.load_save(sp)
+	for id in R["start"]["creatureChoice"]:
+		SaveStore.save(JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[id], sp); var md: Node = load("res://scenes/main.tscn").instantiate(); md.fast = true; md.save_path = sp; tree.root.add_child(md); await tree.process_frame
+		var mm = md.player.get_node("Model"); check.call(mm.model.scene_file_path == mm.model_path(), "dünyadaki model seçilen ejderha: %s (%s)" % [id, mm.model.scene_file_path]); check.call(mm.creature_id == id, "model kimliği: " + id); md.queue_free(); await tree.process_frame
+	SaveStore.save(bitmis, sp)
 	# ölen bekçi kayıtla geri gelmez, süre dolunca döner
 	var s = SaveStore.load_save(sp); s["location"] = {"zoneId": "derin", "x": 40.0, "z": 74.0}; s["guardians"]["usumgallu"] = {"defeated": true, "respawnLeft": 5.0}; SaveStore.save(s, sp); var m2: Node = load("res://scenes/main.tscn").instantiate(); m2.fast = true; m2.save_path = sp; tree.root.add_child(m2); await tree.process_frame
 	var g2 = m2.enemies.filter(func(e): return e.guardian)[0]; check.call(not g2.alive, "yenilen bekçi hemen dönmez"); EdinCamp.pass_time(m2.save, 10.0); g2._process(0.1); check.call(g2.alive, "süre dolunca bekçi döner")
