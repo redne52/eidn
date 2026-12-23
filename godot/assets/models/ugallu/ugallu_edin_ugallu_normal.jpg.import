@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8y4vycgou1k8"
-path="res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.ctex"
+path.s3tc="res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.s3tc.ctex"
+path.etc2="res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "740f2d9487c994cf216895b9e2f35fc6"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ugallu/ugallu_edin_ugallu_normal.jpg"
-dest_files=["res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.ctex"]
+dest_files=["res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.s3tc.ctex", "res://.godot/imported/ugallu_edin_ugallu_normal.jpg-be89d797dea2a3c07c7c994d4bfcb6a2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2tkj3sg4w34u"
-path="res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.ctex"
+path.s3tc="res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.s3tc.ctex"
+path.etc2="res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0a15c426f57de3c63ca365bdc367828c"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mushussu/mushussu_edin_mushussu_normal.jpg"
-dest_files=["res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.ctex"]
+dest_files=["res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.s3tc.ctex", "res://.godot/imported/mushussu_edin_mushussu_normal.jpg-804078b94ca30d3f0b668b069385cd90.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

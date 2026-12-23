@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dua0w7dsvcb"
-path="res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.ctex"
+path.s3tc="res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.s3tc.ctex"
+path.etc2="res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "52bd3e5da23f0c3b8b3964594955a5db"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/usumgallu/usumgallu_edin_usumgallu_isik.jpg"
-dest_files=["res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.ctex"]
+dest_files=["res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.s3tc.ctex", "res://.godot/imported/usumgallu_edin_usumgallu_isik.jpg-0f33dfcd398989e43847c55e1afbdb1e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

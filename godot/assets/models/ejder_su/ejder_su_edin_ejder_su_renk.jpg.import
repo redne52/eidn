@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mbfg0rdjhd8m"
-path="res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.ctex"
+path.s3tc="res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.s3tc.ctex"
+path.etc2="res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c92406735b6e24c7025f33d12ed3f2f1"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ejder_su/ejder_su_edin_ejder_su_renk.jpg"
-dest_files=["res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.ctex"]
+dest_files=["res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.s3tc.ctex", "res://.godot/imported/ejder_su_edin_ejder_su_renk.jpg-7b97c4f535e01059d49e2e78f4e19fac.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

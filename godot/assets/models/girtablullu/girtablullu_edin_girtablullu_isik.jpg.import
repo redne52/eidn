@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwyotnij2c4ar"
-path="res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.ctex"
+path.s3tc="res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.s3tc.ctex"
+path.etc2="res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9da8411edb12deae020ba681830a92ba"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/girtablullu/girtablullu_edin_girtablullu_isik.jpg"
-dest_files=["res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.ctex"]
+dest_files=["res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.s3tc.ctex", "res://.godot/imported/girtablullu_edin_girtablullu_isik.jpg-7241f1affc19b5d90404867c3d7c6d1b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

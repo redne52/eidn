@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv7eytokqquw0"
-path="res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.ctex"
+path.s3tc="res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.s3tc.ctex"
+path.etc2="res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d2a8c5955d5ebc6986e2181d1b4b6a67"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ejder_tas/ejder_tas_ejder_tas_normal.jpg"
-dest_files=["res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.ctex"]
+dest_files=["res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.s3tc.ctex", "res://.godot/imported/ejder_tas_ejder_tas_normal.jpg-7ad7b36aae4650086070475febfe78cf.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

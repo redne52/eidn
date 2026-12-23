@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl8jern26x248"
-path="res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.ctex"
+path.s3tc="res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.s3tc.ctex"
+path.etc2="res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "75e01213791e7574a0620683bb359816"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/lahmu/lahmu_edin_lahmu_renk.jpg"
-dest_files=["res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.ctex"]
+dest_files=["res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.s3tc.ctex", "res://.godot/imported/lahmu_edin_lahmu_renk.jpg-8358202920ec8408136c6e596663d413.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

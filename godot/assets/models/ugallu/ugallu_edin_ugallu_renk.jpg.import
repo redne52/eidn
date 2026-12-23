@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0q6h2ieqbahg"
-path="res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.ctex"
+path.s3tc="res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.s3tc.ctex"
+path.etc2="res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fa1dc9eeea424b13eb0c3e5397f08fda"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ugallu/ugallu_edin_ugallu_renk.jpg"
-dest_files=["res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.ctex"]
+dest_files=["res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.s3tc.ctex", "res://.godot/imported/ugallu_edin_ugallu_renk.jpg-1637ad152925d9fe7b34380deaf0d286.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

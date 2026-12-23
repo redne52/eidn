@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk7j0ifjqx3ux"
-path="res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.ctex"
+path.s3tc="res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.s3tc.ctex"
+path.etc2="res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "37ef9ce1943c16c02f2b4305b3cb3ef9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/lahmu/lahmu_edin_lahmu_isik.jpg"
-dest_files=["res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.ctex"]
+dest_files=["res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.s3tc.ctex", "res://.godot/imported/lahmu_edin_lahmu_isik.jpg-9d7a44aab67574d05e5e89c66f9ca458.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

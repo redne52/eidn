@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bepg37l5vd58q"
-path="res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.ctex"
+path.s3tc="res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.s3tc.ctex"
+path.etc2="res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "447f0e2dabc19a604efc2264343c8fd7"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/kusarikku/kusarikku_edin_kusarikku_normal.jpg"
-dest_files=["res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.ctex"]
+dest_files=["res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.s3tc.ctex", "res://.godot/imported/kusarikku_edin_kusarikku_normal.jpg-10eaf40aa10be93d1c2bea1e84e3fa1b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

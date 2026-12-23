@@ -57,4 +57,4 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Bekçiler ve ara patronlar:** Laḫmu, Anzû, Ušumgallu; Başmu Ana, Uridimmu Reisi, Mušḫuššu Kraliçe. Saldırı alanları `rules.json` → `field.patterns` (çizgi, koni, daire, hedef, halka); hasar v2 hamlesinin hasarıdır.
 - **Modeller:** `tools/art/make_creatures.py` ve `make_variants.py` ile Blender'da kodla üretildi (Tripo kredisi harcanmadı). Hareketler `world/*_rig.gd`; biçim ve renkler `data/models.json`.
 - **Ekranlar:** Ruh Kapısı (`gate_ui.gd`: çekirdek, kadro, seyahat, Edin Defteri), ekipman (`gear_ui.gd`), ejderha seçimi, final ve özet.
-- **Testler:** `tools/test.sh` artık kural, sahne ve bolge bölümlerini aynı anda çalıştırır. `tools/campaign_sim.gd` oyunu baştan sona oynayan bottur (ilerleme hızını ölçer).
+- **Testler:** `tools/test.sh` artık kural, sahne ve bolge bölümlerini aynı anda çalıştırır. `tools/paket_dene.sh` çıkan paketi üç bölgede açar (derlemede de çalışır). `tools/campaign_sim.gd` oyunu baştan sona oynayan bottur (ilerleme hızını ölçer).

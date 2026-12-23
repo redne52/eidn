@@ -50,6 +50,7 @@ func _ready() -> void:
 	var lz = save["location"].get("zoneId") if save.get("location") is Dictionary else null
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
 	world = $Ground; world.zone = ZONE; world.build()
+	if "bolge-yaz" in OS.get_cmdline_user_args(): print("BOLGE=", ZONE)   # tools/paket_dene.sh
 	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
 	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos); portal_pos = _prop_pos("ruh_kapisi", gate_pos)
 	audio = Node.new(); audio.set_script(load("res://scripts/world/audio.gd")); add_child(audio); audio.setup(self)

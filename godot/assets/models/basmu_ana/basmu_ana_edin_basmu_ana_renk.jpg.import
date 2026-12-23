@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bovfacxmjq4c8"
-path="res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.ctex"
+path.s3tc="res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.s3tc.ctex"
+path.etc2="res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dea5e80e7049b2670f35981185dbf693"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/basmu_ana/basmu_ana_edin_basmu_ana_renk.jpg"
-dest_files=["res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.ctex"]
+dest_files=["res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.s3tc.ctex", "res://.godot/imported/basmu_ana_edin_basmu_ana_renk.jpg-5fb632af9872b9b14fb53c6f54136853.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bee1x7ccsspx8"
-path="res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.ctex"
+path.s3tc="res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.s3tc.ctex"
+path.etc2="res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a08e21cc62b7928378128c9d94ee1d7e"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/basmu/basmu_basmu_normal.jpg"
-dest_files=["res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.ctex"]
+dest_files=["res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.s3tc.ctex", "res://.godot/imported/basmu_basmu_normal.jpg-47c967eb958330cf9769054fab45469c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

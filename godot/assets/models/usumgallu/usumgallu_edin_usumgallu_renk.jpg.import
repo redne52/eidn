@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0nmxrm883tup"
-path="res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.ctex"
+path.s3tc="res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.s3tc.ctex"
+path.etc2="res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6966a8d91b6b46d07872f2a5c8716c2f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/usumgallu/usumgallu_edin_usumgallu_renk.jpg"
-dest_files=["res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.ctex"]
+dest_files=["res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.s3tc.ctex", "res://.godot/imported/usumgallu_edin_usumgallu_renk.jpg-7b2b44dbd2cba01674422a30e4258a51.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

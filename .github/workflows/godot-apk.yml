@@ -106,6 +106,13 @@ jobs:
           (cd build/windows && zip -q ../edin-windows.zip Edin.exe)
           ls -la build/edin-windows.zip
 
+      - name: Çıkan paketleri dene (üç bölge açılıyor mu, APK'da aynı veriler var mı)
+        run: |
+          godot/tools/paket_dene.sh godot/build/windows/Edin.exe
+          (cd godot && git ls-files data) | sort > beklenen.txt
+          unzip -Z1 godot/build/edin.apk | sed -n 's#^assets/\(data/\)#\1#p' | sort > apkda.txt
+          eksik=$(comm -23 beklenen.txt apkda.txt); [ -z "$eksik" ] || { echo "APK'da eksik: $eksik"; exit 1; }
+
       - uses: actions/upload-artifact@v4
         with:
           name: edin-derlemeler

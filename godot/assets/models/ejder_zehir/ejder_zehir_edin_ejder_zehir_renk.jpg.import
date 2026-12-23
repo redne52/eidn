@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsslptxjxle14"
-path="res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.ctex"
+path.s3tc="res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.s3tc.ctex"
+path.etc2="res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "76702d87702ed37a755ea3ac8c818b6f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/ejder_zehir/ejder_zehir_edin_ejder_zehir_renk.jpg"
-dest_files=["res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.ctex"]
+dest_files=["res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.s3tc.ctex", "res://.godot/imported/ejder_zehir_edin_ejder_zehir_renk.jpg-f33631010776b0983222e319739b6178.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1

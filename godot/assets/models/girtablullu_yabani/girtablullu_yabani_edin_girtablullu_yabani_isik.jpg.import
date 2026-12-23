@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brryecbwn2hkh"
-path="res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.ctex"
+path.s3tc="res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.s3tc.ctex"
+path.etc2="res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9da8411edb12deae020ba681830a92ba"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/girtablullu_yabani/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg"
-dest_files=["res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.ctex"]
+dest_files=["res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.s3tc.ctex", "res://.godot/imported/girtablullu_yabani_edin_girtablullu_yabani_isik.jpg-012ef9bef38f01e385961eff989cf662.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
