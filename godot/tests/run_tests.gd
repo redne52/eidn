@@ -42,6 +42,7 @@ func _run_rules(R) -> void:
 	var nr = load("res://tests/test_results.gd").run(R.data, check)
 	print("  ✓ savaş sonucu → kayıt paritesi: %d savaş" % nr)
 	# 1d) saha savaşı (gerçek zamanlı) — v2 ile eşitlik ve denge sınırları
+	load("res://tests/test_cores.gd").run(R.data, check)
 	load("res://tests/test_field.gd").run(R.data, check)
 	# 1e) ekipman ve ganimet (Adım 4)
 	load("res://tests/test_gear.gd").run(R.data, check)
@@ -52,7 +53,7 @@ func _run_rules(R) -> void:
 	check(SaveStore.save({"version": 3, "sekel": 80}, p), "kayıt yazılır")
 	check(SaveStore.load_save(p).sekel == 80, "kayıt okunur")
 	SaveStore.save({"version": 1}, p)
-	check(SaveStore.load_save(p) == null, "eski sürüm şimdilik reddedilir (migrate portu bekliyor)")
+	var eski = SaveStore.load_save(p); check(eski != null and int(eski["version"]) == 3 and eski.has("roster"), "eski sürüm kayıt v3'e yükseltilir")
 	# 4) Ateş Ejderhası GLB yüklenir, iskelet içerir
 	var glb = load("res://assets/models/ejder_ates/ejder_ates.glb")
 	check(glb is PackedScene, "ejder_ates.glb PackedScene")

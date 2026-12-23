@@ -1,6 +1,5 @@
 # Edin — Kayıt köprüsü. JS ile AYNI kayıt biçimi (game.toSave(), version alanı).
-# Sürüm geçişi game/src/core/migrate.js'tedir; Godot şimdilik yalnızca güncel sürümü (3) kabul eder,
-# daha eski kayıtlar için migrate.js'in GDScript portu sonraki aşamadadır (bkz. godot/MIGRATION.md).
+# Eski sürümler (v1, v2) migrate.gd ile yükseltilir (migrate.js portu).
 class_name SaveStore
 extends RefCounted
 
@@ -17,5 +16,4 @@ static func load_save(path := PATH):
 	if not FileAccess.file_exists(path): return null
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(d) != TYPE_DICTIONARY: return null
-	if int(d.get("version", 1)) != SAVE_VERSION: return null
-	return d
+	return EdinMigrate.run(JSON.parse_string(FileAccess.get_file_as_string("res://data/rules.json")), d) if int(d.get("version", 1)) != SAVE_VERSION else d
