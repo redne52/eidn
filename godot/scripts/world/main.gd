@@ -108,7 +108,12 @@ func _notification(what: int) -> void:
 		else: explore.open_menu()
 
 func sfx(n: String, pitch := 1.0) -> void: if audio: audio.play(n, pitch)
-func buzz(ms: int) -> void: if touch and EdinSettings.g("titresim"): Input.vibrate_handheld(ms)
+## Titreşim. Android'de VIBRATE izni yoksa çağrı uygulamayı kapatır; bu yüzden izin önce denetlenir.
+var _can_buzz := -1
+func buzz(ms: int) -> void:
+	if not touch or not EdinSettings.g("titresim"): return
+	if _can_buzz < 0: _can_buzz = 1 if OS.get_name() != "Android" or "android.permission.VIBRATE" in OS.get_granted_permissions() else 0
+	if _can_buzz == 1: Input.vibrate_handheld(ms)
 
 func hud_hurt() -> void:
 	vignette.modulate = Color(0.75, 0.05, 0.02, 0.85); var tw := vignette.create_tween(); tw.tween_property(vignette, "modulate", Color(0.05, 0.02, 0.0, 0.42), 0.5)

@@ -61,6 +61,9 @@ func _run_rules(R) -> void:
 		check(n.find_children("*", "MeshInstance3D", true, false).size() > 0, "GLB mesh var")
 		check(n.find_children("*", "Skeleton3D", true, false).size() > 0, "GLB iskelet var")
 		n.free()
+	# 4a) titreşim izni APK'da olmalı: izinsiz titreşim Android'de oyunu kapatır
+	var cfg := ConfigFile.new(); cfg.load("res://export_presets.cfg")
+	check(cfg.get_value("preset.0", "platform") == "Android" and cfg.get_value("preset.0.options", "permissions/vibrate", false) == true, "APK titreşim izni")
 	# 4b) Kıyı kuralları ve haritası
 	var W = load("res://tests/test_world.gd")
 	W.rules_test(R.data, JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))["ejder_ates"], check)
