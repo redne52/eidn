@@ -1,0 +1,9 @@
+{
+ "_not": "Başmu (Tripo) kemik haritası. Adlar Three.js biçimindedir ('tripoRoot' = GLB 'tripo::Root'). Model +X'e bakar.",
+ "frame": { "tur": "yilan", "forward": [1, 0, 0], "left": [0, 0, -1], "up": [0, 1, 0] },
+ "neck": ["bone_3", "bone_4", "bone_5", "bone_6", "tripoHead_0", "tripoHead_1"],
+ "head": ["tripoHead_2", "tripoHead_3"],
+ "jaw": "tripoHead_5",
+ "body": ["tripoTail_1", "tripoTail_2", "tripoTail_3", "tripoTail_4", "tripoTail_5", "tripoTail_6", "tripoTail_7", "tripoTail_8", "tripoTail_9", "tripoTail_10", "tripoTail_11", "tripoTail_12", "tripoTail_13", "tripoTail_14", "tripoTail_15", "tripoTail_16"],
+ "legs": ["bone_36", "bone_39"]
+}

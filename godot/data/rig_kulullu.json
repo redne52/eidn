@@ -1,0 +1,7 @@
+{
+ "_not": "Yabani Kulullu kemik haritası (tools/art/make_kulullu.py). Model +Z'ye bakar.",
+ "frame": { "tur": "kulullu", "forward": [0, 0, 1], "left": [1, 0, 0], "up": [0, 1, 0] },
+ "root": "kok", "spine": ["bel", "gogus"], "neck": ["boyun"], "head": ["bas"], "jaw": "cene",
+ "body": ["kuyruk_0", "kuyruk_1", "kuyruk_2", "kuyruk_3", "kuyruk_4", "kuyruk_5"],
+ "armL": ["kolL_u", "kolL_o", "kolL_e"], "armR": ["kolR_u", "kolR_o", "kolR_e"], "legs": ["yuzL", "yuzR"]
+}

@@ -23,16 +23,16 @@ const SMITH_RANGE := 7.0
 func setup(m) -> void:
 	main = m; R = Rules.data
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new(); dim.color = Color(0.03, 0.02, 0.02, 0.93); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(dim)
+	var dim := Panel.new(); dim.add_theme_stylebox_override("panel", EdinUi.panel("panel", 0.97)); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	var root := VBoxContainer.new(); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 20; root.offset_top = 14; root.offset_right = -20; root.offset_bottom = -12
+	root.offset_left = 30; root.offset_top = 22; root.offset_right = -30; root.offset_bottom = -20
 	root.add_theme_constant_override("separation", 8); add_child(root)
 	# başlık satırı
 	var top := HBoxContainer.new(); root.add_child(top)
-	var t := Label.new(); t.text = "Ekipman"; t.add_theme_font_size_override("font_size", 30); t.add_theme_color_override("font_color", Color(0.95, 0.8, 0.5)); top.add_child(t)
+	var t := Label.new(); t.text = "EKİPMAN"; t.add_theme_font_override("font", EdinUi.title_font()); t.add_theme_font_size_override("font_size", 28); t.add_theme_color_override("font_color", Color(0.95, 0.8, 0.5)); top.add_child(t)
 	smith_lbl = Label.new(); smith_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; smith_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	smith_lbl.add_theme_font_size_override("font_size", 18); top.add_child(smith_lbl)
-	var x := _btn("Kapat  ✕", Vector2(150, 48), 20); x.pressed.connect(close); top.add_child(x)
+	var x := _btn("Kapat  ×", Vector2(150, 48), 20); x.pressed.connect(close); top.add_child(x)
 	# orta: yuvalar | çanta | ayrıntı
 	var mid := HBoxContainer.new(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; mid.add_theme_constant_override("separation", 16); root.add_child(mid)
 	var slots := GridContainer.new(); slots.columns = 2; slots.add_theme_constant_override("h_separation", 8); slots.add_theme_constant_override("v_separation", 8)
@@ -89,7 +89,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		close(); get_viewport().set_input_as_handled()
 
 func at_smith() -> bool:
-	return main.player.global_position.distance_to(main.gate_pos) < SMITH_RANGE
+	var p: Vector3 = main.player.global_position
+	return p.distance_to(main.gate_pos) < SMITH_RANGE or p.distance_to(main.smith_pos) < SMITH_RANGE
 
 # ---------------------------------------------------------------- çizim
 func _qcol(it: Dictionary) -> Color:

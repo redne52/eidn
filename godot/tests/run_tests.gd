@@ -1,4 +1,5 @@
-# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd
+# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne]
+# Bölüm verilmezse hepsi çalışır; tools/test.sh iki bölümü aynı anda çalıştırır.
 extends SceneTree
 
 var fails := 0
@@ -12,7 +13,14 @@ func _initialize() -> void:
 	_run()
 
 func _run() -> void:
+	var a := OS.get_cmdline_user_args(); var part: String = a[0] if a.size() > 0 else ""
 	var R = load("res://scripts/core/rules.gd").new()
+	if part != "sahne": _run_rules(R)
+	if part != "kural": await _run_scenes(R)
+	print("%d kontrol geçti, %d başarısız." % [passes, fails])
+	quit(1 if fails > 0 else 0)
+
+func _run_rules(R) -> void:
 	# 1) JS combat.js ile stat paritesi
 	var fx = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixture_stats.json"))
 	for e in fx:
@@ -53,6 +61,13 @@ func _run() -> void:
 		check(n.find_children("*", "MeshInstance3D", true, false).size() > 0, "GLB mesh var")
 		check(n.find_children("*", "Skeleton3D", true, false).size() > 0, "GLB iskelet var")
 		n.free()
+	# 4b) Kıyı kuralları ve haritası
+	var W = load("res://tests/test_world.gd")
+	W.rules_test(R.data, JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))["ejder_ates"], check)
+	W.map_test(check)
+	print("  ✓ Kıyı kuralları ve haritası")
+
+func _run_scenes(R) -> void:
 	# 5) ana sahne açılır ve gerekli düğümler var
 	var main = load("res://scenes/main.tscn")
 	check(main is PackedScene, "main.tscn yüklenir")
@@ -71,8 +86,9 @@ func _run() -> void:
 	await _rig_test()
 	# 8) savaş arayüzü: düğmeler ekranın içinde (1280×720 tasarım alanı)
 	_battle_ui_test()
-	print("%d kontrol geçti, %d başarısız." % [passes, fails])
-	quit(1 if fails > 0 else 0)
+	# 9) keşif, toplama, kamp, dükkân, görev sahnede
+	await load("res://tests/test_world.gd").scene_test(self, R.data, check)
+	await _monster_rig_test()
 
 func _scene_playtest() -> void:
 	var sp := "user://scene_test_save.json"
@@ -81,7 +97,9 @@ func _scene_playtest() -> void:
 	m.fast = true; m.save_path = sp; m.field_enabled = false   # v2 düellosu (bekçiler için korunan yol)
 	root.add_child(m)
 	await process_frame
-	check(m.enemies.size() == 3, "sahnede 3 canavar")
+	var want := 0
+	for mk in m.world.layout["minor"]: if mk["kind"] == "canavar": want += int(mk.get("count", 1))
+	check(want > 0 and m.enemies.size() == want, "canavarlar harita verisinden doğar (%d)" % want)
 	var wins := 0; var fights := 0
 	for round in 12:
 		var e = null
@@ -247,3 +265,17 @@ func _gear_scene_test() -> void:
 	print("  ✓ ekipman sahnede: ganimet, ekran, kuşanma, görünen kanat zırhı")
 	m.queue_free()
 	await process_frame
+
+## Canavar kemik animatörleri: harita modeldeki kemiklerle eşleşir, yürüyüş ve saldırı pozları oynar
+func _monster_rig_test() -> void:
+	for id in ["basmu", "kulullu_yabani"]:
+		var dm := Node3D.new(); dm.set_script(load("res://scripts/world/dragon_model.gd")); dm.creature_id = id; root.add_child(dm)
+		check(dm.rig != null, id + " kemik animatörü kuruldu")
+		if dm.rig == null: dm.queue_free(); continue
+		var sk: Skeleton3D = dm.rig.sk; var moved := 0.0
+		dm.walk(1.0); dm.act("heavy")
+		for i in 30:
+			await process_frame
+			for b in sk.get_bone_count(): moved = maxf(moved, sk.get_bone_pose_rotation(b).angle_to(sk.get_bone_rest(b).basis.get_rotation_quaternion()))
+		check(moved > 0.1, "%s hareket eder (%.2f rad)" % [id, moved]); dm.queue_free()
+	print("  ✓ canavar kemik animatörleri: Başmu, Kulullu")

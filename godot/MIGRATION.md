@@ -42,3 +42,12 @@ godot --path godot                                  # oyun (WASD, tekerlek)
 godot/tools/test.sh                                 # bütün Godot testleri + kayıt uyumu
 godot/tools/sync_rules.sh                           # rules.json değişince
 ```
+
+## 5. Premium Kıyı dilimi (dal: premium-gorsel)
+- **Dünya:** 240×240 m Kıyı, `data/kiyi_layout.json`'dan kurulur. `tools/art/bake_kiyi.py` yükseklik, doku karışımı, yürünebilirlik, bitki ve yapı yerlerini `data/kiyi/` ve `assets/kiyi/` içine pişirir. Yerleşim değişirse yeniden çalıştır; test özet (sha256) uyuşmazlığını yakalar.
+- **Sanat araçları:** `tools/art/*.py` (Python + numpy/scipy/pillow/soundfile/bpy). Doku, yapı, arayüz ve sesler bunlarla üretildi; dışarıdan yalnız OFL lisanslı iki yazı tipi alındı (`assets/fonts`, lisanslar yanında).
+- **Çizim:** her yerde Mobile (Vulkan) çizici. `atmosphere.gd` üç kalite düzeyi ve FPS'e göre otomatik ayar yapar.
+- **Oynanış kodu:** `core/camp.gd` (toplama, yemek, pişirme, dükkân, sandık, görev; saf) + `world/explore.gd` (sahne ve arayüz). Metinler `data/kesif.json`, sayılar `rules.json` → `field.world`. Savaş matematiği ve öz/düşme kuralları değişmedi.
+- **Kayıt:** `save.kesif = {yer, tablet, sandik, anahtar, yatirdi, gorev}` eklendi; eski kayıtta yoksa boş kurulur, Three.js sürümü kaydı yine açar.
+- **Testler:** `tools/test.sh` kural ve sahne bölümlerini aynı anda çalıştırır. Görüntü: `tools/shots.gd`, `tools/scenario_shot.gd`.
+- **Henüz yok:** Laḫmu bekçi savaşı ve Bozkır geçidi, mini patron Bašmu Ana, Uridimmu, ruh çekirdeği ekranı.

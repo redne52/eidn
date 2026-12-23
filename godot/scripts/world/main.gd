@@ -3,10 +3,11 @@
 extends Node3D
 
 const ZONE := "kiyi"
-const HALF := 30.0  # 60×60 bölge; dünya koordinatı = bölge koordinatı − 30
-@export var fast := false  # testler: animasyon beklemeleri atlanır
+const HALF := 120.0        # dünya koordinatı = harita koordinatı − 120 (data/kiyi_layout.json, 240×240 m)
+@export var fast := false  # testler: animasyon beklemeleri ve açılış ekranı atlanır
 @export var save_path := SaveStore.PATH
 @export var field_enabled := true  # saha savaşı (testlerde v2 düellosu için kapatılabilir)
+@export var title_screen := true
 
 var save: Dictionary
 var cb: EdinCombat
@@ -16,10 +17,20 @@ var battle = null
 var battle_enemy: Node3D = null
 var busy := false
 var enemies: Array = []
-var gate_pos := Vector3(0, 0, 26)
+var gate_pos := Vector3(0, 0, 104)
+var smith_pos := Vector3.ZERO
 var stick: Control       # dokunmatik joystick
-var action_btn: Button   # dokunmatik eylem düğmesi: Özü yatır (kapıda)
+var action_btn: Button   # dokunmatik eylem düğmesi: topla, aç, pişir, özü yatır…
 var field_ctl: Node = null
+var world: EdinKiyiWorld
+var atmos: EdinAtmosphere
+var explore: Node = null
+var audio: Node = null
+var title: Control = null
+var touch := false
+var vignette: TextureRect
+var _foot := 0.0
+var loc_scale := 0.25    # kayıttaki konum rules.json bölge ölçüsündedir (60×60); Three.js sürümü de açabilsin diye çevrilir
 
 @onready var player: CharacterBody3D = $Player
 @onready var cam: Camera3D = $Camera
@@ -28,7 +39,16 @@ var field_ctl: Node = null
 @onready var ui: Control = $HUD/Battle
 
 func _ready() -> void:
-	player.camera = cam
+	touch = DisplayServer.is_touchscreen_available()
+	get_tree().quit_on_go_back = false
+	audio = Node.new(); audio.set_script(load("res://scripts/world/audio.gd")); add_child(audio); audio.setup(self)
+	EdinSettings.load_all()
+	world = $Ground; world.build()
+	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
+	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos)
+	atmos = EdinAtmosphere.new(); add_child(atmos)
+	atmos.quality_changed.connect(world.set_quality); atmos.setup($WorldEnvironment, $Sun)
+	player.camera = cam; player.world = world; cam.world = world
 	cb = EdinCombat.new(Rules.data); fr = EdinFightResult.new(Rules.data)
 	ui.cb = cb
 	ui.choice.connect(_on_choice)
@@ -36,6 +56,7 @@ func _ready() -> void:
 	if loaded == null:
 		var tpl = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))
 		loaded = tpl[player.creature_id]
+	var had_save: bool = SaveStore.load_save(save_path) != null
 	save = loaded
 	EdinGear.ensure(save)   # Adım 4: eski kayda ekipman alanı (tekrar zararsız)
 	rng = EdinRng.new(int(save.get("seed", 1)))  # testte belirlenimci
@@ -47,8 +68,54 @@ func _ready() -> void:
 	if field_enabled:
 		field_ctl = Node.new(); field_ctl.set_script(load("res://scripts/world/field_controller.gd"))
 		add_child(field_ctl); field_ctl.setup(self)
+	if field_enabled:
+		explore = Node.new(); explore.set_script(load("res://scripts/world/explore.gd")); add_child(explore); explore.setup(self)
 	_refresh_hud()
 	refresh_gear_visuals.call_deferred()
+	cam.snap()
+	vignette = TextureRect.new(); vignette.texture = EdinUi.icon("kenar"); vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.modulate = Color(0.05, 0.02, 0.0, 0.42); vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(vignette); $HUD.move_child(vignette, 0)
+	if title_screen and not fast and field_enabled and explore: _open_title(had_save)
+
+# ---------------------------------------------------------------- açılış, yeni oyun, yaşam döngüsü
+func _open_title(had_save: bool) -> void:
+	title = Control.new(); title.set_script(load("res://scripts/world/title.gd")); $HUD.add_child(title); title.setup(self, had_save)
+	cam.cinematic = true; player.locked = true; stick.visible = false
+
+func leave_title() -> void:
+	title = null; cam.cinematic = false; player.locked = false; cam.look_from_behind(); cam.snap(); persist()
+	if explore: explore.show_place("Kıyı", "Ruh Kapısı seni bekliyor")
+
+func to_title() -> void:
+	persist(); get_tree().reload_current_scene()
+
+## Yeni oyun: eski kayıt silinmez, edin_save_yedek.json olarak saklanır
+func new_game() -> void:
+	var p := ProjectSettings.globalize_path(save_path)
+	if FileAccess.file_exists(p):
+		if DirAccess.copy_absolute(p, p.replace(".json", "_yedek.json")) != OK: return   # yedek alınamazsa eski kayda dokunma
+		DirAccess.remove_absolute(p)
+	save = {}
+	get_tree().reload_current_scene()
+
+func _notification(what: int) -> void:
+	if save == null or save.is_empty() or fast or player == null: return
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and not (field_ctl and field_ctl.dying): persist()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and explore:   # Android geri tuşu
+		if field_ctl.gear_ui.visible: field_ctl.gear_ui.close()
+		elif title != null: persist(); get_tree().quit()
+		elif explore.menu: explore.close_window()
+		else: explore.open_menu()
+
+func sfx(n: String, pitch := 1.0) -> void: if audio: audio.play(n, pitch)
+func buzz(ms: int) -> void: if touch and EdinSettings.g("titresim"): Input.vibrate_handheld(ms)
+
+func hud_hurt() -> void:
+	vignette.modulate = Color(0.75, 0.05, 0.02, 0.85); var tw := vignette.create_tween(); tw.tween_property(vignette, "modulate", Color(0.05, 0.02, 0.0, 0.42), 0.5)
+
+func _prop_pos(kind: String, def: Vector3) -> Vector3:
+	for p in world.props: if p["k"] == kind: return world.on_ground([p["x"], p["z"]])
+	return def
 
 ## Oyuncu ejderhasının üstündeki ekipman görüntüsünü kayda göre yeniler
 func refresh_gear_visuals() -> void:
@@ -62,21 +129,30 @@ func enemy_by_key(k: String):
 func _enter_zone() -> void:
 	var loc = save.get("location")
 	if loc is Dictionary and loc.get("zoneId") == ZONE:
-		player.position = Vector3(loc["x"] - HALF, 0.1, loc["z"] - HALF)
+		player.position = world.resolve(Vector3(loc["x"] / loc_scale - HALF, 0, loc["z"] / loc_scale - HALF), 0.7)
 	else:
-		player.position = gate_pos + Vector3(0, 0.1, -2)
+		player.position = spawn_point(); player.rotation.y = PI
 	if not save.get("inRun", false): save["inRun"] = true
 	_store_location()
 
-func _store_location() -> void:
-	save["location"] = {"zoneId": ZONE, "x": snappedf(player.position.x + HALF, 0.01), "z": snappedf(player.position.z + HALF, 0.01)}
+func spawn_point() -> Vector3: return world.resolve(gate_pos + Vector3(0, 0, -2), 0.6)
 
+func _store_location() -> void:
+	save["location"] = {"zoneId": ZONE, "x": snappedf((player.position.x + HALF) * loc_scale, 0.001), "z": snappedf((player.position.z + HALF) * loc_scale, 0.001)}
+
+## Canavarlar harita verisinden (layout.minor). Haritadaki tür bu bölgenin kurallarında yoksa (ör. Uridimmu henüz
+## rules.json'da değil) bölgenin ikinci canavarı kullanılır. Kapıya yakın sürüler düşük seviyeli doğar.
 func _spawn_enemies() -> void:
-	var spots := [["basmu", Vector3(-4, 0, -6)], ["basmu", Vector3(7, 0, -10)], ["kulullu_yabani", Vector3(-10, 0, -14)]]
-	for s in spots:
-		var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd"))
-		e.type_id = s[0]; e.zone_id = ZONE; e.position = s[1]
-		e.setup(rng); add_child(e); enemies.append(e)
+	var ids := []
+	for m in fr.zone(ZONE)["monsters"]: ids.append(m["id"])
+	for sp in world.layout["minor"]:
+		if sp["kind"] != "canavar": continue
+		var n := int(sp.get("count", 1)); var c := world.on_ground(sp["pos"])
+		for i in n:
+			var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd"))
+			e.type_id = sp["type"] if sp["type"] in ids else ids[-1]; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
+			var a := TAU * i / n + 0.6; e.position = world.resolve(c + (Vector3(cos(a), 0, sin(a)) * (2.6 if n == 2 else 3.2) if n > 1 else Vector3.ZERO), 0.8)
+			e.setup(rng, 1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)); add_child(e); enemies.append(e)
 
 func nearest_enemy() -> Node3D:
 	var best: Node3D = null; var bd := INF
@@ -90,15 +166,18 @@ func _process(_d: float) -> void:
 	var lvl := int(save["creature"]["level"])
 	for e in enemies: e.refresh_label(lvl)
 	if battle: return
+	_footsteps(_d)
+	stick.visible = touch and title == null and not player.locked
+	if field_enabled and explore:   # etkileşimler explore.gd'de; G kısayolu kapıda çalışır
+		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < 3.0 and not field_ctl.in_fight() and not player.locked: bank_at_gate()
+		return
 	var at_gate := player.global_position.distance_to(gate_pos) < 3.0
-	var touch := DisplayServer.is_touchscreen_available()
 	var fighting: bool = field_ctl != null and field_ctl.in_fight()
 	var near := nearest_enemy() if not field_enabled else null
 	if fighting: prompt.text = ""
 	elif near: prompt.text = ("%s yakında" if touch else "E: %s ile savaş") % near.def["name"]
 	elif at_gate: prompt.text = ("Taşınan öz: %d" if touch else "G: Kapıda özü yatır (%d)") % int(save["carriedOz"])
 	else: prompt.text = ""
-	stick.visible = true
 	action_btn.visible = not fighting and (near != null or (at_gate and save["carriedOz"] > 0))
 	action_btn.text = "Savaş" if near else "Özü yatır"
 	if Input.is_key_pressed(KEY_E) and near: start_fight(near)
@@ -111,9 +190,11 @@ func _build_touch() -> void:
 	stick.offset_top = -460.0; stick.offset_right = 560.0
 	$HUD.add_child(stick)
 	stick.changed.connect(func(v: Vector2) -> void: player.touch_dir = v)
-	action_btn = Button.new(); action_btn.set_script(load("res://scripts/world/touch_button.gd"))
+	action_btn = Button.new(); action_btn.set_script(load("res://scripts/world/icon_button.gd" if field_enabled else "res://scripts/world/touch_button.gd"))
+	if field_enabled: action_btn.setup("el", Color(1.0, 0.92, 0.7), "")
 	action_btn.anchor_left = 0.5; action_btn.anchor_right = 0.5; action_btn.anchor_top = 1.0; action_btn.anchor_bottom = 1.0
-	action_btn.offset_left = -140.0; action_btn.offset_top = -200.0; action_btn.offset_right = 140.0; action_btn.offset_bottom = -110.0
+	action_btn.offset_left = -56.0; action_btn.offset_top = -196.0; action_btn.offset_right = 56.0; action_btn.offset_bottom = -84.0
+	prompt.anchor_left = 0.5; prompt.anchor_right = 0.5; prompt.anchor_top = 1.0; prompt.anchor_bottom = 1.0; prompt.offset_left = -300; prompt.offset_right = 300; prompt.offset_top = -78; prompt.offset_bottom = -44; prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prompt.add_theme_font_size_override("font_size", 24)
 	action_btn.add_theme_font_size_override("font_size", 34)
 	action_btn.visible = false
 	$HUD.add_child(action_btn)
@@ -124,14 +205,25 @@ func _build_touch() -> void:
 
 func _on_action() -> void:
 	if battle or busy: return
+	if field_enabled and explore: explore.interact(); return
 	var near := nearest_enemy() if not field_enabled else null
 	if near: start_fight(near)
 	elif player.global_position.distance_to(gate_pos) < 3.0 and save["carriedOz"] > 0: bank_at_gate()
 
+func _footsteps(dt: float) -> void:
+	var v := player.velocity.length()
+	if v < 1.0 or player.dash_left > 0.0: _foot = 0.18; return
+	_foot -= dt * v / 5.0
+	if _foot > 0.0: return
+	_foot = 0.34; var p := player.global_position; var stone: bool = p.distance_to(gate_pos) < 16.0
+	sfx("adim_tas" if stone else "adim_kum", randf_range(0.85, 1.15))
+	if v > 5.6 and not stone: EdinFx.dust(self, p - player.forward() * 0.5, 2, 0.6)
+
 func _refresh_hud() -> void:
+	info.visible = not field_enabled and battle == null
+	if explore: explore.refresh()
 	var c: Dictionary = save["creature"]
 	var s := Rules.creature_stats(c["id"], int(c["level"]), c["grade"])
-	var touch := DisplayServer.is_touchscreen_available()
 	var help: String
 	if field_enabled:
 		help = "Sol alt: yürü · Sağ alt: saldırı düğmeleri" if touch else "WASD yürü · J/sol tık saldır · K/sağ tık ağır · Boşluk kaçın · R nefes · Tab hedef · G kapıda yatır"
@@ -154,9 +246,23 @@ func persist() -> void:
 	SaveStore.save(save, save_path)
 
 func bank_at_gate() -> void:
-	fr.arrive_at_gate(save)
+	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
+	fr.arrive_at_gate(save); save["camps"] = {}
+	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true
+	if not fast:
+		sfx("oz"); EdinFx.ring(self, player.global_position, Color(0.4, 0.8, 1.0, 0.9), 0.5, 6.0, 0.9)
+		EdinFx.burst(self, player.global_position + Vector3(0, 0.6, 0), "parlama", 34, 1.3, [Color(0.6, 0.9, 1), Color(0.4, 0.75, 1, 0.8), Color(0.4, 0.75, 1, 0)], 0.22, 1.0, 3.0, 2.2)
+		if int(save["creature"]["level"]) > lv: _level_up()
+		elif field_ctl: field_ctl._toast(("%d öz yatırıldı · can doldu" % oz) if oz > 0 else "Dinlendin · can doldu", EdinUi.RUH)
 	save["inRun"] = true  # Godot dilimi: kapıdan hemen yeni sefere çıkılır
 	_store_location(); persist(); _refresh_hud()
+	if explore: explore._quest_check()
+
+func _level_up() -> void:
+	sfx("seviye"); buzz(80); player.get_node("Model").act("victory"); player.get_node("Model").flash(Color(1.0, 0.85, 0.4), 0.5, 1.2, 1.6)
+	var p := player.global_position; EdinFx.ring(self, p, Color(1.0, 0.8, 0.3), 0.5, 9.0, 1.1); EdinFx.ring(self, p, Color(1.0, 0.95, 0.7), 0.3, 5.0, 0.7)
+	EdinFx.burst(self, p + Vector3(0, 0.3, 0), "parlama", 70, 1.8, [Color(1, 0.95, 0.7), Color(1, 0.75, 0.25, 0.9), Color(1, 0.5, 0.1, 0)], 0.28, 2.0, 7.0, 1.0, true, Vector3.UP, 30.0); cam.kick(4.0)
+	if explore: explore.show_place("Seviye %d" % int(save["creature"]["level"]), "Ejderhan güçlendi")
 
 # ---------------------------------------------------------------- savaş
 func start_fight(e: Node3D) -> void:
@@ -243,16 +349,16 @@ func _end_fight() -> void:
 		e.kill()
 	elif res["winner"] == "fled":
 		var loc: Dictionary = save["location"]
-		player.position = Vector3(loc["x"] - HALF, 0.1, loc["z"] - HALF)
+		player.position = world.resolve(Vector3(loc["x"] / loc_scale - HALF, 0, loc["z"] / loc_scale - HALF), 0.7)
 	else:
 		ui.add_log("Kapıya döndün. Kaybedilen öz: %d" % int(res.get("lost", 0)))
 		var dm = player.get_node_or_null("Model")
 		if dm and not fast: dm.act("die"); await _wait(1.4)
 		if dm: dm.revive()
-		player.position = gate_pos + Vector3(0, 0.1, -2)
+		player.position = spawn_point()
 		save["inRun"] = true
 	await _wait(0.8)
 	battle = null; battle_enemy = null
-	ui.visible = false; info.visible = true
+	ui.visible = false
 	player.set_physics_process(true)
 	persist(); _refresh_hud()

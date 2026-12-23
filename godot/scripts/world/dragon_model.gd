@@ -29,14 +29,55 @@ func _ready() -> void:
 		model = _placeholder()
 	var cfg := model_cfg(creature_id)
 	model.rotation.y = float(cfg.get("rotY", 0.0))
+	target_height = float(cfg.get("height", target_height))
+	if cfg.get("ortak", false): EdinMaterials.apply(model)
 	add_child(model)
 	_fit_height()
 	anim = _find_anim(model)
 	if cfg.has("rig") and FileAccess.file_exists(cfg["rig"]):
-		rig = Node.new(); rig.set_script(load("res://scripts/world/dragon_rig.gd")); add_child(rig)
+		rig = Node.new(); rig.set_script(load("res://scripts/world/%s_rig.gd" % cfg.get("surus", "dragon"))); add_child(rig)
 		if not rig.setup(model, JSON.parse_string(FileAccess.get_file_as_string(cfg["rig"]))):
 			rig.queue_free(); rig = null
+	_base_pos = model.position; _base_basis = model.transform.basis
+	for mi in model.find_children("*", "MeshInstance3D", true, false): _meshes.append(mi)
 	play_anim("idle")
+
+# ---------------------------------------------------------------- görsel vurgu: vuruş parlaması, kenar ışığı, gövde hamlesi
+var _meshes := []
+var _over: ShaderMaterial
+var _flash_tw: Tween
+var _base_pos := Vector3.ZERO
+var _base_basis := Basis.IDENTITY
+var _lean := 0.0
+var _off := Vector3.ZERO      # gövde hamlesi (yerel, +Z ileri)
+var _pitch := 0.0
+var _twist := 0.0
+var _side := 1.0
+var _body_tw: Tween
+
+func flash(col: Color, strength := 0.75, dur := 0.16, rim := 0.6) -> void:
+	if _over == null: _over = EdinMaterials.shader_mat("karakter_vurgu")
+	for m in _meshes: m.material_overlay = _over
+	_over.set_shader_parameter("renk", col)
+	if _flash_tw: _flash_tw.kill()
+	_flash_tw = create_tween()
+	_flash_tw.tween_method(func(k: float): _over.set_shader_parameter("guc", strength * k); _over.set_shader_parameter("kenar", rim * k), 1.0, 0.0, dur)
+	_flash_tw.tween_callback(func(): for m in _meshes: if is_instance_valid(m): m.material_overlay = null)
+
+## Dönüşte yana yatma (yalnız ejderha; canavar animatörü gövdeyi kendisi taşır)
+func lean(turn: float, dt: float) -> void: _lean = lerpf(_lean, clampf(turn, -0.8, 0.8) * -0.28, minf(1.0, dt * 6.0))
+
+func _thrust(dist: float, up: float, pitch: float, tw_in: float, tw_out: float, twist := 0.0) -> void:
+	if _body_tw: _body_tw.kill()
+	_body_tw = create_tween().set_parallel(true)
+	_body_tw.tween_property(self, "_off", Vector3(0, up, dist), tw_in).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_body_tw.tween_property(self, "_pitch", pitch, tw_in); _body_tw.tween_property(self, "_twist", twist, tw_in)
+	_body_tw.chain().tween_property(self, "_off", Vector3.ZERO, tw_out).set_ease(Tween.EASE_IN_OUT); _body_tw.tween_property(self, "_pitch", 0.0, tw_out); _body_tw.tween_property(self, "_twist", 0.0, tw_out)
+
+func _process(_dt: float) -> void:
+	if rig == null or rig.get("node") != null or model == null: return
+	var bob: float = absf(sin(rig.walk_ph)) * 0.07 * rig.walk_amp
+	model.transform = Transform3D(Basis(Vector3.RIGHT, _pitch + 0.10 * rig.walk_amp) * Basis(Vector3.UP, _twist) * Basis(Vector3.BACK, _lean) * _base_basis, _base_pos + _off + Vector3(0, bob, 0))
 
 ## 0..1 yürüyüş şiddeti (iskeletli modelde bacaklar ve kuyruk buna göre oynar)
 func walk(amount: float) -> void:
@@ -88,6 +129,14 @@ func revive() -> void:
 
 ## Savaş/olay eylemi: quick, heavy, finisher, hit, hit_heavy, block, dodge, victory, absorb, die
 func act(action: String) -> void:
+	if rig and rig.get("node") == null:   # ejderha: iskelet eylemine gövde hamlesi eklenir
+		match action:
+			"quick": _side = -_side; _thrust(0.6, 0.0, 0.26, 0.10, 0.2, 0.42 * _side)
+			"heavy": _thrust(-0.35, 0.35, -0.3, 0.3, 0.12); _body_tw.chain().tween_callback(func(): _thrust(1.0, 0.0, 0.42, 0.09, 0.3))
+			"finisher": _thrust(-0.2, 0.3, -0.3, 0.35, 0.2)
+			"hit": _thrust(-0.2, 0.0, -0.14, 0.05, 0.2)
+			"hit_heavy": _thrust(-0.45, 0.0, -0.3, 0.06, 0.32)
+			"dodge": _thrust(0.0, 0.35, 0.3, 0.1, 0.16)
 	if rig: rig.act(action)
 	elif action in ["quick", "heavy", "finisher"]: play_anim("attack")
 	elif action.begins_with("hit"): play_anim("hit")

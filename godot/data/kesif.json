@@ -1,0 +1,21 @@
+{
+ "_not": "Kıyı bölgesinin metinleri: görevler ve kil tabletler. Sayılar rules.json → field.world.",
+ "gorevler": {
+  "ilk_av": { "ad": "İlk Av", "metin": "Yol kenarındaki Başmu'yu yen.", "hedef": [127, 172] },
+  "ilk_yatirim": { "ad": "Kapının Payı", "metin": "Ruh Kapısı'na dön ve taşıdığın özü yatır.", "hedef": "kapi" },
+  "kamp": { "ad": "Yolun Ateşi", "metin": "Kuzeydeki kamp ateşini bul.", "hedef": "kamp" },
+  "ilk_ekipman": { "ad": "Tunç ve Pul", "metin": "Nehir mağarasındaki sandığı aç, bir ekipman kuşan.", "hedef": [210, 100] },
+  "tabletler": { "ad": "Kırık Sözler", "metin": "Kıyıya dağılmış kil tabletleri oku.", "hedef": "tablet" },
+  "muhur": { "ad": "Mühürlü Sandık", "metin": "Lamassu tepesinin ardındaki mühürlü sandığı aç.", "hedef": [28, 44] },
+  "suruler": { "ad": "Kıyının Bekçisi", "metin": "Kıyıdaki canavar sürülerini dağıt.", "hedef": "canavar" }
+ },
+ "bitti": { "ad": "Kıyı Sessiz", "metin": "Kıyının bütün işleri bitti. Seviye al, daha iyi ekipman topla." },
+ "tabletler": {
+  "sazlik_koyu": { "ad": "Sazlık Tableti", "metin": "Sular çekildiğinde köylüler sazları kesmedi. \"Sazın içinde boynuzlu olan uyur\" dediler. Üç gece sonra köyde ne ses kaldı ne ateş." },
+  "nehir_magarasi": { "ad": "Mağara Tableti", "metin": "Mührün anahtarını buraya sakladım. Lamassu görmez; onun kanadı kırıldı. Beni arayan olursa söyleyin: sandığı ejder soyundan biri açsın." },
+  "lamassu_tepesi": { "ad": "Lamassu Tableti", "metin": "İnsan yüzüm yolu, boğa ayaklarım toprağı, kanatlarım göğü tuttu. Kanadım düştüğü gün gök kapıya eğildi." },
+  "zigurat_etegi": { "ad": "Zigurat Tableti", "metin": "Yedi basamak yedi kapıdır. Her kapıda bir parçanı bırakırsın; tepeye yalnız ruhun çıkar. Ruhu ağır olan geri döner." },
+  "lahmu_alani": { "ad": "Laḫmu Tableti", "metin": "Altı büklüm saçlı bekçi burada uyur. Onu uyandıran bozkırın yolunu açar. Henüz değil, küçük ejder. Henüz değil." }
+ },
+ "ipuclari": [ "Kırmızı alan dolmadan kaçın: karşı saldırı penceresi açılır.", "Kısa, kısa, ağır… Zincirler Kan Ateşi doldurur.", "Beş puanda Ejder Nefesi en güçlü hâlindedir.", "Taşıdığın öz ancak kapıda güvendedir.", "Kamp ateşinde pişen yemek savaş dışında can verir." ]
+}
