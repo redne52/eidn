@@ -1,8 +1,9 @@
-# Edin — Kıyı dilimi: dolaş, canavarlarla sahada gerçek zamanlı savaş (field_controller.gd, v2 kuralları),
+# Edin — Bölge sahnesi (Kıyı, Bozkır, Derin Edin; hangisi olduğu kayıttaki konumdan gelir): dolaş, canavarlarla sahada gerçek zamanlı savaş (field_controller.gd, v2 kuralları),
 # ruh yut, kapıda özü yatır, kaydet. Sıra tabanlı v2 düellosu (start_fight) bekçiler için korunur.
 extends Node3D
 
-const ZONE := "kiyi"
+static var travelling := false   # bölge geçişi: sahne açılış ekranı olmadan yeniden yüklenir
+var ZONE := "kiyi"
 const HALF := 120.0        # dünya koordinatı = harita koordinatı − 120 (data/kiyi_layout.json, 240×240 m)
 @export var fast := false  # testler: animasyon beklemeleri ve açılış ekranı atlanır
 @export var save_path := SaveStore.PATH
@@ -42,27 +43,26 @@ var loc_scale := 0.25    # kayıttaki konum rules.json bölge ölçüsündedir (
 func _ready() -> void:
 	touch = DisplayServer.is_touchscreen_available()
 	get_tree().quit_on_go_back = false
-	audio = Node.new(); audio.set_script(load("res://scripts/world/audio.gd")); add_child(audio); audio.setup(self)
 	EdinSettings.load_all()
-	world = $Ground; world.build()
+	var disk = SaveStore.load_save(save_path); var had_save: bool = disk != null
+	if disk == null: disk = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[player.creature_id]
+	save = disk; EdinGear.ensure(save); EdinCamp.ensure(save)   # eski kayda yeni alanlar (tekrar zararsız)
+	var lz = save["location"].get("zoneId") if save.get("location") is Dictionary else null
+	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
+	world = $Ground; world.zone = ZONE; world.build()
+	if "bolge-yaz" in OS.get_cmdline_user_args(): print("BOLGE=", ZONE)   # tools/paket_dene.sh
 	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
 	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos); portal_pos = _prop_pos("ruh_kapisi", gate_pos)
+	audio = Node.new(); audio.set_script(load("res://scripts/world/audio.gd")); add_child(audio); audio.setup(self)
 	atmos = EdinAtmosphere.new(); add_child(atmos)
-	atmos.quality_changed.connect(world.set_quality); atmos.setup($WorldEnvironment, $Sun)
+	atmos.quality_changed.connect(world.set_quality); atmos.setup($WorldEnvironment, $Sun, world.V); atmos.thunder.connect(func(): sfx("gok_gurultusu", randf_range(0.8, 1.1)))
 	player.camera = cam; player.world = world; cam.world = world
 	cb = EdinCombat.new(Rules.data); fr = EdinFightResult.new(Rules.data)
 	ui.cb = cb
 	ui.choice.connect(_on_choice)
-	var loaded = SaveStore.load_save(save_path)
-	if loaded == null:
-		var tpl = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))
-		loaded = tpl[player.creature_id]
-	var had_save: bool = SaveStore.load_save(save_path) != null
-	save = loaded
-	EdinGear.ensure(save)   # Adım 4: eski kayda ekipman alanı (tekrar zararsız)
 	rng = EdinRng.new(int(save.get("seed", 1)))  # testte belirlenimci
 	if not fast: rng = EdinRng.new(int(Time.get_unix_time_from_system()))
-	player.get_node("Model").creature_id = save["creature"]["id"]
+	if player.get_node("Model").creature_id != save["creature"]["id"]: swap_model(save["creature"]["id"])   # model sahneyle birlikte yüklenmişti
 	_build_touch()
 	_enter_zone()
 	_spawn_enemies()
@@ -76,7 +76,10 @@ func _ready() -> void:
 	cam.snap()
 	vignette = TextureRect.new(); vignette.texture = EdinUi.icon("kenar"); vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vignette.modulate = Color(0.05, 0.02, 0.0, 0.42); vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(vignette); $HUD.move_child(vignette, 0)
-	if title_screen and not fast and field_enabled and explore: _open_title(had_save)
+	if title_screen and not fast and field_enabled and explore:
+		if travelling: _arrive_zone()
+		else: _open_title(had_save)
+	travelling = false; _add_air()
 
 # ---------------------------------------------------------------- açılış, yeni oyun, yaşam döngüsü
 func _open_title(had_save: bool) -> void:
@@ -85,19 +88,64 @@ func _open_title(had_save: bool) -> void:
 
 func leave_title() -> void:
 	title = null; cam.cinematic = false; player.locked = false; cam.look_from_behind(); cam.snap(); persist()
-	if explore: explore.show_place("Kıyı", "Ruh Kapısı seni bekliyor")
+	if explore: explore.show_place(world.V["ad"], world.V["alt"])
+
+## Seçilen ejderhayla yeni kayıt (açılış ekranı; henüz kayıt yokken)
+func start_as(id: String) -> void:
+	save = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[id]; EdinGear.ensure(save); EdinCamp.ensure(save)
+	save["seed"] = randi() % 2147483647; SaveStore.save(save, save_path); travelling = true; get_tree().reload_current_scene()
+
+# ---------------------------------------------------------------- bölge geçişi
+## Başka bölgeye gider: konum o bölgenin kapısı olur, kayıt yazılır, sahne yeniden yüklenir. Dönen: "" ya da neden gidilemediği
+func travel(zone: String) -> String:
+	var why := EdinCamp.can_enter(Rules.data, save, zone)
+	if why != "" or zone == ZONE: return why
+	persist(); var s := float(fr.zone(zone)["size"][0]) / 240.0
+	save["location"] = {"zoneId": zone, "x": snappedf(120.0 * s, 0.001), "z": snappedf(222.0 * s, 0.001)}; save["camps"] = {}
+	SaveStore.save(save, save_path)
+	if fast: return ""
+	travelling = true; player.locked = true; sfx("kapi"); var veil := _veil(0.0)
+	var tw := veil.create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.7); tw.tween_callback(func(): save = {}; get_tree().reload_current_scene())
+	return ""
+
+func _veil(a: float) -> ColorRect:
+	var v := ColorRect.new(); v.color = Color(0, 0, 0, a); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(v)
+	if _tip == "": var T: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/kesif.json"))["ipuclari"]; _tip = T[randi() % T.size()]
+	var l := EdinUi.label(_tip, 24, EdinUi.KREM); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.offset_top = 330; l.offset_left = 180; l.offset_right = -180; l.modulate.a = a; v.add_child(l)
+	if a < 0.5: l.create_tween().tween_property(l, "modulate:a", 1.0, 0.6)
+	else: l.create_tween().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(1.2); _tip = ""   # aynı ipucu iki sahnede de görünür, sonra değişir
+	return v
+static var _tip := ""
+
+func _arrive_zone() -> void:
+	player.global_position = spawn_point(); player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var v := _veil(1.0); var tw := v.create_tween(); tw.tween_interval(1.1); tw.tween_property(v, "color:a", 0.0, 1.0); tw.tween_callback(v.queue_free)
+	explore.show_place(world.V["ad"], world.V["alt"]); persist()
+	if int(save["stats"].get("fights", 0)) == 0 and float(save.get("clock", 0)) < 1.0: explore.story(explore.T["baslangic"], "Yürü")
+
+## Oyuncunun çevresinde uçuşan toz (Bozkır) ya da ışıklı sporlar (Derin Edin)
+func _add_air() -> void:
+	var k: String = world.V["hava"]
+	if world.V.has("ruh_isigi"):   # karanlık bölge: ejderhanın kendi ruh ışığı
+		var a: Array = world.V["ruh_isigi"]; var l := OmniLight3D.new(); l.light_color = EdinMaterials.arr(a); l.light_energy = float(a[3]); l.omni_range = float(a[4]); l.position = Vector3(0, 3.0, 1.2); player.add_child(l)
+		for e in enemies:
+			if e.boss: var b := OmniLight3D.new(); b.light_color = Color(1.0, 0.55, 0.32); b.light_energy = 2.4; b.omni_range = 11.0; b.position = Vector3(0, 4.2, 2.6); b.distance_fade_enabled = true; b.distance_fade_begin = 40.0; e.add_child(b)
+	if k == "" or fast: return
+	var p := EdinFx.particles("duman" if k == "toz" else "parlama", 26 if k == "toz" else 46, 5.0, Color(0.9, 0.72, 0.5, 0.10) if k == "toz" else Color(0.4, 0.9, 1.0, 0.8), 3.2 if k == "toz" else 0.10, k != "toz")
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(17, 3.0, 17); p.position.y = 2.6; p.local_coords = false; p.preprocess = 4.0; p.visibility_aabb = AABB(Vector3(-24, -6, -24), Vector3(48, 14, 48))
+	if k == "toz": p.direction = Vector3(1, 0.05, 0.35); p.spread = 10.0; p.initial_velocity_min = 4.0; p.initial_velocity_max = 7.5
+	else: p.initial_velocity_min = 0.1; p.initial_velocity_max = 0.5; p.gravity = Vector3(0, 0.05, 0)
+	player.add_child(p); p.emitting = true
 
 func to_title() -> void:
 	persist(); get_tree().reload_current_scene()
 
 ## Yeni oyun: eski kayıt silinmez, edin_save_yedek.json olarak saklanır
-func new_game() -> void:
+func new_game(id := "ejder_ates") -> void:
 	var p := ProjectSettings.globalize_path(save_path)
 	if FileAccess.file_exists(p):
 		if DirAccess.copy_absolute(p, p.replace(".json", "_yedek.json")) != OK: return   # yedek alınamazsa eski kayda dokunma
 		DirAccess.remove_absolute(p)
-	save = {}
-	get_tree().reload_current_scene()
+	start_as(id)
 
 func _notification(what: int) -> void:
 	if save == null or save.is_empty() or fast or player == null: return
@@ -128,6 +176,13 @@ func refresh_gear_visuals() -> void:
 	var mdl := player.get_node_or_null("Model")
 	if mdl and mdl.has_method("set_gear"): mdl.set_gear(Rules.data, save)
 
+## Oyuncunun yaratık modelini değiştirir (kadro, açılıştaki ejderha seçimi)
+func swap_model(id: String) -> void:
+	var old := player.get_node("Model"); player.remove_child(old); old.queue_free()
+	var n := Node3D.new(); n.set_script(load("res://scripts/world/dragon_model.gd")); n.name = "Model"; n.creature_id = id; player.creature_id = id; player.add_child(n); refresh_gear_visuals()
+
+func news(t: String, sub: String, col: Color) -> void: if explore: explore.news(t, sub, col)
+
 func enemy_by_key(k: String):
 	for e in enemies: if e.key == k: return e
 	return null
@@ -136,12 +191,13 @@ func _enter_zone() -> void:
 	var loc = save.get("location")
 	if loc is Dictionary and loc.get("zoneId") == ZONE:
 		player.position = world.resolve(Vector3(loc["x"] / loc_scale - HALF, 0, loc["z"] / loc_scale - HALF), 0.7)
+		if player.position.distance_to(gate_pos) < 9.0: player.rotation.y = PI   # kapıdan bölgeye bakar
 	else:
 		player.position = spawn_point(); player.rotation.y = PI
 	if not save.get("inRun", false): save["inRun"] = true
 	_store_location()
 
-func spawn_point() -> Vector3: return world.resolve(gate_pos + Vector3(0, 0, -2), 0.6)
+func spawn_point() -> Vector3: return world.resolve(gate_pos + Vector3(0, 0, -5.0), 0.6)   # kameranın arkada yeri olsun, kapı düğmesi de yetişsin
 
 func _store_location() -> void:
 	save["location"] = {"zoneId": ZONE, "x": snappedf((player.position.x + HALF) * loc_scale, 0.001), "z": snappedf((player.position.z + HALF) * loc_scale, 0.001)}
@@ -158,7 +214,18 @@ func _spawn_enemies() -> void:
 			var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd"))
 			e.type_id = sp["type"] if sp["type"] in ids else ids[-1]; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
 			var a := TAU * i / n + 0.6; e.position = world.resolve(c + (Vector3(cos(a), 0, sin(a)) * (2.6 if n == 2 else 3.2) if n > 1 else Vector3.ZERO), 0.8)
-			e.setup(rng, 1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)); add_child(e); enemies.append(e)
+			var lo := int(fr.zone(ZONE)["levels"][0]) if fr.zone(ZONE).has("levels") else (1 if ZONE == "kiyi" else 0)
+			e.setup(rng, (1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)) if ZONE == "kiyi" else (lo + 1 if c.distance_to(gate_pos) < 95.0 else 99)); add_child(e); enemies.append(e)
+	if not field_enabled: return   # patronlar yalnız saha savaşında
+	var B: Dictionary = Rules.data["field"]["minibosses"]
+	for id in B: if B[id] is Dictionary and B[id]["zone"] == ZONE: _spawn_boss(B[id]["type"], id, world.poi(B[id]["poi"]))
+	for p in world.layout["pois"]: if p["kind"] == "bekci": _spawn_boss(fr.zone(ZONE)["guardian"]["id"], "", world.on_ground(p["pos"]))
+
+func _spawn_boss(type: String, mini: String, at: Vector3) -> void:
+	var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.type_id = type; e.mini_id = mini; e.guardian = mini == ""; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
+	e.position = world.resolve(at, 1.4); e.left_fn = func() -> float: return EdinCamp.boss_left(save, mini if mini != "" else type, mini != "")
+	e.setup(rng); add_child(e); enemies.append(e)
+	if e.left_fn.call() > 0.0: e.kill()
 
 func nearest_enemy() -> Node3D:
 	var best: Node3D = null; var bd := INF
@@ -172,10 +239,13 @@ func _process(_d: float) -> void:
 	var lvl := int(save["creature"]["level"])
 	for e in enemies: e.refresh_label(lvl)
 	if battle: return
+	if world.visual and not cam.cinematic:
+		var see := [player.global_position + Vector3(0, 0.9, 0)]; if is_instance_valid(cam.focus_enemy) and cam.focus_enemy: see.append(cam.focus_enemy.global_position + Vector3(0, 0.8, 0))
+		world.fade_occluders(cam.get_camera_transform().origin if cam is Camera3D else cam.global_position, see, _d)
 	_footsteps(_d)
 	stick.visible = touch and title == null and not player.locked
 	if field_enabled and explore:   # etkileşimler explore.gd'de; G kısayolu kapıda çalışır
-		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < float(Rules.data["field"]["world"]["gateRadius"]) and not field_ctl.in_fight() and not player.locked: bank_at_gate()
+		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < float(Rules.data["field"]["world"]["gateRadius"]) and not player.locked and not field_ctl.busy_fighting(): bank_at_gate()
 		return
 	var at_gate := player.global_position.distance_to(gate_pos) < 3.0
 	var fighting: bool = field_ctl != null and field_ctl.in_fight()
@@ -252,6 +322,7 @@ func persist() -> void:
 	SaveStore.save(save, save_path)
 
 func bank_at_gate() -> void:
+	if field_ctl and field_enabled: field_ctl.break_off()   # süren kovalamacanın eski canı, kapıda dolan canın üstüne yazılmasın
 	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
 	fr.arrive_at_gate(save); save["camps"] = {}
 	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true

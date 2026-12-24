@@ -1,15 +1,15 @@
 {
- "_not": "Ateş Ejderhası kemik haritası (game/src/ui/models/atesRigMap.json'dan). Adlar Three.js biçimindedir ('tripoRoot'); Godot'da 'tripo__Root' olur, dragon_rig.gd çevirir. Eksenler GLB sahne kökünün uzayında: model -X'e bakar; models.json rotY onu +Z'ye çevirir.",
+ "_not": "Ateş Ejderhası kemik haritası (game/src/ui/models/atesRigMap.json'dan). Adlar Three.js biçimindedir ('tripoRoot'); Godot'da 'tripo__Root' olur, dragon_rig.gd çevirir. Eksenler GLB sahne kökünün uzayında: model ölçülen (-0.77, 0, 0.64) yönüne bakar; models.json rotY onu +Z'ye çevirir. Su, Zehir ve Taş Ejderhaları aynı iskeleti kullanır.",
  "frame": {
   "forward": [
-   -1,
+   -0.77,
    0,
-   0
+   0.638
   ],
   "left": [
+   0.638,
    0,
-   0,
-   1
+   0.77
   ],
   "up": [
    0,

@@ -29,21 +29,36 @@ func new_save(lv: int, gear_q := "") -> Dictionary:
 	return s
 
 func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int, gear_q := "") -> Dictionary:
-	var save := new_save(lv, gear_q)
+	var list := []
+	for i in cnt: list.append({"typeId": mid, "level": mlv, "isGuardian": false, "rare": false})
+	var save := new_save(lv, gear_q); save["belt"] = [null, null, null]   # canavar dengesi iksirsiz ölçülür
+	return fight_list(save, list, skill, seed)
+
+## Bekçi ya da ara patron (id) savaşı; kemerde belt kadar can iksiri vardır (bot canı %45'in altında içer)
+func fight_boss(lv: int, id: String, skill: float, seed: int, gear_q := "", potions := 2) -> Dictionary:
+	var save := new_save(lv, gear_q); save["belt"] = [{"itemId": "can_iksiri", "count": potions} if potions > 0 else null, null, null]
+	return fight_list(save, [boss(id)], skill, seed)
+
+func boss(id: String) -> Dictionary:
+	for z in R["zones"]: if z["guardian"]["id"] == id: return {"typeId": id, "level": int(z["guardian"]["level"]), "isGuardian": true, "rare": false}
+	var d: Dictionary = R["field"]["minibosses"][id]
+	return {"typeId": d["type"], "miniId": id, "name": d["name"], "level": int(d["level"]), "isGuardian": false, "rare": true, "mods": d["mods"], "minQuality": d["minQuality"]}
+
+func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone := "kiyi") -> Dictionary:
 	var rng := EdinRng.new(seed)
-	var fd := EdinField.new(R, save, "kiyi", rng)
+	var fd := EdinField.new(R, save, zone, rng)
 	var P: Dictionary = R["field"]["player"]; var M: Dictionary = R["field"]["monster"]
-	var keys := []
-	for i in cnt:
+	var keys := []; var drink := 0.0
+	for i in monsters.size():
 		var k := "m%d" % i
-		fd.engage(k, {"typeId": mid, "level": mlv, "isGuardian": false, "rare": false})
-		keys.append(k)
+		fd.engage(k, monsters[i]); keys.append(k)
+	var cap := 120.0 if EdinField.tier(monsters[0]) == "monster" else 300.0
 	var st := {}
 	for k in keys: st[k] = {"next": APPROACH + float(M["firstAttackDelay"]) + rng.range_f(0.0, float(M["attackInterval"]) * 0.5), "pending": null}
 	var t := 0.0; var busy := APPROACH; var heavy_cd := 0.0; var dodge_cd := 0.0; var iframe_until := -1.0
 	var sched = null   # bekleyen ağır vuruş / nefes: {at, kind, key}
 	var oz := 0.0
-	while t < 120.0:
+	while t < cap:
 		t += DT
 		fd.tick(DT)
 		for res in fd.results: if res["winner"] == "player": oz += res["oz"]
@@ -54,6 +69,7 @@ func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int, ge
 		var alive := fd.engaged_keys()
 		if alive.is_empty(): return {"win": true, "t": t, "hp": save["creature"]["hp"] / max_hp(save), "oz": oz}
 		var target: String = alive[0]
+		if t >= drink and fd.player["hp"] < fd.player["maxHp"] * 0.45 and EdinCamp.belt_count(save, "can_iksiri") > 0: fd.use_item("can_iksiri"); drink = t + float(R["field"]["world"]["itemCooldownSec"])
 		# bekleyen oyuncu vuruşu
 		if sched != null and t >= sched["at"]:
 			if sched["kind"] == "heavy": fd.player_attack(sched["key"] if fd.foes.has(sched["key"]) and not fd.foes[sched["key"]]["done"] else target, "heavy")
@@ -67,7 +83,7 @@ func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int, ge
 				if not fd.enemy_ready(k): s["next"] = t + 0.5; continue
 				var intent := fd.enemy_intent(k)
 				var tele := intent != "quick"
-				s["pending"] = {"intent": intent, "at": t + (float(M["telegraphTime"]) if tele else float(M["biteWindup"])), "tele": tele,
+				s["pending"] = {"intent": intent, "at": t + (float(fd.pick_pattern(k, intent)["sure"]) if tele else float(fd.params(fd.foes[k]["b"]["monster"])["biteWindup"])), "tele": tele,
 					"dodge": tele and rng.chance(skill)}
 			elif s["pending"] != null and t >= s["pending"]["at"]:
 				var p: Dictionary = s["pending"]
@@ -75,7 +91,7 @@ func fight(lv: int, mid: String, mlv: int, cnt: int, skill: float, seed: int, ge
 				fd.enemy_strike(k, p["intent"], hit)
 				if not hit and p["tele"]: fd.dodged_telegraph(k)
 				s["pending"] = null
-				s["next"] = t + float(M["attackInterval"]) * rng.range_f(0.8, 1.2)
+				if fd.foes.has(k): s["next"] = t + fd.attack_interval(k) * rng.range_f(0.8, 1.2)
 		if fd.player == null: continue
 		# oyuncu: önce telgraftan kaçınma
 		if t >= dodge_cd:

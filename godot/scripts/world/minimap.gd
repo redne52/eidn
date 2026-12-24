@@ -1,4 +1,4 @@
-# Edin — Mini harita (kuzey yukarı) ve büyük harita. İkisi de aynı pişirilmiş görüntüyü (assets/kiyi/mini.png) kullanır.
+# Edin — Mini harita (kuzey yukarı) ve büyük harita. İkisi de aynı pişirilmiş görüntüyü (assets/<bölge>/mini.png) kullanır.
 extends Control
 
 var main
@@ -11,7 +11,7 @@ var _acc := 0.0
 
 func setup(m, is_big: bool) -> void:
 	main = m; big = is_big; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tex_rect = TextureRect.new(); tex_rect.texture = load("res://assets/kiyi/mini.png"); tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tex_rect = TextureRect.new(); tex_rect.texture = load("res://assets/%s/mini.png" % main.ZONE); tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/harita.gdshader"); tex_rect.material = mat; tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(tex_rect)
 	if big: mat.set_shader_parameter("daire", false); mat.set_shader_parameter("genis", 1.0); span = 240.0
 	else: mat.set_shader_parameter("genis", span / 240.0)
@@ -41,10 +41,11 @@ func _paint() -> void:
 	if ex:
 		for it in ex.items:
 			if it["kind"] == "node" and not big and EdinCamp.node_ready(main.save, it["id"]): dot.call(it["pos"], Color(0.5, 1.0, 0.45), 2.6)
+			elif it["kind"] == "pass": ic.call(it["pos"], "kapi", EdinUi.ALTIN, 15 * k)
 			elif it["kind"] == "camp": ic.call(it["pos"], "alev", Color(1.0, 0.6, 0.2), 15 * k)
 			elif it["kind"] == "chest" and not (it["id"] in main.save["kesif"]["sandik"]) and (it["pos"] as Vector3).distance_to(main.player.global_position) < 40: ic.call(it["pos"], "canta", EdinUi.ALTIN, 13 * k)
 	for e in main.enemies:
-		if e.alive and e.state != "dying" and (not big or main.player.global_position.distance_to(e.global_position) < 60): dot.call(e.global_position, Color(1.0, 0.25, 0.15), 3.2 * k)
+		if e.alive and e.state != "dying" and (not big or main.player.global_position.distance_to(e.global_position) < 60): dot.call(e.global_position, Color(1.0, 0.25, 0.15), (5.4 if e.boss else 3.2) * k)
 	if ex and ex.quest_pos != Vector3.INF:
 		var q := _at(ex.quest_pos); var c := size * 0.5
 		if not big and q.distance_to(c) > R - 12: q = c + (q - c).normalized() * (R - 12)
@@ -54,6 +55,6 @@ func _paint() -> void:
 	over.draw_texture_rect(EdinUi.icon("ok"), Rect2(-Vector2.ONE * (s2 * 0.5 + 2), Vector2.ONE * (s2 + 4)), false, Color(0, 0, 0, 0.9)); over.draw_texture_rect(EdinUi.icon("ok"), Rect2(-Vector2.ONE * s2 * 0.5, Vector2.ONE * s2), false, Color.WHITE); over.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if big:
 		for p in main.world.layout["pois"]:
-			var known: bool = p["id"] in main.save["kesif"]["yer"]; var at := _at(main.world.on_ground(p["pos"])); var f := EdinUi.bold_font(); var t: String = String(p["name"]).split(" — ")[0].replace(" (gizli)", "") if known else "?"
+			var known: bool = EdinCamp.place_key(main.ZONE, p["id"]) in main.save["kesif"]["yer"]; var at := _at(main.world.on_ground(p["pos"])); var f := EdinUi.bold_font(); var t: String = String(p["name"]).split(" — ")[0].replace(" (gizli)", "") if known else "?"
 			over.draw_string_outline(f, at + Vector2(-90, 26), t, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 6, Color(0.05, 0.03, 0.02, 0.95)); over.draw_string(f, at + Vector2(-90, 26), t, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, EdinUi.KREM if known else EdinUi.SOLUK)
 	else: over.draw_texture_rect(EdinUi.icon("pusula"), Rect2(-Vector2.ONE * 9, size + Vector2.ONE * 18), false)

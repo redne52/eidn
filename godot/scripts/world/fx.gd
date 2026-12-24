@@ -28,13 +28,13 @@ static func particles(texname: String, n: int, life: float, col: Color, size: fl
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.randomness = 0.6; p.gravity = Vector3.ZERO; p.spread = 180.0
 	p.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 8, 8)); return p
 
-static func fire(s: float) -> Node3D:
-	var root := Node3D.new()
+static func fire(s: float, blue := false) -> Node3D:
+	var root := Node3D.new(); var hot := Color(0.3, 0.7, 1.0) if blue else Color(1.0, 0.62, 0.18)
 	var f := particles("alev", 16, 0.75, Color.WHITE, 0.85 * s); f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; f.emission_sphere_radius = 0.2 * s
 	f.direction = Vector3.UP; f.spread = 8; f.initial_velocity_min = 0.7 * s; f.initial_velocity_max = 1.6 * s; f.angle_max = 360; f.angular_velocity_max = 60
-	f.scale_amount_curve = curve([0.7, 1.0, 0.35]); f.color_ramp = ramp([Color(1, 0.75, 0.25, 0), Color(1, 0.62, 0.18, 0.75), Color(1, 0.28, 0.05, 0.5), Color(0.4, 0.05, 0.02, 0)]); root.add_child(f)
-	var e := particles("parlama", 8, 1.8, Color(1, 0.6, 0.2), 0.07); e.direction = Vector3.UP; e.spread = 25; e.initial_velocity_min = 0.8; e.initial_velocity_max = 1.7; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; e.emission_sphere_radius = 0.25 * s; root.add_child(e)
-	var g := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 2.6 * s; g.mesh = q; var gm: StandardMaterial3D = mat("parlama").duplicate(); gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; gm.albedo_color = Color(1, 0.5, 0.15, 0.28)
+	f.scale_amount_curve = curve([0.7, 1.0, 0.35]); f.color_ramp = ramp([Color(hot, 0), Color(hot, 0.75), Color(0.12, 0.3, 1.0, 0.5) if blue else Color(1, 0.28, 0.05, 0.5), Color(0.05, 0.02, 0.4, 0) if blue else Color(0.4, 0.05, 0.02, 0)]); root.add_child(f)
+	var e := particles("parlama", 8, 1.8, hot, 0.07); e.direction = Vector3.UP; e.spread = 25; e.initial_velocity_min = 0.8; e.initial_velocity_max = 1.7; e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; e.emission_sphere_radius = 0.25 * s; root.add_child(e)
+	var g := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * 2.6 * s; g.mesh = q; var gm: StandardMaterial3D = mat("parlama").duplicate(); gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; gm.albedo_color = Color(hot, 0.28)
 	g.material_override = gm; g.position.y = 0.4 * s; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(g)
 	return root
 
@@ -73,3 +73,42 @@ static func ring(parent: Node, at: Vector3, col: Color, from: float, to: float, 
 	var mi := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2.ONE; mi.mesh = q; var m: StandardMaterial3D = mat("halka", true, false).duplicate(); m.albedo_color = col
 	mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi); mi.global_position = at + Vector3(0, 0.08, 0); mi.scale = Vector3.ONE * from
 	var tw := mi.create_tween(); tw.tween_property(mi, "scale", Vector3.ONE * to, dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); tw.parallel().tween_property(m, "albedo_color:a", 0.0, dur); tw.tween_callback(mi.queue_free)
+
+const TUR := {"zehir": Color(0.45, 1.0, 0.2), "ates": Color(1.0, 0.5, 0.12), "su": Color(0.3, 0.72, 1.0), "toprak": Color(0.95, 0.72, 0.42), "yildirim": Color(0.62, 0.78, 1.0), "ruzgar": Color(0.85, 0.95, 1.0), "ruh": Color(0.72, 0.45, 1.0)}
+
+## Telgraflı saldırının isabet görüntüsü (biçime ve türe göre)
+static func strike(parent: Node, p: Dictionary, body: float) -> void:
+	var s: Dictionary = p["p"]; var tur: String = s.get("tur", ""); var col: Color = TUR.get(tur, Color(1.0, 0.7, 0.4)); var o: Vector3 = p["origin"]; var dir: Vector3 = p["dir"]
+	match s["sekil"]:
+		"hedef": for c in p["pts"]: _blast(parent, c, tur, col, float(s["r"]))
+		"daire", "halka":
+			var r := float(s["r"]); ring(parent, o, Color(col, 0.95), r * 0.4, r * 2.1, 0.45); ring(parent, o, Color(1, 1, 1, 0.5), r * 0.2, r * 1.7, 0.3); dust(parent, o, 16, 1.0 + r * 0.25)
+			var n := 6 if r < 6.0 else 9
+			for i in n: var a := TAU * i / n; var k := r * (0.62 if s["sekil"] == "daire" else 0.75); _puff(parent, o + Vector3(cos(a), 0, sin(a)) * k, tur, col, 0.9 + r * 0.06)
+		"koni":
+			var tex := "alev" if tur in ["ates", "zehir", "ruh"] else ("parlama" if tur in ["su", "yildirim"] else "duman")
+			burst(parent, o + dir * (0.8 + body) + Vector3(0, 0.9 + body * 0.5, 0), tex, 46, 0.7, [Color(col.lightened(0.5), 0.9), Color(col, 0.75), Color(col.darkened(0.5), 0)], 1.3, float(s["r"]) * 1.3, float(s["r"]) * 2.1, 0.6, tex != "duman", dir, float(s["aci"]) * 0.42)
+		_: if tur != "": _puff(parent, o + dir * float(s["boy"]) * 0.7, tur, col, 1.4)
+
+static func _puff(parent: Node, at: Vector3, tur: String, col: Color, k: float) -> void:
+	if tur in ["ates", "zehir", "ruh"]: burst(parent, at + Vector3(0, 0.3, 0), "alev", 9, 0.6, [Color(col.lightened(0.4), 0.9), Color(col, 0.7), Color(col.darkened(0.6), 0)], 0.9 * k, 1.0, 3.5, 2.5)
+	elif tur in ["su", "yildirim"]: burst(parent, at + Vector3(0, 0.2, 0), "parlama", 10, 0.5, [Color.WHITE, col, Color(col, 0)], 0.35 * k, 2.0, 6.0, -9.0)
+	else: dust(parent, at, 5, k)
+
+static func _blast(parent: Node, at: Vector3, tur: String, col: Color, r: float) -> void:
+	ring(parent, at, Color(col, 0.9), r * 0.5, r * 2.2, 0.4)
+	if tur == "yildirim": bolt(parent, at, col)
+	else: burst(parent, at + Vector3(0, 0.3, 0), "alev", 20, 0.7, [Color(col.lightened(0.5), 1), Color(col, 0.8), Color(col.darkened(0.6), 0)], 1.2, 2.0, 5.0, 3.0, true, Vector3.UP, 55.0)
+	flash(parent, at + Vector3(0, 0.8, 0), "parlama", col, r * 2.4, 0.25)
+
+## Gökten inen yıldırım: kırık çizgi şerit
+static func bolt(parent: Node, at: Vector3, col: Color) -> void:
+	var m := ImmediateMesh.new(); var mt: StandardMaterial3D = mat("parlama", true, false).duplicate(); mt.albedo_texture = null; mt.albedo_color = Color(col.lightened(0.5), 1.0)
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, mt); var off := Vector3.ZERO
+	for i in 11:
+		var y := 16.0 * (1.0 - i / 10.0); var w := 0.10 + 0.12 * (i / 10.0)
+		off = Vector3.ZERO if i == 10 else Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9)) * (y / 16.0 + 0.25)
+		m.surface_set_color(Color.WHITE); m.surface_add_vertex(off + Vector3(-w, y, w * 0.5)); m.surface_set_color(Color.WHITE); m.surface_add_vertex(off + Vector3(w, y, -w * 0.5))
+	m.surface_end(); var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi); mi.global_position = at
+	var tw := mi.create_tween(); tw.tween_property(mt, "albedo_color:a", 0.25, 0.06); tw.tween_property(mt, "albedo_color:a", 1.0, 0.04); tw.tween_property(mt, "albedo_color:a", 0.0, 0.22); tw.tween_callback(mi.queue_free)
+	burst(parent, at + Vector3(0, 0.2, 0), "parlama", 14, 0.45, [Color.WHITE, col, Color(col, 0)], 0.25, 4.0, 9.0, -14.0)

@@ -72,9 +72,11 @@ static func roll_drop(R: Dictionary, save: Dictionary, monster: Dictionary, rng:
 	var plv := int(save["creature"]["level"])
 	var mlv := int(monster["level"])
 	var guardian: bool = bool(monster.get("isGuardian", false))
-	if plv - mlv >= int(gg["noDropLevelDiff"]): return null           # Dwar kuralı: çok düşük canavar eşya düşürmez
-	if not guardian and not rng.chance(float(gg["dropChance"])): return null
-	var quality := roll_quality(R, rng, guardian)
+	if plv - mlv >= int(gg["noDropLevelDiff"]) and not guardian and not monster.has("minQuality"): return null           # Dwar kuralı: çok düşük canavar eşya düşürmez
+	var least: String = monster.get("minQuality", "")                 # ara patron: eşya kesin düşer, en az bu kalitede
+	if not guardian and least == "" and not rng.chance(float(gg["dropChance"])): return null
+	var quality := roll_quality(R, rng, guardian or least != "")
+	if least != "" and QUALITY_ORDER.find(quality) < QUALITY_ORDER.find(least): quality = least
 	var base_id: String = list[rng.int_range(0, list.size() - 1)]
 	var set_id := ""
 	var slot: String = gg["bases"][base_id]["slot"]
@@ -132,6 +134,34 @@ static func item_stats(R: Dictionary, it: Dictionary) -> Dictionary:
 	for st in it["main"]: out[st] = out.get(st, 0.0) + float(it["main"][st]) * k
 	for a in it["affixes"]: out[a["stat"]] = out.get(a["stat"], 0.0) + float(a["value"])
 	return out
+
+## Eşyanın bu seviyede ne kadar işe yaradığı: özellikler, ejderhanın o özellikteki temel değerine oranlanıp toplanır (kırık: 0)
+static func score(R: Dictionary, save: Dictionary, it: Dictionary) -> float:
+	var st := item_stats(R, it); var x := 0.0; var lv := int(save["creature"]["level"])
+	for k in st: x += float(st[k]) / maxf(0.001, ref_stat(R, k, lv))
+	return x
+
+## Çantadaki eşya, yuvasındakinden daha iyi ve kuşanılabilir mi
+static func is_upgrade(R: Dictionary, save: Dictionary, it: Dictionary) -> bool:
+	if int(it["level"]) > int(save["creature"]["level"]) or int(it["dur"]) <= 0: return false
+	var uid = ensure(save)["equipped"].get(it["slot"]); if uid == it["uid"]: return false
+	var cur = find(save, uid) if uid else null
+	return score(R, save, it) > (score(R, save, cur) if cur != null else 0.0) + 0.005
+
+## Her yuvaya en iyi parçayı kuşandırır; değişen yuva sayısını döndürür (set bonusu hesaba katılmaz)
+static func equip_best(R: Dictionary, save: Dictionary) -> int:
+	var n := {}
+	for it in bag_items(save).duplicate(): if is_upgrade(R, save, it) and equip(R, save, it["uid"]) == "": n[it["slot"]] = true
+	return n.size()
+
+## Çantadaki (takılı olmayan, güçlendirilmemiş) verilen kalitelerdeki parçaları topluca parçalar
+static func dismantle_all(R: Dictionary, save: Dictionary, qualities: Array) -> Dictionary:
+	var got := {}; var n := 0
+	for it in bag_items(save).duplicate():
+		if not it["quality"] in qualities or int(it.get("plus", 0)) > 0 or is_upgrade(R, save, it): continue
+		var r := dismantle(R, save, it["uid"])
+		if r["ok"]: n += 1; for m in r["materials"]: got[m] = int(got.get(m, 0)) + int(r["materials"][m])
+	return {"count": n, "materials": got}
 
 ## Set durumu: {set_id: {count, tier(0/2/4/6), mult}}
 static func set_state(R: Dictionary, save: Dictionary) -> Dictionary:

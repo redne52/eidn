@@ -47,7 +47,7 @@ spit = dist(spline([(186, 132), (194, 126), (199, 118), (204, 110), (208, 102), 
 wob = noise(9, 1) * 2.6 + noise(3, 2) * .8
 west = T['ridge']['west'] + wob - xx; north = T['ridge']['north'] + wob - zz; south = zz - (T['ridge']['south'] + noise(12, 3) * 1.5)
 # kuzeydoğuda Bozkır geçidi: kayalıkta boğaz
-gec = [m for m in L['minor'] if m['kind'] == 'gecit'][0]['pos']; gap = smooth(9, 4, np.hypot(xx - gec[0] + 6, np.maximum(0, zz - gec[1]) * 0))
+gec = [m for m in L['minor'] if m['kind'] == 'gecit'][0]['pos']; gap = smooth(9, 4, np.hypot(xx - gec[0] + 14, np.maximum(0, zz - gec[1]) * 0))
 north = north - gap * smooth(-40, 10, zz + 40) * 14
 
 # ---------------- yükseklik
@@ -100,7 +100,7 @@ for m in L['minor']:
     x, z = m['pos']
     if m['kind'] == 'sandik': add('sandik', x, z, .6, r=.7, tip=m['type'])
     elif m['kind'] == 'sunak': add('sunak', x, z, .3, r=1.2)
-    elif m['kind'] == 'gecit': add('gecit', x - 6, z, 0); block[(zz < z + 1.5) & (np.abs(xx - x + 6) < 9)] = True
+    elif m['kind'] == 'gecit': add('gecit', x - 14, z, 0); block[(zz < z + 1.5) & (np.abs(xx - x + 14) < 9)] = True
 for tid, (ox, oz) in {'lamassu_tepesi': (4, 3), 'nehir_magarasi': (1.5, -4), 'sazlik_koyu': (4, -4), 'zigurat_etegi': (7, 4), 'lahmu_alani': (-9, 6)}.items():
     p = POI[tid]['pos']; add('tablet', p[0] + ox, p[1] + oz, .5, r=.45, tip=tid)
 add('magara', cave[0] + 7.5, cave[1] - 16.0, -.35); box(cave[0] + 7.5, cave[1] - 16.5, 7, 5, -.35)

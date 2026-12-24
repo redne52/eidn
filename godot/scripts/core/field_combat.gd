@@ -37,16 +37,51 @@ func _make_player() -> Dictionary:
 
 ## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
 func engage(key: String, monster: Dictionary) -> Dictionary:
-	if foes.has(key): return foes[key]["b"]
+	if foes.has(key) and not foes[key]["done"]: return foes[key]["b"]   # biten savaşın kaydı yeniden kullanılmaz (yeniden doğan canavar)
 	if player == null: player = _make_player(); dead = false
 	var tutorial: bool = not save["flags"].get("firstFightDone", false)
-	var hp_mult: float = float(F["monster"]["hpMult"])
-	var enemy := cb.make_combatant({"kind": "monster", "id": monster["typeId"], "level": int(monster["level"]), "mods": {"hp": hp_mult}})
+	var mods := {"hp": float(params(monster)["hpMult"])}
+	if tier(monster) != "monster":   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
+		var own: Dictionary = cb.find_monster_def(monster["typeId"])["def"].get("mods", {}); var ex: Dictionary = monster.get("mods", {})
+		for k in ["hp", "atk", "def", "cev", "krit", "blok"]:
+			var v: float = float(own.get(k, 1.0)) * float(ex.get(k, 1.0)) * (mods["hp"] if k == "hp" else 1.0)
+			if v != 1.0: mods[k] = v
+	var enemy := cb.make_combatant({"kind": "guardian" if monster.get("isGuardian", false) else "monster", "id": monster["typeId"], "level": int(monster["level"]), "mods": mods})
+	if monster.has("name"): enemy["name"] = monster["name"]
 	save["stats"]["fights"] = int(save["stats"].get("fights", 0)) + 1
 	var b := cb.start_battle(player, enemy, {"rng": rng, "tutorial": tutorial, "belt": fr.belt_map(save)})
 	b["monster"] = monster
 	foes[key] = {"b": b, "e": enemy, "t0": time, "counter_until": -1.0, "stunned_until": -1.0, "done": false}
 	return b
+
+## Canavarın sınıfı: "monster", "miniboss" ya da "guardian"; saha değerleri field.monster üstüne o sınıfınki yazılarak bulunur
+static func tier(m: Dictionary) -> String: return "guardian" if m.get("isGuardian", false) else ("miniboss" if m.has("miniId") else "monster")
+func params(m: Dictionary) -> Dictionary: return tier_params(R, tier(m))
+static func tier_params(rules: Dictionary, t: String) -> Dictionary:
+	var d: Dictionary = rules["field"]["monster"]
+	if t != "monster": d = d.duplicate(); d.merge(rules["field"][t], true)
+	return d
+
+## Bekçi ya da ara patron öfkeli mi (canı ai.guardianRageBelowHp altında)
+func raged(key: String) -> bool:
+	if not foes.has(key) or tier(foes[key]["b"]["monster"]) == "monster": return false
+	var e: Dictionary = foes[key]["e"]; return e["hp"] < e["maxHp"] * float(R["ai"]["guardianRageBelowHp"])
+
+func attack_interval(key: String) -> float:
+	var p := params(foes[key]["b"]["monster"]); return float(p["attackInterval"]) * (float(p["rageIntervalMult"]) if raged(key) else 1.0)
+
+## Telgraflı saldırının biçimi (field.patterns): bitirici ve öfke kalıpları ayrı seçilir
+func pick_pattern(key: String, intent: String) -> Dictionary:
+	var m: Dictionary = foes[key]["b"]["monster"]; var F2: Dictionary = F["patterns"]; var M: Dictionary = params(m)
+	var list: Array = F2.get(m.get("miniId", m["typeId"]), F2.get(m["typeId"], [])); var pool := []; var w := 0.0
+	var fin := intent == "finisher" and list.any(func(p): return p.get("bitirici", false))
+	for p in list:
+		if bool(p.get("bitirici", false)) != fin or (p.get("ofke", false) and not raged(key)): continue
+		pool.append(p); w += float(p["agirlik"])
+	if pool.is_empty(): return {"sekil": "cizgi", "boy": M["telegraphLength"], "en": M["telegraphWidth"], "sure": M["telegraphTime"], "atil": M["lungeDistance"]}
+	var x := rng.next() * w
+	for p in pool: x -= float(p["agirlik"]); if x <= 0.0: return p
+	return pool[-1]
 
 func engaged_keys() -> Array:
 	return foes.keys().filter(func(k): return not foes[k]["done"])
@@ -140,9 +175,10 @@ func dodged_telegraph(key: String) -> void:
 ## Canavarın sıradaki saldırısı (v2 _plan_enemy ile aynı kurallar): "quick", "heavy" (telgraflı) ya da "finisher" (telgraflı)
 func enemy_intent(key: String) -> String:
 	var e: Dictionary = foes[key]["e"]; var b: Dictionary = foes[key]["b"]; var k: Dictionary = R["combat2"]
-	var at = k["enemy"]["finisherAt"]["monster"]
+	var at = k["enemy"]["finisherAt"]["guardian" if e["kind"] == "guardian" else "monster"]
 	if e["points"] >= at: return "finisher"
 	var tc: float = k["telegraphChanceTutorial"] if b["tutorial"] else k["telegraphChance"]
+	if tier(b["monster"]) != "monster": tc = float(params(b["monster"])["telegraphChance"])
 	return "heavy" if rng.chance(tc) else "quick"
 
 ## Sersem canavar bir saldırısını kaçırır (v2'de sırasını kaybeder). true: saldırabilir.

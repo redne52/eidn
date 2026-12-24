@@ -5,6 +5,8 @@ var hp := 1.0; var max_hp := 1.0; var lag := 1.0
 var level := 1; var title := ""; var oz := 0.0; var oz_max := 1.0
 var pts := 0; var pts_max := 5
 var foe_name := ""; var foe := 0.0; var foe_lag := 1.0; var foe_col := Color.WHITE; var foe_warn := false; var foe_a := 0.0
+var boss := false; var rage := false   # patron: geniş çubuk, yarıda öfke çizgisi
+var _boss_w := 380.0
 var _hp_show := 1.0
 var _ring: Texture2D
 var _pip: Texture2D
@@ -29,6 +31,7 @@ func _bar(r: Rect2, f: float, lg: float, col: Color, skew := 8.0) -> void:
 
 func _text(p: Vector2, t: String, s: int, col: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0, title_f := false) -> void:
 	var f := EdinUi.title_font() if title_f else EdinUi.bold_font()
+	if title_f: t = EdinUi.title_text(t)
 	draw_string_outline(f, p, t, al, w, s, 6, Color(0.04, 0.02, 0.01, 0.9)); draw_string(f, p, t, al, w, s, col)
 
 func _draw() -> void:
@@ -45,6 +48,9 @@ func _draw() -> void:
 		draw_texture_rect(_pip, Rect2(p + Vector2(12, 12) - Vector2(12, 12) * k, Vector2(24, 24) * k), false, Color(0.55, 0.38, 0.2))
 		draw_texture_rect(_pip, Rect2(p + Vector2(12, 12) - Vector2(9, 9) * k, Vector2(18, 18) * k), false, Color(1.0, 0.42, 0.08) if on else Color(0.10, 0.06, 0.05))
 	if foe_a > 0.01:
-		var w := 380.0; var x := (size.x - w) * 0.5; draw_set_transform(Vector2.ZERO, 0, Vector2.ONE); modulate.a = 1.0
-		_text(Vector2(x, 38), foe_name, 20, Color(foe_col, foe_a), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-		if foe_a > 0.5: _bar(Rect2(x, 48, w, 13), foe, foe_lag, Color(0.95, 0.45, 0.1) if foe_warn else Color(0.72, 0.12, 0.10), 0.0)
+		if foe_name != "": _boss_w = clampf(size.x - 730.0, 420.0, 680.0) if boss else 380.0   # sol gösterge ile sağ düğmelerin arası
+		var big := _boss_w > 400.0; var w := _boss_w; var x := (size.x - w) * 0.5 + (16.0 if big else 0.0); draw_set_transform(Vector2.ZERO, 0, Vector2.ONE); modulate.a = 1.0
+		if big: _text(Vector2(x, 40), foe_name, 27, Color(1.0, 0.42, 0.25, foe_a) if rage else Color(EdinUi.ALTIN, foe_a), HORIZONTAL_ALIGNMENT_CENTER, w, true)
+		else: _text(Vector2(x, 38), foe_name, 20, Color(foe_col, foe_a), HORIZONTAL_ALIGNMENT_CENTER, w, true)
+		if foe_a > 0.5: _bar(Rect2(x, 52 if big else 48, w, 18 if big else 13), foe, foe_lag, Color(0.95, 0.45, 0.1) if foe_warn else (Color(0.95, 0.16, 0.08) if rage else Color(0.72, 0.12, 0.10)), 0.0)
+		if big and foe_a > 0.5: draw_rect(Rect2(x + w * 0.5 - 1, 51, 2, 20), Color(1.0, 0.85, 0.55, 0.85))

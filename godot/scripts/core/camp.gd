@@ -17,6 +17,9 @@ static func ensure(save: Dictionary) -> Dictionary:
 	for k in ["yer", "tablet", "sandik"]: if not d.get(k) is Array: d[k] = []
 	for k in ["anahtar", "yatirdi"]: d[k] = bool(d.get(k, false))
 	d["gorev"] = int(d.get("gorev", 0))
+	for k in ["gorevler", "zafer", "mini", "defter"]: if not d.get(k) is Dictionary: d[k] = {}   # bölge görev sırası, bölge zaferi, ara patron {yenildi, kalan}, canavar defteri
+	if not d.get("anahtarlar") is Array: d["anahtarlar"] = []
+	for k in ["bitti", "final"]: d[k] = bool(d.get(k, false))
 	return d
 
 # ---------------------------------------------------------------- kaynak
@@ -120,42 +123,96 @@ static func belt_count(save: Dictionary, id: String) -> int:
 
 # ---------------------------------------------------------------- sandık
 ## Sandık bir kez açılır. Dönen: {why} ya da {item, sekel, key}
-static func open_chest(R: Dictionary, save: Dictionary, id: String, kind: String, rng: EdinRng) -> Dictionary:
+static func open_chest(R: Dictionary, save: Dictionary, id: String, kind: String, rng: EdinRng, zone := "kiyi") -> Dictionary:
 	var k := ensure(save); var def: Dictionary = R["field"]["world"]["chests"][kind]
 	if id in k["sandik"]: return {"why": "Sandık boş."}
-	if def.get("needsKey", false) and not k["anahtar"]: return {"why": "Sandık mühürlü. Anahtarı nehir mağarasında ara."}
+	var kz: String = def.get("key", "")     # boş: Kıyı anahtarı
+	if def.get("needsKey", false) and not (k["anahtar"] if kz == "" else kz in k["anahtarlar"]): return {"why": "Sandık mühürlü. Anahtarı nehir mağarasında ara." if kz == "" else "Sandık mühürlü. Anahtarı bu bölgedeki diğer sandıkta ara."}
 	if EdinGear.bag_full(R, save): return {"why": "Çantan dolu."}
-	var bases: Array = R["gear"]["bases"].keys(); var base: String = bases[rng.int_range(0, bases.size() - 1)]
+	var bases := []                         # bölgenin canavar ve bekçi eşyaları
+	for z in R["zones"]: if z["id"] == zone: for m in z["monsters"] + [z["guardian"]]: bases.append_array(R["gear"]["monsterItems"].get(m["id"], []))
+	var base: String = bases[rng.int_range(0, bases.size() - 1)]
 	var it := EdinGear.make_item(R, save, base, int(save["creature"]["level"]), def["quality"], rng)
 	EdinGear.add_item(R, save, it); save["sekel"] = int(save["sekel"]) + int(def["sekel"]); k["sandik"].append(id)
 	var gives_key: bool = not def.get("needsKey", false)
-	if gives_key: k["anahtar"] = true
+	if gives_key:
+		if kz == "": k["anahtar"] = true
+		else: k["anahtarlar"].append(kz)
 	return {"item": it, "sekel": int(def["sekel"]), "key": gives_key}
 
-# ---------------------------------------------------------------- görevler (sıralı; ödül bir kez)
-const QUESTS := ["ilk_av", "ilk_yatirim", "kamp", "ilk_ekipman", "tabletler", "muhur", "suruler"]
+# ---------------------------------------------------------------- yer ve zafer kaydı
+## Yer adı: Kıyı'nınkiler eski kayıtlarla aynı kalır; diğer bölgelerde başına bölge eklenir
+static func place_key(zone: String, id: String) -> String: return id if zone == "kiyi" else zone + ":" + id
+
+## Sahada zafer: bölge sayacı, canavar defteri; ara patronda ek şekel ve yeniden doğma süresi. Dönen: ek şekel
+static func on_win(R: Dictionary, save: Dictionary, zone: String, m: Dictionary) -> int:
+	var k := ensure(save); var id: String = m.get("miniId", m["typeId"])
+	k["zafer"][zone] = _i(k["zafer"], zone) + 1; k["defter"][id] = _i(k["defter"], id) + 1
+	if not m.has("miniId"): return 0
+	var d: Dictionary = R["field"]["minibosses"][id]; k["mini"][id] = {"yenildi": true, "kalan": float(d["respawnSeconds"])}
+	save["sekel"] = int(save["sekel"]) + int(d["sekel"]); return int(d["sekel"])
+
+static func mini_beaten(save: Dictionary, id: String) -> bool: return bool((ensure(save)["mini"].get(id, {}) as Dictionary).get("yenildi", false))
+static func guardian_beaten(save: Dictionary, id: String) -> bool: return bool(((save["guardians"] if save.get("guardians") is Dictionary else {}).get(id, {}) as Dictionary).get("defeated", false))
+static func boss_left(save: Dictionary, id: String, mini: bool) -> float:
+	var d: Dictionary = (ensure(save)["mini"] if mini else (save["guardians"] if save.get("guardians") is Dictionary else {})).get(id, {})
+	return float(d.get("kalan" if mini else "respawnLeft", 0.0))
+
+## Zaman geçer: bekçi ve ara patronların dönüş süresi, yaralılık
+static func pass_time(save: Dictionary, dt: float) -> void:
+	for d in ensure(save)["mini"].values(): d["kalan"] = maxf(0.0, float(d.get("kalan", 0)) - dt)
+	if save.get("guardians") is Dictionary: for d in save["guardians"].values(): if d is Dictionary: d["respawnLeft"] = maxf(0.0, float(d.get("respawnLeft", 0)) - dt)
+	for c in save.get("roster", []) + [save["creature"]]: if c.get("woundedLeft") is float or c.get("woundedLeft") is int: c["woundedLeft"] = maxf(0.0, float(c["woundedLeft"]) - dt)
+
+static func wounded(save: Dictionary) -> bool: return float(save["creature"].get("woundedLeft", 0) if save["creature"].get("woundedLeft") != null else 0) > 0.0
+
+## Bölgeye girilebilir mi ("" ise evet). world.js canEnterZone ile aynı: açık olmalı; yaralıyken yalnız ilk bölge
+static func can_enter(R: Dictionary, save: Dictionary, zone: String) -> String:
+	if not zone in save["unlockedZones"]: return "Bu bölge henüz kapalı. Önceki bölgenin bekçisini yen."
+	return "Yaralısın. İyileşince gidebilirsin (%d sn)." % int(ceil(float(save["creature"]["woundedLeft"]))) if zone != R["zones"][0]["id"] and wounded(save) else ""
+
+# ---------------------------------------------------------------- görevler (her bölgede sıralı; ödül bir kez)
+const QUESTS := ["ilk_av", "ilk_yatirim", "kamp", "ilk_ekipman", "tabletler", "muhur", "suruler", "basmu_ana", "lahmu"]
+const ZONE_QUESTS := {"bozkir": ["boz_kamp", "boz_av", "boz_tablet", "boz_muhur", "boz_reis", "anzu"], "derin": ["der_kamp", "der_av", "der_tablet", "der_muhur", "der_kralice", "usumgallu", "son_kapi"]}
 
 static func quest_progress(R: Dictionary, save: Dictionary, id: String) -> Array:   # [şimdi, hedef]
-	var k := ensure(save); var wins := int(save["stats"].get("wins", 0))
+	var k := ensure(save); var wins := int(save["stats"].get("wins", 0)); var W: Dictionary = R["field"]["world"]; var cnt := int((W["quests"].get(id, {}) as Dictionary).get("count", 1))
+	var tabs := func(z: String) -> int: return k["tablet"].filter(func(t): return t in W["tablets"][z]).size()
 	match id:
 		"ilk_av": return [mini(wins, 1), 1]
 		"ilk_yatirim": return [int(k["yatirdi"]), 1]
 		"kamp": return [int("kamp" in k["yer"]), 1]
 		"ilk_ekipman": return [mini(1, EdinGear.equipped_items(save).size()), 1]
-		"tabletler": return [k["tablet"].size(), int(R["field"]["world"]["quests"][id]["count"])]
+		"tabletler": return [tabs.call("kiyi"), cnt]
 		"muhur": return [int("muhurlu" in k["sandik"]), 1]
-		"suruler": return [mini(wins, int(R["field"]["world"]["quests"][id]["count"])), int(R["field"]["world"]["quests"][id]["count"])]
+		"suruler": return [mini(wins, cnt), cnt]
+		"boz_kamp": return [int("bozkir:kamp" in k["yer"]), 1]
+		"der_kamp": return [int("derin:kamp" in k["yer"]), 1]
+		"boz_av": return [mini(_i(k["zafer"], "bozkir"), cnt), cnt]
+		"der_av": return [mini(_i(k["zafer"], "derin"), cnt), cnt]
+		"boz_tablet": return [tabs.call("bozkir"), cnt]
+		"der_tablet": return [tabs.call("derin"), cnt]
+		"boz_muhur": return [int("bozkir_muhurlu" in k["sandik"]), 1]
+		"der_muhur": return [int("derin_muhurlu" in k["sandik"]), 1]
+		"basmu_ana": return [int(mini_beaten(save, "basmu_ana")), 1]
+		"boz_reis": return [int(mini_beaten(save, "uridimmu_reisi")), 1]
+		"der_kralice": return [int(mini_beaten(save, "mushussu_kralice")), 1]
+		"lahmu", "anzu", "usumgallu": return [int(guardian_beaten(save, id)), 1]
+		"son_kapi": return [int(k["bitti"]), 1]
 	return [0, 1]
 
-static func current_quest(save: Dictionary) -> String:
-	var i := int(ensure(save)["gorev"]); return QUESTS[i] if i < QUESTS.size() else ""
+static func current_quest(save: Dictionary, zone := "kiyi") -> String:
+	var k := ensure(save); var l: Array = QUESTS if zone == "kiyi" else ZONE_QUESTS.get(zone, []); var i: int = int(k["gorev"]) if zone == "kiyi" else _i(k["gorevler"], zone)
+	return l[i] if i < l.size() else ""
 
 ## Tamamlanan görevi ilerletir; ödül şekelini döndürür (-1: tamamlanmadı)
-static func advance_quest(R: Dictionary, save: Dictionary) -> int:
-	var id := current_quest(save)
+static func advance_quest(R: Dictionary, save: Dictionary, zone := "kiyi") -> int:
+	var id := current_quest(save, zone)
 	if id == "": return -1
 	var p := quest_progress(R, save, id)
 	if p[0] < p[1]: return -1
 	var s := int(R["field"]["world"]["quests"][id]["sekel"])
-	save["sekel"] = int(save["sekel"]) + s; save["kesif"]["gorev"] = int(save["kesif"]["gorev"]) + 1
+	save["sekel"] = int(save["sekel"]) + s
+	if zone == "kiyi": save["kesif"]["gorev"] = int(save["kesif"]["gorev"]) + 1
+	else: save["kesif"]["gorevler"][zone] = _i(save["kesif"]["gorevler"], zone) + 1
 	return s

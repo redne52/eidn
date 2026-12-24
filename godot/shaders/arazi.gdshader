@@ -16,6 +16,12 @@ uniform float alan = 360.0;       // haritanın kapladığı kenar (m)
 uniform float bas = -180.0;       // sol üst köşe (dünya)
 uniform float su_y = -0.42;
 uniform bool ayrinti = true;      // düşük kalitede kapalı: normal haritaları okunmaz
+uniform vec3 ton_kum = vec3(1.0);
+uniform vec3 ton_cimen = vec3(1.0);
+uniform vec3 ton_patika = vec3(1.0);
+uniform vec3 ton_kaya = vec3(1.0);
+uniform float gri = 0.0;
+uniform vec3 isilti = vec3(0.0);     // Derin Edin: yosun damarlarının ışığı
 varying vec3 wp;
 void vertex() { wp = VERTEX; }
 void fragment() {
@@ -28,7 +34,7 @@ void fragment() {
 	vec2 u1 = wp.xz * 0.21;
 	vec3 ck = mix(texture(kum, u1).rgb, texture(kum, vec2(-u1.y, u1.x) * 0.37).rgb, 0.45);
 	vec3 cp = texture(patika, wp.xz * 0.36).rgb;
-	vec3 cc = texture(cimen, wp.xz * 0.3).rgb;
+	vec3 cc = texture(cimen, wp.xz * 0.3).rgb; cc = mix(cc, vec3(max(cc.r, cc.g) * 0.9), gri);
 	vec2 ux = abs(n.x) > abs(n.z) ? wp.zy : wp.xy;
 	float dik = smoothstep(0.45, 0.8, 1.0 - n.y + 0.25 * k.b);
 	vec2 ud = ux * vec2(0.075, 0.045);
@@ -37,6 +43,7 @@ void fragment() {
 	float mp = smoothstep(0.25, 0.75, k.r + (cp.g - 0.45) * 0.55);
 	float mc = smoothstep(0.3, 0.7, k.g + (g2.g - 0.5) * 0.7 + (cc.g - 0.4) * 0.5);
 	float mr = smoothstep(0.3, 0.7, k.b + (cr.g - 0.4) * 0.5);
+	cp *= ton_patika; cc *= ton_cimen; cr *= ton_kaya; ck *= ton_kum;
 	vec3 c = ck * mix(vec3(0.93, 0.90, 0.86), vec3(1.05, 1.0, 0.93), g.r);
 	c = mix(c, c * vec3(0.80, 0.74, 0.70), smoothstep(0.52, 0.72, g.b * 0.5 + g2.r * 0.5) * 0.55);
 	c = mix(c, cc * mix(vec3(0.88, 0.94, 0.80), vec3(1.25, 1.10, 0.82), g.g), mc);
@@ -47,6 +54,7 @@ void fragment() {
 	float dip = clamp((su_y - wp.y) * 1.2, 0.0, 1.0);
 	float kos = texture(su, wp.xz * 0.16 + TIME * 0.02).b * texture(su, wp.zx * 0.13 - TIME * 0.017).b;
 	EMISSION = vec3(0.35, 0.6, 0.5) * kos * dip * (1.0 - dip * 0.8) * 0.9;
+	if (isilti.g > 0.0) { float dm = 1.0 - smoothstep(0.0, 0.055, abs(g2.r - 0.5)); EMISSION += isilti * dm * mc * (1.0 - mp) * smoothstep(0.42, 0.62, g.b) * (0.55 + 0.45 * sin(TIME * 0.9 + g.r * 30.0)); }
 	vec3 nn = n;
 	if (ayrinti) {
 		vec2 d = (texture(kum_n, u1).xy - 0.5) * (1.0 - mc * 0.6) * 0.9;

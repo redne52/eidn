@@ -1,6 +1,7 @@
 # Edin — Haritadaki canavar. Tip ve seviye rules.json zones[].monsters'tan.
 # Saha savaşı davranışı (rules.json field.monster): yuvasında dolaşır → yaklaşan oyuncuya saldırıya geçer →
-# kovalar → ısırır ya da yerde kırmızı alanla telgraflı atılma yapar → oyuncu çok uzaklaşırsa yuvaya döner.
+# kovalar → ısırır ya da yerde kırmızı alanla telgraflı saldırı yapar (biçimler: field.patterns) → oyuncu çok uzaklaşırsa
+# yuvaya döner. Ara patron (mini_id) ve bekçi (guardian) aynı betiği field.miniboss / field.guardian değerleriyle kullanır.
 # Hasar ve sonuç EdinField (v2 kuralları) ile hesaplanır; bu betik yalnız zamanlama, hareket ve görüntüdür.
 extends Node3D
 
@@ -35,18 +36,31 @@ var bar_lag := 1.0
 
 var engaged_hide := false   # savaşta adlar üst üste binmesin; hedefin adı ekranın üstünde
 
+var mini_id := ""             # ara patron kimliği (field.minibosses)
+var guardian := false
+var boss := false
+var body := 0.0               # gövde yarıçapı: oyuncunun menziline eklenir
+var MP: Dictionary            # bu sınıfın saha değerleri
+var left_fn := Callable()     # ara patron/bekçi: kayıttaki dönüş süresi (sn)
+var enraged := false
+var _decals := []             # hedef saldırısının ek daireleri
+
 func setup(rng: EdinRng, max_level := 99) -> void:
 	for z in Rules.data["zones"]:
-		if z["id"] == zone_id:
-			for m in z["monsters"]:
-				if m["id"] == type_id: def = m
-	level = mini(rng.int_range(int(def["levels"][0]), int(def["levels"][1])), maxi(max_level, int(def["levels"][0])))
+		if z["id"] != zone_id: continue
+		if guardian: def = z["guardian"]; level = int(def["level"])
+		else: for m in z["monsters"]: if m["id"] == type_id: def = m
+	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; def = def.duplicate(); def["name"] = d["name"]; level = int(d["level"])
+	elif not guardian: level = mini(rng.int_range(int(def["levels"][0]), int(def["levels"][1])), maxi(max_level, int(def["levels"][0])))
+	boss = guardian or mini_id != ""; MP = EdinField.tier_params(Rules.data, "guardian" if guardian else ("miniboss" if boss else "monster")); body = float(MP.get("body", 0.0))
 	home = position
 	wander_to = home
 
+func display_name() -> String: return EdinUi.monster_name(String(def.get("name", type_id)))
+
 func _ready() -> void:
 	model = Node3D.new(); model.set_script(load("res://scripts/world/dragon_model.gd"))
-	model.creature_id = type_id; model.target_height = 1.2; model.fallback_color = Color(0.35, 0.55, 0.3)
+	model.creature_id = mini_id if mini_id != "" else type_id; model.target_height = 1.2; model.fallback_color = Color(0.35, 0.55, 0.3)
 	add_child(model)
 	top = float(model.target_height) + 0.35
 	label = Label3D.new(); label.position.y = top + 0.28; label.pixel_size = 0.0042; label.font = load("res://assets/fonts/baslik.ttf") if ResourceLoader.exists("res://assets/fonts/baslik.ttf") else null; label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -55,8 +69,10 @@ func _ready() -> void:
 	_build_decal()
 
 func info() -> Dictionary:
-	return {"typeId": type_id, "level": level, "rare": def.get("rare", false), "isGuardian": false,
+	var o := {"typeId": type_id, "level": level, "rare": def.get("rare", false) or mini_id != "", "isGuardian": guardian,
 		"pos": {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}}
+	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; o.merge({"miniId": mini_id, "name": d["name"], "mods": d["mods"], "minQuality": d["minQuality"]})
+	return o
 
 func refresh_label(player_level: int) -> void:
 	var colors := {"kirmizi": Color(1.0, 0.36, 0.28), "turuncu": Color(1.0, 0.65, 0.3), "sari": Color(1.0, 0.88, 0.5), "yesil": Color(0.72, 0.92, 0.55), "gri": Color(0.75, 0.72, 0.66)}
@@ -64,45 +80,58 @@ func refresh_label(player_level: int) -> void:
 	var col := "gri"
 	for row in Rules.data["levelDiff"]:
 		if diff >= row["minDiff"]: col = row["color"]; break
-	label.text = "%s  Sv %d" % [def.get("name", type_id), level]
+	label.text = "%s  Sv %d" % [display_name(), level]
 	label.modulate = colors.get(col, Color.WHITE)
+
+## Şu an oyuncuyla dövüşüyor mu
+func fighting() -> bool: return alive and state in ["chase", "windup", "recover"]
+
+var calm_until := -99.0   # kovalamayı bıraktı: bu ana kadar kendiliğinden saldırmaz
+func give_up(ctl, now: float) -> void:
+	ctl.disengage(self); calm_until = now + float(M()["giveUpCalmSec"])
+	if fighting(): state = "return"; pending = {}; _show_decal(false)
 
 func kill() -> void:
 	alive = false
 	state = "idle"; pending = {}; _show_decal(false)
-	respawn_left = float(Rules.c()["monsterRespawnSeconds"])
+	respawn_left = float(Rules.c()["monsterRespawnSeconds"]); enraged = false
 	visible = false
 
 func _process(delta: float) -> void:
 	t += delta
 	if not alive:
-		respawn_left -= delta
+		respawn_left = float(left_fn.call()) if left_fn.is_valid() else respawn_left - delta
 		if respawn_left <= 0.0:
 			alive = true; visible = true; scale = Vector3.ONE; position = home; hp_frac = 1.0; _bar(1.0)
 			if model: model.revive()
 			state = "idle"; wander_to = home
 
 # ---------------------------------------------------------------- saha davranışı (field_controller çağırır)
-func M() -> Dictionary: return Rules.data["field"]["monster"]
+func M() -> Dictionary: return MP
 
 ## Her kare: ctl = field_controller. now = saha saati (EdinField.time).
 func field_update(dt: float, ctl, now: float) -> void:
 	if not alive: return
-	if decal.visible: _tele_mat.set_shader_parameter("dolum", clampf((now - pending.get("start", now)) / maxf(0.01, pending.get("at", now) - pending.get("start", now)), 0.0, 1.0))
+	if decal.visible:
+		var fill := clampf((now - pending.get("start", now)) / maxf(0.01, pending.get("at", now) - pending.get("start", now)), 0.0, 1.0); _tele_mat.set_shader_parameter("dolum", fill)
 	var pp: Vector3 = ctl.player.global_position
 	var to_p := Vector3(pp.x - global_position.x, 0, pp.z - global_position.z)
 	var d := to_p.length()
-	var near := d < 62.0 or state != "idle"      # uzaktakiler çizilmez ve canlandırılmaz
+	var near := d < (95.0 if boss else 62.0) or state != "idle"      # uzaktakiler çizilmez ve canlandırılmaz
 	if model: model.visible = near
-	label.visible = d < 20.0 and state != "dying" and not engaged_hide
+	label.visible = d < (32.0 if boss else 20.0) and state != "dying" and not engaged_hide
 	if not near: return
 	match state:
 		"idle":
-			_wander(dt)
-			if d < float(M()["aggroRadius"]) and ctl.can_engage(): ctl.engage(self)
+			if not boss: _wander(dt)
+			elif d < 24.0: _face(to_p, dt * 0.3)
+			if boss and model: model.walk(0.0)
+			if d < float(M()["aggroRadius"]) and now >= calm_until and ctl.can_engage(): ctl.engage(self)
 		"chase":
 			if global_position.distance_to(home) > float(M()["leashRadius"]) or not ctl.engaged(self):
 				ctl.disengage(self); state = "return"; pending = {}; _show_decal(false); return
+			if boss and not enraged and ctl.field.raged(key):   # öfke: kükrer, kısa duraklar, sonra hızlanır
+				enraged = true; state = "recover"; recover_until = now + 1.3; ctl.on_rage(self); return
 			_face(to_p, dt)
 			var reach := float(M()["attackRange"])
 			if d > reach * 0.85:
@@ -128,20 +157,27 @@ func field_update(dt: float, ctl, now: float) -> void:
 			else:
 				_face(to_h, dt); _move(to_h.normalized() * float(M()["returnSpeed"]) * dt)
 				if model: model.walk(1.0)
-			hp_frac = 1.0; _bar(1.0)
+			hp_frac = 1.0; _bar(1.0); enraged = false
 
 func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 	var intent: String = ctl.field.enemy_intent(key)
 	var tele := intent != "quick"
-	var wind := float(M()["telegraphTime"]) if tele else float(M()["biteWindup"])
-	pending = {"intent": intent, "at": now + wind, "tele": tele, "dir": to_p.normalized(), "start": now, "origin": global_position}
-	state = "windup"
+	pending = {"intent": intent, "tele": tele, "dir": to_p.normalized(), "start": now, "origin": global_position}
+	var wind := float(M()["biteWindup"])
 	if tele:
-		_place_decal(pending["dir"])
-		_show_decal(true)
+		var pt: Dictionary = ctl.field.pick_pattern(key, intent); wind = float(pt["sure"]); pending["p"] = pt; pending["pts"] = [global_position]
+		if pt["sekil"] == "hedef":   # daireler: biri oyuncunun yerine, kalanı çevresine
+			var pts := [ctl.player.global_position]; var a0 := randf() * TAU
+			for i in int(pt["adet"]) - 1:
+				var a := a0 + TAU * i / maxf(1.0, float(pt["adet"]) - 1.0); pts.append(pts[0] + Vector3(cos(a), 0, sin(a)) * float(pt["yay"]) * randf_range(0.8, 1.1))
+			pending["pts"] = pts
+	pending["at"] = now + wind; state = "windup"
+	if tele:
+		_place_decal(); _show_decal(true)
 		if ctl.main.has_method("sfx"): ctl.main.sfx("uyari")
-		if model: model.act("heavy")
-	elif model: model.act("quick")
+		if intent == "finisher" and boss: ctl.on_boss_finisher(self)
+		if model: model.act(pending["p"].get("eylem", "heavy"))
+	elif model: model.act("quick2" if boss and randf() < 0.5 else "quick")
 
 func _resolve(ctl, now: float) -> void:
 	var p: Dictionary = pending
@@ -149,28 +185,36 @@ func _resolve(ctl, now: float) -> void:
 	var hit: bool = ctl.player_hittable(self, p)
 	# atılma: telgraflı saldırıda ileri fırlar
 	if p["tele"]:
-		var tw := create_tween()
-		var to: Vector3 = global_position + p["dir"] * float(M()["lungeDistance"])
-		if world: to = world.resolve(to, 0.7)
-		tw.tween_property(self, "global_position", to, 0.12)
-		if visible: EdinFx.dust(get_parent(), to, 9, 1.5)
+		var dist := float(p["p"].get("atil", 0.0))
+		if dist > 0.0:
+			var tw := create_tween(); var to: Vector3 = global_position + p["dir"] * dist
+			if world: to = world.resolve(global_position + p["dir"] * dist * 0.5, 0.7); to = world.resolve(to + p["dir"] * dist * 0.5, 0.7)
+			tw.tween_property(self, "global_position", to, maxf(0.12, dist * 0.03))
+			if visible: EdinFx.dust(get_parent(), to, 9, 1.5 + body)
+		if visible: EdinFx.strike(get_parent(), p, body); if boss or p["p"].has("tur"): ctl.on_strike(self, p)
 	var events: Array = ctl.field.enemy_strike(key, p["intent"], hit)
 	if not hit and p["tele"] and ctl.dodged_since(p["start"]):
 		ctl.field.dodged_telegraph(key)
 		ctl.on_counter_window(self)
 	ctl.on_events(events, self)
 	pending = {}
-	next_attack = now + float(M()["attackInterval"]) * ctl.field.rng.range_f(0.8, 1.2)
-	recover_until = now + 0.35
+	if not ctl.field.foes.has(key): return    # oyuncu bu vuruşta yenildi
+	next_attack = now + ctl.field.attack_interval(key) * ctl.field.rng.range_f(0.8, 1.2)
+	recover_until = now + (0.55 if boss else 0.35)
 	state = "recover"
 
-## Telgraf alanı: düşmanın önünden başlayan dikdörtgen (uzunluk × genişlik). Oyuncu içindeyse vurulur.
+## Oyuncu uyarı alanının içinde mi
 func in_telegraph(p: Dictionary, point: Vector3) -> bool:
-	var o: Vector3 = p["origin"]; var dir: Vector3 = p["dir"]
-	var rel := Vector3(point.x - o.x, 0, point.z - o.z)
+	var o: Vector3 = p["origin"]; var dir: Vector3 = p["dir"]; var s: Dictionary = p["p"]
+	var rel := Vector3(point.x - o.x, 0, point.z - o.z); var d := rel.length()
+	match s["sekil"]:
+		"koni": return d <= float(s["r"]) and (d < 0.6 or dir.angle_to(rel) <= deg_to_rad(float(s["aci"]) * 0.5))
+		"daire": return d <= float(s["r"])
+		"halka": return d <= float(s["r"]) and d >= float(s["ic"])
+		"hedef": return p["pts"].any(func(c): return Vector2(point.x - c.x, point.z - c.z).length() <= float(s["r"]))
 	var along := rel.dot(dir)
 	var side := absf(rel.dot(Vector3(-dir.z, 0, dir.x)))
-	return along >= -0.5 and along <= float(M()["telegraphLength"]) and side <= float(M()["telegraphWidth"]) * 0.5
+	return along >= -0.5 and along <= float(s["boy"]) and side <= float(s["en"]) * 0.5
 
 func _wander(dt: float) -> void:
 	var c := Rules.c()
@@ -227,21 +271,34 @@ func _bar(f: float) -> void:
 	(bar_fg.mesh as QuadMesh).center_offset = Vector3(-(1.16 - 1.16 * f) * 0.5, 0, 0)
 
 func _build_decal() -> void:
-	var L := float(M()["telegraphLength"]); var W := float(M()["telegraphWidth"])
-	decal = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(W, L); pm.center_offset = Vector3(0, 0, L * 0.5)
-	decal.mesh = pm
-	_tele_mat = EdinMaterials.shader_mat("telgraf", {"boyut": Vector2(W, L)}); decal.material_override = _tele_mat; decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	decal.top_level = true
-	add_child(decal)
-	decal.visible = false
+	_tele_mat = EdinMaterials.shader_mat("telgraf"); decal = _new_decal()
 
-func _place_decal(dir: Vector3) -> void:
-	# alan araziye yatırılır: uçtaki yükseklik farkı kadar eğilir
-	var L := float(M()["telegraphLength"]); var a := global_position; var y0 := a.y; var y1 := a.y
-	if world: y0 = world.height_at(a.x, a.z); y1 = world.height_at(a.x + dir.x * L, a.z + dir.z * L); y0 = maxf(y0, world.height_at(a.x + dir.x * L * 0.5, a.z + dir.z * L * 0.5) - (y1 - y0) * 0.5)
-	decal.global_position = Vector3(a.x, y0 + 0.12, a.z)
-	decal.rotation = Vector3(-atan2(y1 - y0, L), atan2(dir.x, dir.z), 0)
-	_tele_mat.set_shader_parameter("dolum", 0.0)
+func _new_decal() -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); mi.material_override = _tele_mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.top_level = true; add_child(mi); mi.visible = false; return mi
+
+## Araziye oturan dörtgen ağ: w × l metre, c noktasından dir yönünde (from: başlangıç uzaklığı)
+func _drape(c: Vector3, dir: Vector3, w: float, l: float, from: float) -> ArrayMesh:
+	var nx := clampi(int(w / 1.1), 2, 12); var nz := clampi(int(l / 1.1), 2, 12); var side := Vector3(dir.z, 0, -dir.x)
+	var vs := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var y0 := c.y
+	for j in nz + 1:
+		for i in nx + 1:
+			var u := float(i) / nx; var v := float(j) / nz; var q := c + side * (u - 0.5) * w + dir * (from + v * l)
+			vs.append(Vector3(q.x - c.x, (world.height_at(q.x, q.z) if world else y0) - c.y + 0.12, q.z - c.z)); uv.append(Vector2(u, v))
+	for j in nz: for i in nx: var o := j * (nx + 1) + i; idx.append_array([o, o + 1, o + nx + 2, o, o + nx + 2, o + nx + 1])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = vs; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+
+func _place_decal() -> void:
+	var s: Dictionary = pending["p"]; var dir: Vector3 = pending["dir"]; var kind: String = s["sekil"]; var pts: Array = pending["pts"]
+	_tele_mat.set_shader_parameter("dolum", 0.0); _tele_mat.set_shader_parameter("sekil", {"cizgi": 0, "koni": 1, "daire": 2, "hedef": 2, "halka": 3}[kind])
+	_tele_mat.set_shader_parameter("renk", Color(1.0, 0.05, 0.22) if s.get("bitirici", false) else Color(1.0, 0.16, 0.05))
+	if kind == "cizgi":
+		_tele_mat.set_shader_parameter("boyut", Vector2(s["en"], s["boy"])); decal.mesh = _drape(pts[0], dir, float(s["en"]), float(s["boy"]), 0.0); decal.global_position = pts[0]; return
+	var r := float(s["r"]); _tele_mat.set_shader_parameter("boyut", Vector2(r * 2, r * 2)); _tele_mat.set_shader_parameter("aci", deg_to_rad(float(s.get("aci", 90)) * 0.5)); _tele_mat.set_shader_parameter("ic", float(s.get("ic", 0.0)) / r)
+	while _decals.size() < pts.size() - 1: _decals.append(_new_decal())
+	for i in pts.size():
+		var d: MeshInstance3D = decal if i == 0 else _decals[i - 1]; d.mesh = _drape(pts[i], dir, r * 2, r * 2, -r); d.global_position = pts[i]
 
 func _show_decal(on: bool) -> void:
 	if decal: decal.visible = on
+	for i in _decals.size(): _decals[i].visible = on and pending.has("pts") and i < pending["pts"].size() - 1

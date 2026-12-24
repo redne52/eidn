@@ -1,7 +1,7 @@
 {
- "_not": "Godot görsel model ayarları (oyun sayısı değil). rotY: modeli oyunun +Z ileri yönüne çeviren dönüş (radyan, game/src/ui/assets.json ile aynı). rig: kemik haritası; varsa dragon_rig.gd ile kemik kemik prosedürel animasyon. height: görünen boy (m). surus: canavar animatörü.",
+ "_not": "Godot görsel model ayarları (oyun sayısı değil). rotY: modeli oyunun +Z ileri yönüne çeviren dönüş (radyan, game/src/ui/assets.json ile aynı). rig: kemik haritası; varsa dragon_rig.gd ile kemik kemik prosedürel animasyon. height: görünen boy (m). surus: canavar animatörü. tur: creature_rig.gd gövde türü.",
  "ejder_ates": {
-  "rotY": 1.5708,
+  "rotY": 0.877,
   "rig": "res://data/rig_ates.json",
   "height": 2.05
  },
@@ -17,5 +17,159 @@
   "height": 2.55,
   "surus": "monster",
   "ortak": true
+ },
+ "ejder_su": {
+  "rotY": 0.877,
+  "rig": "res://data/rig_ates.json",
+  "height": 2.05,
+  "ortak": true
+ },
+ "ejder_zehir": {
+  "rotY": 0.877,
+  "rig": "res://data/rig_ates.json",
+  "height": 2.05,
+  "ortak": true
+ },
+ "ejder_tas": {
+  "rotY": 0.877,
+  "rig": "res://data/rig_ates.json",
+  "height": 2.05,
+  "ortak": true
+ },
+ "basmu_ana": {
+  "rotY": -1.5708,
+  "rig": "res://data/rig_basmu.json",
+  "height": 3.6,
+  "surus": "monster",
+  "ortak": true
+ },
+ "lahmu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 4.6,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "uridimmu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 3.0,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "ugallu_yabani": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.7,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "kusarikku_yabani": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 3.0,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "girtablullu_yabani": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.75,
+  "surus": "creature",
+  "tur": "akrep",
+  "ortak": true
+ },
+ "mushussu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.7,
+  "surus": "creature",
+  "tur": "dort",
+  "ortak": true
+ },
+ "usumgallu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 5.2,
+  "surus": "creature",
+  "tur": "dort",
+  "ortak": true
+ },
+ "anzu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 3.7,
+  "surus": "creature",
+  "tur": "kus",
+  "ortak": true
+ },
+ "ugallu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.5,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "kusarikku": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.75,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true
+ },
+ "girtablullu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 2.5,
+  "surus": "creature",
+  "tur": "akrep",
+  "ortak": true
+ },
+ "kulullu": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_kulullu.json",
+  "height": 2.4,
+  "surus": "monster",
+  "ortak": true,
+  "dosya": "kulullu_yabani",
+  "ton": [
+   1.25,
+   1.12,
+   0.8
+  ]
+ },
+ "uridimmu_reisi": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 4.1,
+  "surus": "creature",
+  "tur": "insan",
+  "ortak": true,
+  "dosya": "uridimmu",
+  "ton": [
+   0.62,
+   0.55,
+   0.72
+  ]
+ },
+ "mushussu_kralice": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_yaratik.json",
+  "height": 4.0,
+  "surus": "creature",
+  "tur": "dort",
+  "ortak": true,
+  "dosya": "mushussu",
+  "ton": [
+   1.35,
+   0.72,
+   0.42
+  ]
  }
 }

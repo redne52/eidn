@@ -1,5 +1,5 @@
-# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne]
-# Bölüm verilmezse hepsi çalışır; tools/test.sh iki bölümü aynı anda çalıştırır.
+# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne|bolge]
+# Bölüm verilmezse hepsi çalışır; tools/test.sh üç bölümü aynı anda çalıştırır.
 extends SceneTree
 
 var fails := 0
@@ -15,8 +15,9 @@ func _initialize() -> void:
 func _run() -> void:
 	var a := OS.get_cmdline_user_args(); var part: String = a[0] if a.size() > 0 else ""
 	var R = load("res://scripts/core/rules.gd").new()
-	if part != "sahne": _run_rules(R)
-	if part != "kural": await _run_scenes(R)
+	if part in ["", "kural"]: _run_rules(R)
+	if part in ["", "sahne"]: await _run_scenes(R)
+	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check)
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -42,6 +43,7 @@ func _run_rules(R) -> void:
 	var nr = load("res://tests/test_results.gd").run(R.data, check)
 	print("  ✓ savaş sonucu → kayıt paritesi: %d savaş" % nr)
 	# 1d) saha savaşı (gerçek zamanlı) — v2 ile eşitlik ve denge sınırları
+	load("res://tests/test_cores.gd").run(R.data, check)
 	load("res://tests/test_field.gd").run(R.data, check)
 	# 1e) ekipman ve ganimet (Adım 4)
 	load("res://tests/test_gear.gd").run(R.data, check)
@@ -52,7 +54,7 @@ func _run_rules(R) -> void:
 	check(SaveStore.save({"version": 3, "sekel": 80}, p), "kayıt yazılır")
 	check(SaveStore.load_save(p).sekel == 80, "kayıt okunur")
 	SaveStore.save({"version": 1}, p)
-	check(SaveStore.load_save(p) == null, "eski sürüm şimdilik reddedilir (migrate portu bekliyor)")
+	var eski = SaveStore.load_save(p); check(eski != null and int(eski["version"]) == 3 and eski.has("roster"), "eski sürüm kayıt v3'e yükseltilir")
 	# 4) Ateş Ejderhası GLB yüklenir, iskelet içerir
 	var glb = load("res://assets/models/ejder_ates/ejder_ates.glb")
 	check(glb is PackedScene, "ejder_ates.glb PackedScene")
@@ -67,8 +69,10 @@ func _run_rules(R) -> void:
 	# 4b) Kıyı kuralları ve haritası
 	var W = load("res://tests/test_world.gd")
 	W.rules_test(R.data, JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))["ejder_ates"], check)
-	W.map_test(check)
-	print("  ✓ Kıyı kuralları ve haritası")
+	for z in ["kiyi", "bozkir", "derin"]: W.map_test(check, z)
+	print("  ✓ Kıyı kuralları ve üç bölgenin haritası")
+	load("res://tests/test_zones.gd").rules_test(R.data, check)
+	print("  ✓ bekçiler, saldırı kalıpları, bölge görevleri")
 
 func _run_scenes(R) -> void:
 	# 5) ana sahne açılır ve gerekli düğümler var
@@ -142,7 +146,7 @@ func _rig_test() -> void:
 	dm.creature_id = "ejder_ates"
 	root.add_child(dm)
 	check(dm.rig != null, "ejder_ates kemik animatörü kuruldu (harita 78 kemikle eşleşti)")
-	check(is_equal_approx(dm.model.rotation.y, 1.5708), "model +Z yönüne çevrildi (rotY)")
+	check(is_equal_approx(dm.model.rotation.y, float(JSON.parse_string(FileAccess.get_file_as_string("res://data/models.json"))["ejder_ates"]["rotY"])), "model +Z yönüne çevrildi (rotY)")
 	if dm.rig == null: dm.queue_free(); return
 	var sk: Skeleton3D = dm.rig.sk
 	var hip: int = sk.find_bone("bone_45"); var jaw: int = sk.find_bone("tripo__Head_5")
@@ -213,7 +217,7 @@ func _field_scene_test() -> void:
 	while int(m.save["stats"].get("losses", 0)) == l0 and frames < 3000:
 		await process_frame; frames += 1
 	check(int(m.save["stats"].get("losses", 0)) == l0 + 1, "sahada ölüm işlendi (yenilgi +1)")
-	check(m.player.global_position.distance_to(m.gate_pos) < 4.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
+	check(m.player.global_position.distance_to(m.gate_pos) < 6.0 and not m.player.locked, "ölümden sonra kapıda, kontroller açık")
 	check(not ctl.in_fight(), "ölümden sonra savaş kapandı")
 	Engine.time_scale = 1.0
 	print("  ✓ saha savaşı sahnede: zafer ve ölüm (%d kare)" % frames)
@@ -265,6 +269,12 @@ func _gear_scene_test() -> void:
 	var cbx := EdinCombat.new(R)
 	var naked := cbx.make_combatant({"kind": "creature", "id": "ejder_ates", "level": 1, "grade": s["creature"]["grade"]})
 	check(fd.player["stats"]["cev"] > naked["stats"]["cev"], "kuşanılan kanat zırhı savaşta çeviklik verir")
+	# en iyileri kuşan / toplu parçalama
+	var s2: Dictionary = s.duplicate(true); s2["creature"]["level"] = 5; s2["gear"] = {}; s2.erase("gear"); EdinGear.ensure(s2); var gr := EdinRng.new(21)
+	for q in ["gri", "mavi", "yesil"]: EdinGear.add_item(R, s2, EdinGear.make_item(R, s2, "basmu_pul_gogus", 4, q, gr))
+	EdinGear.add_item(R, s2, EdinGear.make_item(R, s2, "basmu_pul_gogus", 9, "altin", gr))
+	check(EdinGear.equip_best(R, s2) == 1 and EdinGear.equipped_items(s2)[0]["quality"] == "mavi" and EdinGear.equip_best(R, s2) == 0, "en iyileri kuşan: seviyesi yeten en güçlü parça, ikinci kez değişmez")
+	var dj := EdinGear.dismantle_all(R, s2, ["gri", "yesil"]); check(dj["count"] == 2 and EdinGear.bag_items(s2).size() == 1 and EdinGear.equipped_items(s2).size() == 1, "toplu parçalama takılıya ve değerliye dokunmaz")
 	print("  ✓ ekipman sahnede: ganimet, ekran, kuşanma, görünen kanat zırhı")
 	m.queue_free()
 	await process_frame

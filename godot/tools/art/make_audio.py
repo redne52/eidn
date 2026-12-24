@@ -101,10 +101,63 @@ def music():
     for start, seq in ((4, [(0, 7), (1.5, 8), (2, 7), (3, 5), (4, 4), (6, 5), (7, 4)]), (8, [(0, 4), (1, 5), (2, 7), (4, 8), (5, 7), (6, 5), (7, 4)]), (12, [(0, 7), (1.5, 8), (2, 9), (3, 8), (4, 7), (5.5, 5), (6, 4), (7, 2)])):
         for i, (b, dg) in enumerate(seq): L.add(start * 4 + b, ney(nt(dg, 0), ((seq[i + 1][0] if i + 1 < len(seq) else 8) - b) * L.b), .22)
     yield '~muzik_savas', verb(L.x, 1.2, .25, False, 4000), .75
+sfx.update({
+ 'kukreme': lambda: verb(mix(2.2, (0, tone(sweep(70, 105, .35), .35, .5, .08, (1, .8, .7, .5, .4)) , .5), (.18, tone(np.interp(T(1.7), [0, .25, 1.7], [150, 175, 62]) * (1 + .06 * np.sin(2 * np.pi * 27 * T(1.7))), 1.7, 1.8, .06, (1, .9, .8, .7, .55, .4, .3)), 1), (.15, bp(ns(1.8), 180, 1500) * env(1.8, .08, 2) * (.6 + .4 * np.sin(2 * np.pi * 31 * T(1.8))), .8), (.1, tone(sweep(48, 34, 1.7), 1.7, 1.5, .05), .9)), 1.8, .4),
+ 'ol_buyuk': lambda: verb(mix(3.0, (0, tone(np.interp(T(2.0), [0, .2, 2.0], [170, 190, 40]) * (1 + .08 * np.sin(2 * np.pi * 19 * T(2.0))), 2.0, 1.6, .04, (1, .9, .7, .6, .45, .3)), 1), (0, bp(ns(2.0), 150, 1300) * env(2.0, .05, 2), .7), (1.45, drum(38, 1.2, .5), 1.6), (1.5, lp(ns(1.2), 500) * env(1.2, .005, 3), 1.2)), 2.2, .45),
+ 'carpma_yer': lambda: verb(mix(1.2, (0, tone(sweep(110, 30, .8), .8, 3), 1.8), (0, lp(ns(.8), 700) * env(.8, .002, 3), 1.4), (.05, bp(ns(.7), 900, 4200) * env(.7, .01, 4) * (rs.random(int(SR * .7)) > .6), .5)), 1.0, .3),
+ 'patlama': lambda: verb(mix(1.1, (0, swoosh(.5, 300, 2600), .9), (.08, tone(sweep(140, 42, .6), .6, 3), 1.2), (.06, bp(ns(.9), 250, 2600) * env(.9, .02, 2.4), 1)), .9, .3),
+ 'yildirim': lambda: verb(mix(1.6, (0, hp(ns(.22), 1500) * env(.22, .001, 3), 1.3), (.03, bp(ns(.5), 400, 6000) * env(.5, .001, 4) * (rs.random(int(SR * .5)) > .4), 1), (.05, tone(sweep(90, 32, 1.2), 1.2, 2), 1.3), (.08, lp(ns(1.4), 320) * env(1.4, .02, 2), 1.6)), 1.8, .4),
+ 'gok_gurultusu': lambda: verb(mix(5.0, *[(.1 + i * .55 + rs.uniform(0, .3), lp(ns(2.2), rs.uniform(90, 240)) * env(2.2, .15, 1.6), rs.uniform(.6, 1.4)) for i in range(5)]), 2.6, .5),
+ 'cekirdek': lambda: verb(mix(1.8, *[(i * .09, tone(f, 1.2, 2.4, .004, (1, .15, .3)), .7) for i, f in enumerate((587, 740, 880, 1175))], (0, tone(sweep(220, 330, .8), .8, 1.5, .1, (1, .3)), .35)), 1.8, .5),
+ 'cekirdek_ac': lambda: verb(mix(2.0, *[(i * .085, bp(ns(.06), 900 + i * 160, 5200) * env(.06, .001, 3), .35 + i * .05) for i in range(11)], (0, tone(sweep(110, 440, 1.0) , 1.0, .2, .5, (1, .5, .3, .2)), .45), (.98, hp(ns(.35), 1200) * env(.35, .001, 3), .8), (.98, tone(sweep(150, 45, .6), .6, 3), 1), *[(1.02 + i * .05, pluck(f, .95, 1), .7) for i, f in enumerate((587, 880, 1175))]), 1.6, .4)})
+def amb2():
+    d = 24; n = int(SR * d); t = np.arange(n) / SR; sl = lambda k, p: .5 + .5 * np.sin(2 * np.pi * k * t / d + p)
+    w = loopnoise(d, band(160, 700)) * (.3 + .7 * sl(4, 0) * sl(3, 1)) + loopnoise(d, band(700, 1500)) * .7 * sl(5, 2) ** 3; h = sum(np.sin(2 * np.pi * round(f * d) / d * t + 2.2 * np.sin(2 * np.pi * 3 * t / d + f)) * g for f, g in ((311, .05), (466, .035), (622, .02))) * sl(2, 0) ** 2
+    w = w / np.abs(w).max() + h; yield '~ruzgar_bozkir', w, .5
+    c = loopnoise(d, band(60, 260)) * (.6 + .4 * sl(2, 1)); c /= np.abs(c).max() * 1.3; c += sum(np.sin(2 * np.pi * round(f * d) / d * t + p) * g for f, g, p in ((55, .16, 0), (82.4, .10, 1), (110.3, .06, 2))) * (.6 + .4 * sl(3, 0))
+    for k in range(17):   # damlalar ve kristal çınlaması
+        at = int(rs.uniform(0, n)); f = rs.choice([880, 1175, 1318, 1760, 2093]); y = verb(tone(sweep(f * 1.3, f, .5) if k % 3 else f, .5 if k % 3 else 1.6, 5 if k % 3 else 2, .002, (1, .1, .2)), 1.6, .5) * rs.uniform(.03, .09); idx = (at + np.arange(len(y))) % n; c[idx] += y
+    yield '~magara', c, .5
+def music2():
+    L = Loop(16, 92)   # Bozkır: at koşusu davulu, açık beşliler, geniş ney
+    for bar in range(16):
+        for b, f, g in ((0, 60, .42), (.75, 92, .16), (1, 74, .24), (2, 60, .34), (2.75, 92, .16), (3, 74, .22), (3.5, 98, .14)):
+            if bar >= 2: L.add(bar * 4 + b, drum(f, .5, .25), g)
+        root = [0, 0, 3, 3, 4, 4, 0, 0][bar % 8]
+        for i, p in enumerate([0, 4, 7, 4, 8, 7, 4, 2]): L.add(bar * 4 + i * .5 + rs.normal(0, .01), pluck(nt(root + p, 0), 1.8, .5, .995), .30 * (1 if i % 4 == 0 else .6))
+        L.add(bar * 4, pluck(nt(root, -1), 3.0, .3, .998), .5)
+    for st, o, seq in ((4, 1, [(0, 4), (2, 7), (3, 5), (4, 4), (5.5, 3), (6, 2)]), (6, 1, [(0, 3), (1.5, 4), (2, 2), (4, 1), (6, 0)]), (10, 1, [(0, 7), (2, 8), (3, 7), (4, 5), (6, 4)]), (12, 1, [(0, 5), (1, 4), (2, 3), (4, 2), (5, 1), (6, 0)])):
+        for i, (b, dg) in enumerate(seq): L.add(st * 4 + b, ney(nt(dg, o), ((seq[i + 1][0] if i + 1 < len(seq) else 8) - b) * L.b * 1.04), .15)
+    yield '~muzik_bozkir', verb(L.x, 2.0, .38, False, 3600), .7
+    L = Loop(16, 60); t = np.arange(L.n) / SR; D = L.n / SR   # Derin Edin: çınlayan cam, ağır dem, seyrek ezgi
+    pad = lambda f: np.sin(2 * np.pi * round(f * D) / D * t)
+    for i, (f, g) in enumerate(((D0 / 2, .30), (D0 * .75, .16), (D0, .14), (D0 * 1.189, .09), (D0 * 1.5, .08), (D0 * 2.003, .05))): L.x += pad(f) * g * (.55 + .45 * np.sin(2 * np.pi * (i + 1) * t / D + i)) * .55
+    for bar in range(16):
+        for i, p in enumerate([7, 11, 9, 14] if bar % 2 else [7, 9, 12, 11]):
+            if rs.random() < .25: continue
+            L.add(bar * 4 + i + rs.normal(0, .02), tone(nt(p, 1), 2.6, 2.6, .004, (1, .05, .22, .02, .08)), .10); L.add(bar * 4 + i + .02, pluck(nt(p, 0), 3.0, .25, .997), .14)
+        if bar % 4 == 0: L.add(bar * 4, drum(44, 2.0, .05), .5)
+        if bar % 2 == 0: L.add(bar * 4, pluck(nt([0, 5, 3, 1][bar // 2 % 4], -1), 4.5, .2, .9985), .5)
+    for st, seq in ((3, [(0, 4), (3, 3), (4, 1), (7, 0)]), (7, [(0, 7), (2, 5), (4, 4)]), (11, [(0, 3), (2, 4), (3, 1), (5, 0)])):
+        for i, (b, dg) in enumerate(seq): L.add(st * 4 + b, ney(nt(dg, 0), ((seq[i + 1][0] if i + 1 < len(seq) else 8) - b) * L.b, 4.2), .13)
+    yield '~muzik_derin', verb(L.x, 3.4, .6, False, 3000), .65
+    L = Loop(16, 126)   # Patron: ağır davullar, alçak yaylı ostinato, yükselen ney çığlığı
+    for bar in range(16):
+        for b, f, g, s in ((0, 46, 1.1, .3), (.5, 46, .5, .2), (1, 88, .45, .7), (1.5, 52, .8, .3), (2, 100, .6, .9), (2.5, 46, .8, .3), (3, 88, .45, .7), (3.25, 92, .35, .6), (3.5, 104, .5, .8), (3.75, 110, .35, .8)): L.add(bar * 4 + b, drum(f, .5, s), g * .62)
+        if bar % 4 == 3: [L.add(bar * 4 + 2 + k * .25, drum(60 + k * 8, .4, .6), .4 + .06 * k) for k in range(8)]
+        root = [0, 0, 1, 1, 0, 0, 5, 4][bar % 8]
+        for k in range(8): L.add(bar * 4 + k * .5, tone(nt(root + [0, 0, 1, 0, 4, 0, 3, 1][k], -1), .26, 2, .01, (1, .8, .65, .5, .4, .3, .22)), .22)
+        if bar % 2 == 0: L.add(bar * 4, tone(nt(root, -2) , 2 * 4 * L.b * .95, 1, .1, (1, .7, .5, .35, .25)), .22)
+    for st, seq in ((4, [(0, 7), (1, 8), (2, 11), (4, 9), (5, 8), (6, 7)]), (8, [(0, 11), (2, 9), (3, 8), (4, 7), (6, 8)]), (12, [(0, 7), (.5, 8), (1, 9), (2, 11), (4, 12), (6, 11), (7, 8)])):
+        for i, (b, dg) in enumerate(seq): d = ((seq[i + 1][0] if i + 1 < len(seq) else 8) - b) * L.b; L.add(st * 4 + b, ney(nt(dg, 0), d), .22); L.add(st * 4 + b, tone(nt(dg, -1), d, 1, .03, (1, .6, .5, .3)), .10)
+    yield '~muzik_patron', verb(L.x, 1.4, .28, False, 4000), .78
 only = sys.argv[1:]
 for k, f in sfx.items():
     if not only or k in only: save(k, f(), .8)
 if not only or 'dongu' in only:
     for g in (amb, music):
+        for n, x, p in g(): save(n, x, p, .35)
+if not only or 'bolge' in only:
+    for g in (amb2, music2):
         for n, x, p in g(): save(n, x, p, .35)
 print({f: os.path.getsize(f'{OUT}/{f}') // 1024 for f in sorted(os.listdir(OUT)) if f.endswith('.ogg')})

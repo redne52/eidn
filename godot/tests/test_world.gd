@@ -33,9 +33,9 @@ static func rules_test(R: Dictionary, s: Dictionary, check: Callable) -> void:
 	check.call(EdinCamp.advance_quest(R, s) == int(R["field"]["world"]["quests"]["ilk_av"]["sekel"]) and s["sekel"] > sk, "ilk av ödülü")
 	check.call(EdinCamp.current_quest(s) == "ilk_yatirim" and EdinCamp.advance_quest(R, s) == -1, "sıradaki görev; ödül tekrarlanmaz")
 
-static func map_test(check: Callable) -> void:
-	var w := EdinKiyiWorld.new(); w.load_data(); var raw := FileAccess.get_file_as_string("res://data/kiyi_layout.json")
-	check.call(w.bake["layout_sha256"] == raw.sha256_text(), "pişirilmiş arazi güncel (değilse: tools/art/bake_kiyi.py)")
+static func map_test(check: Callable, zone := "kiyi") -> void:
+	var w := EdinKiyiWorld.new(); w.zone = zone; w.load_data(); var raw := FileAccess.get_file_as_string("res://data/%s_layout.json" % zone)
+	check.call(w.bake["layout_sha256"] == raw.sha256_text(), "pişirilmiş arazi güncel: %s (değilse: tools/art/bake_kiyi.py ya da bake_bolge.py)" % zone)
 	# kapıdan yürüyerek her yere varılır (1 m adımlı taşma dolgusu)
 	var seen := PackedByteArray(); seen.resize(240 * 240); var g := w.poi("kapi_avlusu") if w.poi("kapi_avlusu") != Vector3.ZERO else w.on_ground([120, 210]); g = w.resolve(g, 0.6)
 	var q := [Vector2i(int(g.x) + 120, int(g.z) + 120)]; seen[q[0].y * 240 + q[0].x] = 1
@@ -49,7 +49,9 @@ static func map_test(check: Callable) -> void:
 		var ok := false; var c := w.on_ground(a)
 		for dx in range(-2, 3): for dz in range(-2, 3): ok = ok or seen[clampi(int(c.z) + 120 + dz, 0, 239) * 240 + clampi(int(c.x) + 120 + dx, 0, 239)] == 1
 		check.call(ok, "yürüyerek varılır: " + name)
-	for s in w.layout["minor"]: if s["kind"] != "gecit": reach.call(s["pos"], str(s["kind"]) + " " + str(s["pos"]))   # Bozkır geçidi bekçi yenilene kadar kapalı
+	for p in w.props: if p["k"] in ["gecit", "son_kapi", "ruh_kapisi"]: reach.call([p["x"], p["z"] + (3.0 if p["k"] != "ruh_kapisi" else 0.0)], zone + " " + p["k"])   # düğme 1,6 m önde, yarıçapı ~5 m
+	for s in w.layout["minor"]: if s["kind"] != "gecit": reach.call(s["pos"], zone + " " + str(s["kind"]) + " " + str(s["pos"]))
+	for s in w.layout["pois"]: reach.call(s["pos"], zone + " " + s["id"])
 	for p in w.props: if p["k"] in ["sandik", "tablet", "tezgah", "ors", "kamp_atesi"]: reach.call([p["x"], p["z"]], p["k"] + " " + str(p.get("tip", "")))
 	w.free()
 
@@ -83,6 +85,7 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 	m.field_ctl.field.use_item("can_iksiri")
 	check.call(pl["hp"] > 1.0 and EdinCamp.belt_count(m.save, "can_iksiri") == 0 and m.field_ctl.field.use_item("can_iksiri").is_empty(), "savaşta iksir can verir, kemerden bir kez düşer")
 	_gate_and_camera(m, R, check)
+	fight_ends(m, R, check)
 	print("SAVE_OUT=" + ProjectSettings.globalize_path(sp)); m.queue_free(); await tree.process_frame
 	print("  ✓ Kıyı dünyası: yürünebilirlik, toplama, kamp, dükkân, sandık, tablet, görev, dönüş")
 
@@ -93,6 +96,7 @@ static func _gate_and_camera(m, R: Dictionary, check: Callable) -> void:
 	for x in m.enemies: x.kill()
 	# kapının ışığına kadar yürünür; yol boyunca düğme görünür kalır, ışıkta öz kendiliğinden yatar
 	var disk: Dictionary = m.save.duplicate(true)
+	pl.global_position = m.spawn_point(); m.cam._yaw_t = 0.0; m.cam.snap(); check.call(m.cam._d > 8.0, "kapıda doğunca kamera ejderhanın dibine girmez (%.1f m)" % m.cam._d)
 	m.save["carriedOz"] = 7; pl.global_position = m.spawn_point(); ex._in_gate = false; var lost := false
 	for i in 200:
 		var to: Vector3 = m.portal_pos - pl.global_position; to.y = 0.0
@@ -111,3 +115,47 @@ static func _gate_and_camera(m, R: Dictionary, check: Callable) -> void:
 		var p: Vector3 = e.global_position + Vector3(0, 0.8, 0); var v: Vector3 = c.global_transform.affine_inverse() * p
 		check.call(v.z < 0.0 and absf(v.x / v.z) < 0.6 and absf(v.y / v.z) < 0.42, "savaş kamerası hedefi 2 sn içinde kadraja alır (açı %.1f)" % ang)
 	c.focus_enemy = null; m.save.merge(disk, true); m.persist()
+
+## "Savaşta görünüyorum, kapıya gidemiyorum, ot toplayamıyorum" (telefonda bildirildi): savaş gerçekten bitince ya da
+## canavar uzaklaşınca kapı, dönüş ve toplama yeniden açılmalı
+static func fight_ends(m, R: Dictionary, check: Callable) -> void:
+	var c = m.field_ctl; var ex = m.explore; var pl = m.player; var disk: Dictionary = m.save.duplicate(true); var dt := 0.05
+	m.save["flags"]["firstFightDone"] = true; pl.locked = false; ex.returning = -1.0; ex.action = {}; ex.menu = null
+	var e = null
+	for x in m.enemies: if not x.boss and e == null: e = x
+	var reset := func() -> void:
+		c.break_off(); c.field.results.clear(); c.held_quick = false; c.sched = {}; c.approach = {}; c.buffered = ""; c.target = null
+		for x in m.enemies: x.kill(); x.global_position = x.home
+		e.alive = true; e.visible = true; e.state = "idle"; e.calm_until = -99.0; m.save["creature"]["hp"] = m.fr.max_hp(m.save)
+		pl.global_position = m.world.resolve(e.home + Vector3(1.8, 0, 0), 0.6)
+	# 1) canavar yanıktan ölürken Saldır basılı: savaş kapanır, ödül bir kez verilir
+	reset.call(); c.engage(e); var f: Dictionary = c.field.foes[e.key]["e"]; f["hp"] = 1.0; f["statuses"].append({"id": "yanik", "turns": 3, "value": 0.05}); e.next_attack = INF
+	c.busy_until = c.now() + 60.0; var wins := int(m.save["stats"].get("wins", 0)); var n := 0
+	while e.alive and n < 200:   # vuruş yanıkla aynı kareye denk gelsin: oyuncu her karede saldırmaya hazır, ama canavarı yanık öldürür
+		n += 1; c.busy_until = 0.0 if c.field._tick_acc + dt >= float(R["field"]["secondsPerTurn"]) else c.now() + 60.0; c.held_quick = true; c._process(dt)
+	for i in 10: c._process(dt)
+	check.call(not e.alive and int(m.save["stats"]["wins"]) == wins + 1, "yanık canavarı öldürür, galibiyet bir kez sayılır")
+	check.call(not c.in_fight() and c.field.foes.is_empty(), "yanıkla ölen canavardan yalancı savaş kalmaz")
+	# 2) ölmekte olan canavara yeniden saldırılmaz
+	reset.call(); e.state = "dying"; c.engage(e); check.call(not c.in_fight(), "ölmekte olan canavarla savaş açılmaz")
+	# 3) sahnede savaşmayan canavarla açık kalmış savaş kendiliğinden kapanır
+	reset.call(); c.engage(e); e.kill(); c._process(dt); check.call(not c.in_fight(), "yalancı savaş bir karede temizlenir")
+	# 4) canavar engele takılı, oyuncu 11 m ötede: savaş kısa sürede biter
+	reset.call(); c.engage(e); var at: Vector3 = e.global_position; var t := 0.0
+	while c.in_fight() and t < 30.0: t += dt; e.global_position = at; pl.global_position = at + Vector3(11, 0, 0); c._process(dt)
+	check.call(t <= float(R["field"]["monster"]["giveUpSec"]) + 1.0, "ulaşamayan canavar kovalamayı bırakır (%.1f sn)" % t)
+	# 5) hâlâ kovalanırken: canavar uzaktaysa kapı, dönüş ve toplama açık, yakındaysa kapalı
+	var node = null
+	for it in ex.items: if it["kind"] == "node" and EdinCamp.node_ready(m.save, it["id"]) and EdinCamp.resource_room(R, m.save, it["type"]) > 0 and node == null: node = it
+	reset.call(); c.engage(e); pl.global_position = node["pos"]; e.global_position = node["pos"] + Vector3(3, 0, 0); ex._process(0.2)
+	check.call(c.threatened() and ex.near == null, "canavar dibindeyken toplanmaz"); ex._start_return(); check.call(ex.returning < 0.0, "canavar dibindeyken dönüş büyüsü başlamaz")
+	e.global_position = node["pos"] + Vector3(12, 0, 0); ex._process(0.2); check.call(c.in_fight() and ex.near != null, "canavar uzaktayken toplama düğmesi çıkar")
+	var had := int(m.save["resources"].get(node["type"], 0)); ex.near = node; ex.interact(); ex._step_action(99.0, false)
+	check.call(int(m.save["resources"].get(node["type"], 0)) > had and not c.in_fight(), "kovalanırken uzaktaki canavara rağmen ot toplanır")
+	reset.call(); c.engage(e); pl.global_position = e.global_position + Vector3(12, 0, 0); ex._start_return(); check.call(ex.returning > 0.0, "canavar uzaktayken dönüş büyüsü başlar"); ex.returning = -1.0
+	# 6) kapıya varınca savaş kapanır, can dolu kalır
+	reset.call(); c.engage(e); c.field.player["hp"] = 5.0; m.bank_at_gate(); c._process(dt)
+	check.call(not c.in_fight() and float(m.save["creature"]["hp"]) >= m.fr.max_hp(m.save), "kapıda savaş kapanır ve can dolu kalır")
+	reset.call(); c.engage(e); pl.global_position = m.spawn_point(); e.global_position = m.spawn_point() + Vector3(4, 0, 0); c._process(dt); check.call(not c.in_fight(), "kapının çevresi güvenlidir")
+	reset.call(); for x in m.enemies: x.kill()
+	m.save.merge(disk, true); m.persist()

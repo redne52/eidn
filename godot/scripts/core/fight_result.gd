@@ -1,12 +1,12 @@
 # Edin — Savaş başlatma/bitirme → kayıt (v3 biçimi). game/src/core/world.js startFight/finishFight/applyDeath portu.
 # Saf mantık; kayıt sözlüğünü (toSave biçimi) yerinde günceller. finish() idempotenttir (aynı savaş ikinci kez ödül vermez).
-# Henüz taşınmayan dallar (bekçi ödülü, nadir canavar çekirdek düşmesi, çekirdek ölüm kaybı, eski yumurta çatlaması)
-# sonuçta "unsupported" listesine yazılır; Godot dilimi bunları tetiklemeyen düşmanlarla çalışır.
+# Bekçi ödülü (bölge açma, tablet), çekirdek düşmesi/kaybı ve eski yumurta çatlaması dahildir (cores.gd).
 class_name EdinFightResult
 extends RefCounted
 
 var R: Dictionary
 var cb: EdinCombat
+func cores() -> EdinCores: return EdinCores.new(R, self)   # durumsuz: tutulmaz, döngüsel başvuru olmasın
 
 func _init(rules: Dictionary) -> void:
 	R = rules
@@ -105,7 +105,7 @@ func finish(save: Dictionary, battle: Dictionary, zone_id: String, rng: EdinRng,
 	if bf.get("fights", 0) > 0:
 		bf["fights"] -= 1
 		if bf["fights"] <= 0: save["buffs"] = {"atk": 0, "fights": 0}
-	var result := {"winner": winner, "oz": 0, "sekel": 0, "drops": [], "color": null, "absorb": null, "unsupported": []}
+	var result := {"winner": winner, "oz": 0, "sekel": 0, "drops": [], "color": null, "absorb": null, "cores": [], "unlocked": null, "hatched": null, "unsupported": []}
 	var c := active(save)
 	var st: Dictionary = save["stats"]
 	if winner == "player":
@@ -127,14 +127,15 @@ func finish(save: Dictionary, battle: Dictionary, zone_id: String, rng: EdinRng,
 		result["sekel"] = sekel
 		st["wins"] = st.get("wins", 0) + 1
 		if ld["color"] != "gri": _heat_egg(save, result)
-		if m.get("rare", false) or m.get("isGuardian", false): result["unsupported"].append("cores")
+		var gd: Dictionary = save.get("guardians", {}).get(m["typeId"], {}) if m.get("isGuardian", false) else {}
+		if m.get("rare", false) or m.get("isGuardian", false): result["cores"] = cores().roll_drops(save, m, zone_id, m.get("isGuardian", false) and not gd.get("defeated", false), rng)
 		if not m.get("isGuardian", false):
 			if forced_drops != null:
 				for it in forced_drops: _add_to_bag(save, it, 1); result["drops"].append(it)
 			else:
 				for it in R["drops"]["itemDropChance"]:
 					if rng.chance(R["drops"]["itemDropChance"][it]) and _add_to_bag(save, it, 1): result["drops"].append(it)
-		else: result["unsupported"].append("guardianReward")
+		else: _guardian_reward(save, m, z, not gd.get("defeated", false), result)
 		var lvl := int(c["level"])
 		if lvl < int(R["meta"]["maxLevel"]) and c["oz"] + save["carriedOz"] >= oz_to_next(lvl) and save["flags"].get("lastHint") != "levelReady":
 			save["flags"]["lastHint"] = "levelReady"
@@ -160,8 +161,22 @@ func _heat_egg(save: Dictionary, result: Dictionary) -> void:
 	for e in save.get("eggs", []):
 		if e.get("uid") == save.get("incubatingEggId") and not e.get("hatched", false):
 			e["heat"] = e.get("heat", 0) + 1
-			if e["heat"] >= R["eggHatchWins"][e["grade"]]: result["unsupported"].append("eggHatch")
+			if e["heat"] >= R["eggHatchWins"][e["grade"]]:   # eski yumurta: derecesi korunarak bekleyen açılış sonucu olur
+				save["eggs"].erase(e); save["incubatingEggId"] = null
+				for o in save["eggs"]: if not o.get("hatched", false): save["incubatingEggId"] = o["uid"]; break
+				var p := cores().add_pending(save, {"species": e["species"], "grade": e["grade"], "mythic": false}, "egg"); p["eggUid"] = e["uid"]; result["hatched"] = p["id"]
 			return
+
+## Bekçi: ilk yenilişte sıradaki bölge açılır ve kader tableti kazanılır; bekçi respawnSeconds sonra döner (world.js guardianReward)
+func _guardian_reward(save: Dictionary, m: Dictionary, z: Dictionary, first: bool, result: Dictionary) -> void:
+	if first:
+		var zs: Array = R["zones"]
+		for i in zs.size():
+			if zs[i]["guardian"]["id"] == m["typeId"] and i + 1 < zs.size() and not zs[i + 1]["id"] in save["unlockedZones"]: save["unlockedZones"].append(zs[i + 1]["id"]); result["unlocked"] = zs[i + 1]["id"]
+		save["tablets"].append(m["typeId"])
+	result["first"] = first
+	if not save.get("guardians") is Dictionary: save["guardians"] = {}
+	save["guardians"][m["typeId"]] = {"defeated": true, "respawnLeft": z["guardian"].get("respawnSeconds", 600)}
 
 func _apply_death(save: Dictionary, zone_id: String, result: Dictionary) -> float:
 	EdinGear.on_death(R, save)   # Adım 4: kuşanılı eşyaların dayanıklılığı azalır (ekipmansız kayıtta etkisiz)
@@ -175,10 +190,7 @@ func _apply_death(save: Dictionary, zone_id: String, result: Dictionary) -> floa
 	st["deaths"] = st.get("deaths", 0) + 1
 	var c := active(save)
 	c["woundedLeft"] = C()["woundedSeconds"]
-	var bag: Dictionary = save.get("cores", {}).get("bag", {})
-	var n := 0
-	for k in bag: n += int(bag[k])
-	if n > 0 and not protected_run: result["unsupported"].append("coreDeathLoss")
+	if save.get("cores") is Dictionary: result["coresLost"] = cores().death_loss(save, zone_id, protected_run)["lost"]
 	arrive_at_gate(save)
 	return lost
 
@@ -187,6 +199,13 @@ func _catch_up_mult(c: Dictionary) -> float:
 	if ns.get("mode") != "level1" or not c.get("catchUpTo") or c["level"] >= c["catchUpTo"]: return 1.0
 	return 1.0 + float(ns.get("catchUpBonus", 0.5))
 
+func level_up_loop(save: Dictionary) -> void:
+	var c := active(save)
+	while int(c["level"]) < int(R["meta"]["maxLevel"]) and c["oz"] >= oz_to_next(int(c["level"])):
+		c["oz"] -= oz_to_next(int(c["level"]))
+		c["level"] = int(c["level"]) + 1
+		c["hp"] = max_hp(save)
+
 ## Kapıya varış: taşınan öz yatırılır, seviye atlanır, can dolar, sefer biter (world.js arriveAtGate).
 func arrive_at_gate(save: Dictionary) -> void:
 	var c := active(save)
@@ -194,10 +213,8 @@ func arrive_at_gate(save: Dictionary) -> void:
 	if amount > 0:
 		c["oz"] = c["oz"] + EdinCombat.jround(amount * _catch_up_mult(c))
 		save["carriedOz"] = 0
-	while int(c["level"]) < int(R["meta"]["maxLevel"]) and c["oz"] >= oz_to_next(int(c["level"])):
-		c["oz"] -= oz_to_next(int(c["level"]))
-		c["level"] = int(c["level"]) + 1
-		c["hp"] = max_hp(save)
+	level_up_loop(save)
+	if save.get("cores") is Dictionary and save["cores"].get("autoDeposit", true): cores().deposit(save, true)
 	if C().get("gateFullHeal", false): c["hp"] = max_hp(save)
 	if save.get("inRun", false):
 		save["inRun"] = false
