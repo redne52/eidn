@@ -39,6 +39,15 @@ var fps_lbl: Label
 var ring: MeshInstance3D
 var _hitstop_n := 0
 var touch := false
+var loots := []            # yerdeki ganimet: {node, item, t0, warned}
+var gear_ui: Control = null
+var btn_bag: Button
+
+func open_gear() -> void:
+	if in_fight(): _toast("Savaştayken çanta açılmaz", Color(1.0, 0.6, 0.4)); return
+	if dying or main.battle != null: return
+	gear_ui.open()
+const LOOT_HEIGHT := {"gri": 1.0, "yesil": 1.6, "mavi": 2.4, "mor": 3.2, "altin": 4.2, "kizil": 5.2}
 
 const KEYS := {"quick": "J", "heavy": "K", "dodge": "Boşluk", "breath": "R"}
 const NAMES := {"quick": "Saldır", "heavy": "Ağır", "dodge": "Kaçın", "breath": "Nefes"}
@@ -102,6 +111,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_SPACE: press("dodge")
 			KEY_R: press("breath")
 			KEY_TAB: cycle_target()
+			KEY_I: open_gear()
 			_: return
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventMouseButton and not touch:
@@ -200,13 +210,14 @@ func _tap_select(pos: Vector2) -> void:
 func _process(dt: float) -> void:
 	if not enabled: return
 	var evs := field.tick(dt)
-	hud.visible = main.battle == null
+	hud.visible = main.battle == null and not (gear_ui and gear_ui.visible)
 	if main.battle != null: return
 	if not evs.is_empty(): on_events(evs)
 	for e in main.enemies: e.field_update(dt, self, now())
 	_step_player()
 	for res in field.results: _on_result(res)
 	field.results.clear()
+	_step_loot(dt)
 	_update_hud()
 
 func _step_player() -> void:
@@ -287,6 +298,7 @@ func _on_result(res: Dictionary) -> void:
 		var msg := "+%d ruh özü   +%d şekel" % [int(res["oz"]), int(res["sekel"])]
 		for d in res["drops"]: msg += "   " + Rules.data["items"][d]["name"]
 		_toast(msg, Color(0.6, 0.9, 1.0))
+		if res.get("gear") != null and e: spawn_loot(e.global_position, res["gear"])
 		if target == e: target = null
 		if e:
 			e.state = "dying"
@@ -316,6 +328,48 @@ func _die(res: Dictionary) -> void:
 	main.save["inRun"] = true
 	player.locked = false; dying = false
 	main.persist(); main._refresh_hud()
+
+# ---------------------------------------------------------------- ganimet (Adım 4)
+func spawn_loot(pos: Vector3, item: Dictionary) -> void:
+	var q: Dictionary = Rules.data["gear"]["qualities"][item["quality"]]
+	var col := Color(q["color"])
+	var n := Node3D.new(); main.add_child(n)
+	n.global_position = Vector3(pos.x + randf_range(-0.6, 0.6), 0.0, pos.z + randf_range(-0.6, 0.6))
+	var h: float = LOOT_HEIGHT.get(item["quality"], 1.0)
+	var beam := MeshInstance3D.new(); var cm := CylinderMesh.new()
+	cm.top_radius = 0.12; cm.bottom_radius = 0.32; cm.height = h; beam.mesh = cm; beam.position.y = h * 0.5
+	var bm := StandardMaterial3D.new(); bm.albedo_color = Color(col.r, col.g, col.b, 0.38)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.material_override = bm; n.add_child(beam)
+	var gem := MeshInstance3D.new(); var pm := PrismMesh.new(); pm.size = Vector3(0.35, 0.45, 0.35); gem.mesh = pm
+	var gm := StandardMaterial3D.new(); gm.albedo_color = col; gm.emission_enabled = true; gm.emission = col; gm.emission_energy_multiplier = 1.5
+	gem.material_override = gm; gem.position.y = 0.6; gem.name = "Gem"; n.add_child(gem)
+	var lbl := Label3D.new(); lbl.text = EdinGear.display_name(item); lbl.modulate = col; lbl.font_size = 46; lbl.outline_size = 12
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lbl.no_depth_test = true; lbl.position.y = min(h, 2.4) + 0.3; n.add_child(lbl)
+	loots.append({"node": n, "item": item, "t0": now(), "warned": false})
+	if item["quality"] in ["mor", "altin", "kizil"]:
+		_popup("%s ganimet!" % q["name"], col); main.cam.shake(float(FEEL["shakeHeavy"]))
+
+func _step_loot(dt: float) -> void:
+	var life := float(Rules.c()["groundItemSeconds"])
+	for L in loots.duplicate():
+		var n: Node3D = L["node"]
+		var gem := n.get_node("Gem") as Node3D
+		gem.rotation.y += dt * 2.0; gem.position.y = 0.6 + sin(now() * 3.0) * 0.08
+		if dying: continue
+		if _flat(n.global_position - player.global_position).length() < 1.7:
+			if EdinGear.add_item(Rules.data, main.save, L["item"]):
+				var q: Dictionary = Rules.data["gear"]["qualities"][L["item"]["quality"]]
+				_toast("%s: %s" % [q["name"], EdinGear.display_name(L["item"])], Color(q["color"]))
+				n.queue_free(); loots.erase(L)
+				main.persist(); main._refresh_hud()
+				continue
+			elif not L["warned"]:
+				L["warned"] = true
+				_toast("Çanta dolu — eşya %d sn yerde bekler" % int(life), Color(1.0, 0.6, 0.4))
+		if now() - L["t0"] > life:
+			n.queue_free(); loots.erase(L)
 
 # ---------------------------------------------------------------- vuruş hissi
 func _hitstop(ms: int) -> void:
@@ -420,6 +474,12 @@ func _build_hud() -> void:
 	fps_lbl.offset_left = -140; fps_lbl.offset_top = 12; fps_lbl.offset_right = -16
 	fps_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.7)); hud.add_child(fps_lbl)
+	# sağ üst: çanta (ekipman ekranı)
+	var bag := Button.new(); bag.text = "Çanta" if touch else "Çanta [I]"; bag.focus_mode = Control.FOCUS_NONE
+	bag.anchor_left = 1.0; bag.anchor_right = 1.0; bag.offset_left = -190; bag.offset_top = 44; bag.offset_right = -16; bag.offset_bottom = 104
+	bag.add_theme_font_size_override("font_size", 24); bag.pressed.connect(open_gear); hud.add_child(bag); btn_bag = bag
+	gear_ui = Control.new(); gear_ui.set_script(load("res://scripts/world/gear_ui.gd"))
+	main.get_node("HUD").add_child(gear_ui); gear_ui.setup(main)
 
 func _center_label(y: float, size: int) -> Label:
 	var l := Label.new(); l.anchor_left = 0.5; l.anchor_right = 0.5

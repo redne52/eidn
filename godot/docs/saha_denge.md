@@ -49,3 +49,19 @@ Sahada tek canavarda dakikada öz v2'nin ~1,2 katı, 2–3'lü sürülerde ~2 ka
 (c) canavarların yeniden doğma süresini uzat. Karar kullanıcıda.
 
 Gerileme koruması: `tests/test_field.gd` her test çalışmasında 200'er savaşla tek Başmu ≥ %95 ve 3'lü sürü %60–92 sınırlarını denetler.
+
+
+## Ekipmanın etkisi (Adım 4)
+
+8 yuvanın hepsi ejderhanın seviyesinde (Kıyı eşyaları), beceri %75, 1000 savaş. Ekipmansız aynı senaryo: %83 zafer, 17,9 sn.
+
+| Senaryo | Zafer | Süre ort. (10.–90. yüzdelik) | Kalan can | Öz/dk saha | Öz/dk v2 |
+|---|---|---|---|---|---|
+| Sv3 + tam gri takım vs 3× Başmu Sv3 | 99% | 15.2 sn (13.5–17.3) | 30% | 147.0 | 51.1 |
+| Sv3 + tam mavi takım vs 3× Başmu Sv3 | 100% | 14.5 sn (13.2–16.2) | 29% | 152.4 | 51.1 |
+| Sv3 + tam altin takım vs 3× Başmu Sv3 | 100% | 13.3 sn (12.2–14.5) | 31% | 158.8 | 51.1 |
+
+Tam Gri takım (≈ %20 saldırı ve can) 3'lü sürüyü neredeyse kesin kazanılır yapıyor; savaş ~3 sn kısalıyor. Sürü savaşları
+ekipmansız oyuncu için sınırda olduğundan küçük güç farkı sonucu çok değiştiriyor. Tam takım toplamak için gereken av
+sayısı (düşme %25, canavar başına 4 farklı eşya) bu hızı bir ölçüde dengeler. Gerekirse `gear.slots.*.main` kesirleri
+düşürülerek ayarlanır.

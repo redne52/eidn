@@ -28,12 +28,15 @@ func _initialize() -> void:
 			_scenario("Sv%d ejderha vs %d× Başmu Sv%d" % [lv, cnt, lv], lv, "basmu", lv, cnt, n, skill)
 	_scenario("Sv2 ejderha vs 1× Yabani Kulullu Sv3", 2, "kulullu_yabani", 3, 1, n, skill)
 	_scenario("Sv1 ejderha vs 2× Başmu Sv2 (zor)", 1, "basmu", 2, 2, n, skill)
+	print("— ekipmanla (8 yuva, ejderhanın seviyesinde) —")
+	for q in ["gri", "mavi", "altin"]:
+		_scenario("Sv3 + tam %s takım vs 3× Başmu Sv3" % q, 3, "basmu", 3, 3, n, skill, q)
 	quit()
 
-func _scenario(title: String, lv: int, mid: String, mlv: int, cnt: int, n: int, skill: float) -> void:
+func _scenario(title: String, lv: int, mid: String, mlv: int, cnt: int, n: int, skill: float, gear_q := "") -> void:
 	var wins := 0; var durs := []; var hp_left := 0.0; var oz := 0.0; var t_total := 0.0
 	for i in n:
-		var r := bot.fight(lv, mid, mlv, cnt, skill, 1000 + i)
+		var r := bot.fight(lv, mid, mlv, cnt, skill, 1000 + i, gear_q)
 		if r["win"]: wins += 1; hp_left += r["hp"]; oz += r["oz"]
 		durs.append(r["t"]); t_total += r["t"] + WALK_BETWEEN
 	durs.sort()

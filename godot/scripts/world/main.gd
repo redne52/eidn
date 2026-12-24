@@ -37,6 +37,7 @@ func _ready() -> void:
 		var tpl = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))
 		loaded = tpl[player.creature_id]
 	save = loaded
+	EdinGear.ensure(save)   # Adım 4: eski kayda ekipman alanı (tekrar zararsız)
 	rng = EdinRng.new(int(save.get("seed", 1)))  # testte belirlenimci
 	if not fast: rng = EdinRng.new(int(Time.get_unix_time_from_system()))
 	player.get_node("Model").creature_id = save["creature"]["id"]
@@ -47,6 +48,12 @@ func _ready() -> void:
 		field_ctl = Node.new(); field_ctl.set_script(load("res://scripts/world/field_controller.gd"))
 		add_child(field_ctl); field_ctl.setup(self)
 	_refresh_hud()
+	refresh_gear_visuals.call_deferred()
+
+## Oyuncu ejderhasının üstündeki ekipman görüntüsünü kayda göre yeniler
+func refresh_gear_visuals() -> void:
+	var mdl := player.get_node_or_null("Model")
+	if mdl and mdl.has_method("set_gear"): mdl.set_gear(Rules.data, save)
 
 func enemy_by_key(k: String):
 	for e in enemies: if e.key == k: return e
@@ -215,6 +222,11 @@ func _animate(ev: Dictionary) -> void:
 func _end_fight() -> void:
 	var res := fr.finish(save, battle, ZONE, rng)
 	var e := battle_enemy
+	if res["winner"] == "player":   # Adım 4: düelloda da ganimet
+		var gi = EdinGear.roll_drop(Rules.data, save, battle["monster"], rng)
+		if gi != null:
+			if field_ctl: field_ctl.spawn_loot(e.global_position, gi)
+			elif EdinGear.add_item(Rules.data, save, gi): ui.add_log("Ganimet: " + gi["name"])
 	if res["winner"] == "player":
 		ui.add_log("[color=cyan]+%d ruh özü, +%d şekel[/color]" % [res["oz"], res["sekel"]])
 		for d in res["drops"]: ui.add_log("Düştü: " + Rules.data["items"][d]["name"])
