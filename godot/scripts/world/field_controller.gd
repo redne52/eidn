@@ -42,8 +42,8 @@ var loots := []            # yerdeki ganimet: {node, item, t0, warned}
 var gear_ui: Control = null
 
 func open_gear() -> void:
-	if in_fight(): _toast("Savaştayken çanta açılmaz", Color(1.0, 0.6, 0.4)); return
 	if dying or main.battle != null: return
+	if busy_fighting(): _toast("Canavar yakındayken çanta açılmaz", Color(1.0, 0.6, 0.4)); return
 	gear_ui.open()
 const LOOT_HEIGHT := {"gri": 1.0, "yesil": 1.6, "mavi": 2.4, "mor": 3.2, "altin": 4.2, "kizil": 5.2}
 
@@ -66,14 +66,54 @@ func active() -> bool:
 
 func in_fight() -> bool: return field.in_fight()
 
+# ---------------------------------------------------------------- savaşın bitmesi (kaçış, güvenli halka, yalancı savaş)
+var contact_t := -99.0   # son temas: canavar menzildeydi ya da vuruş oldu
+
+## Savaştaki canavarlardan biri gerçekten yakında mı. Kapı, toplama ve dönüş büyüsü yalnız bu durumda kapanır.
+func threatened() -> bool:
+	var r := float(Rules.data["field"]["world"]["threatRadius"])
+	for e in main.enemies: if engaged(e) and e.fighting() and _flat(e.global_position - player.global_position).length() <= r + e.body: return true
+	return false
+
+## Kapı ve kamp çevresi güvenlidir: canavar kovalamayı bırakır (world.js inSafeRing)
+func in_safe_ring() -> bool:
+	if _flat(main.gate_pos - player.global_position).length() < float(Rules.data["field"]["world"]["gateRadius"]): return true
+	if main.explore: for it in main.explore.items: if it["kind"] == "camp" and _flat(it["pos"] - player.global_position).length() < float(Rules.data["camps"]["safeRadius"]): return true
+	return false
+
+## Bütün savaşları ödülsüz kapatır, canavarlar yuvasına döner
+func break_off() -> void:
+	for e in main.enemies: if engaged(e): e.give_up(self, now())
+	for k in field.engaged_keys(): field.disengage(k)
+
+## Canavar yakındaysa true; uzaktaysa süren kovalamacayı kapatıp yolu açar
+func busy_fighting() -> bool:
+	if threatened(): return true
+	if in_fight(): break_off()
+	return false
+
+func _watch_fight() -> void:
+	if not in_fight(): return
+	var patience := 0.0; var near_foe := false
+	for k in field.engaged_keys():
+		var e = main.enemy_by_key(k)
+		if e == null or not e.fighting(): field.disengage(k); continue   # sahnede savaşmayan canavarla savaş sürmez
+		var d := _flat(e.global_position - player.global_position).length()
+		if d > float(e.MP["giveUpDistance"]): e.give_up(self, now()); continue
+		if d <= float(e.MP["attackRange"]) + 2.0: near_foe = true
+		patience = maxf(patience, float(e.MP["giveUpSec"]))
+	if near_foe: contact_t = now()
+	if in_fight() and (in_safe_ring() or now() - contact_t > patience): break_off()
+	if not in_fight() and not dying: _toast("Savaştan uzaklaştın.", Color(0.75, 0.95, 0.8))
+
 # ---------------------------------------------------------------- çatışma
-func can_engage() -> bool: return active()
+func can_engage() -> bool: return active() and not in_safe_ring()
 
 func engaged(e) -> bool: return field.foes.has(e.key) and not field.foes[e.key]["done"]
 
 func engage(e) -> void:
-	if engaged(e) or not e.alive: return
-	field.engage(e.key, e.info()); if e.boss: _on_boss_engage(e)
+	if engaged(e) or not e.alive or e.state == "dying": return
+	contact_t = now(); field.engage(e.key, e.info()); if e.boss: _on_boss_engage(e)
 	e.state = "chase"
 	e.next_attack = now() + float(e.MP["firstAttackDelay"]) + field.rng.range_f(0.0, float(e.MP["attackInterval"]) * 0.5)
 	if target == null or not target.alive: target = e
@@ -199,10 +239,10 @@ func _dodge() -> void:
 
 func _pick_target():
 	var lock := float(P["lockRange"])
-	if target and target.alive and _flat(target.global_position - player.global_position).length() <= lock: return target
+	if target and target.alive and target.state != "dying" and _flat(target.global_position - player.global_position).length() <= lock: return target
 	var best = null; var bd := INF
 	for e in main.enemies:
-		if not e.alive or e.state == "return": continue
+		if not e.alive or e.state in ["return", "dying"]: continue
 		var d := _flat(e.global_position - player.global_position).length()
 		if engaged(e): d -= 2.0   # savaştakiler öncelikli
 		if d < bd and _flat(e.global_position - player.global_position).length() <= lock: bd = d; best = e
@@ -232,12 +272,16 @@ func _process(dt: float) -> void:
 	hud.visible = main.battle == null and not (gear_ui and gear_ui.visible)
 	if main.battle != null: return
 	if not evs.is_empty(): on_events(evs)
+	_flush_results()   # yanık/zehirle ölen canavar, oyuncu aynı karede yeniden saldırmadan önce sonuçlanır
 	for e in main.enemies: e.field_update(dt, self, now())
 	_step_player()
-	for res in field.results: _on_result(res)
-	field.results.clear()
+	_flush_results(); _watch_fight()
 	_step_loot(dt)
 	_update_hud()
+
+func _flush_results() -> void:
+	var rs: Array = field.results.duplicate(); field.results.clear()
+	for res in rs: _on_result(res)
 
 func _step_player() -> void:
 	var t := now()
@@ -284,6 +328,7 @@ func on_events(events: Array, _src = null) -> void:
 		var e = main.enemy_by_key(ev.get("key", ""))
 		match ev["type"]:
 			"hit":
+				contact_t = now()
 				if ev["by"] == "player":
 					if e == null: continue
 					var heavy: bool = ev["move"] in ["heavy", "finisher", "counter"]

@@ -83,6 +83,14 @@ func refresh_label(player_level: int) -> void:
 	label.text = "%s  Sv %d" % [display_name(), level]
 	label.modulate = colors.get(col, Color.WHITE)
 
+## Şu an oyuncuyla dövüşüyor mu
+func fighting() -> bool: return alive and state in ["chase", "windup", "recover"]
+
+var calm_until := -99.0   # kovalamayı bıraktı: bu ana kadar kendiliğinden saldırmaz
+func give_up(ctl, now: float) -> void:
+	ctl.disengage(self); calm_until = now + float(M()["giveUpCalmSec"])
+	if fighting(): state = "return"; pending = {}; _show_decal(false)
+
 func kill() -> void:
 	alive = false
 	state = "idle"; pending = {}; _show_decal(false)
@@ -118,7 +126,7 @@ func field_update(dt: float, ctl, now: float) -> void:
 			if not boss: _wander(dt)
 			elif d < 24.0: _face(to_p, dt * 0.3)
 			if boss and model: model.walk(0.0)
-			if d < float(M()["aggroRadius"]) and ctl.can_engage(): ctl.engage(self)
+			if d < float(M()["aggroRadius"]) and now >= calm_until and ctl.can_engage(): ctl.engage(self)
 		"chase":
 			if global_position.distance_to(home) > float(M()["leashRadius"]) or not ctl.engaged(self):
 				ctl.disengage(self); state = "return"; pending = {}; _show_decal(false); return

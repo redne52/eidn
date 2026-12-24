@@ -37,7 +37,7 @@ func _make_player() -> Dictionary:
 
 ## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
 func engage(key: String, monster: Dictionary) -> Dictionary:
-	if foes.has(key): return foes[key]["b"]
+	if foes.has(key) and not foes[key]["done"]: return foes[key]["b"]   # biten savaşın kaydı yeniden kullanılmaz (yeniden doğan canavar)
 	if player == null: player = _make_player(); dead = false
 	var tutorial: bool = not save["flags"].get("firstFightDone", false)
 	var mods := {"hp": float(params(monster)["hpMult"])}

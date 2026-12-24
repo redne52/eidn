@@ -245,7 +245,7 @@ func _process(_d: float) -> void:
 	_footsteps(_d)
 	stick.visible = touch and title == null and not player.locked
 	if field_enabled and explore:   # etkileşimler explore.gd'de; G kısayolu kapıda çalışır
-		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < float(Rules.data["field"]["world"]["gateRadius"]) and not field_ctl.in_fight() and not player.locked: bank_at_gate()
+		if Input.is_key_pressed(KEY_G) and save["carriedOz"] > 0 and player.global_position.distance_to(gate_pos) < float(Rules.data["field"]["world"]["gateRadius"]) and not player.locked and not field_ctl.busy_fighting(): bank_at_gate()
 		return
 	var at_gate := player.global_position.distance_to(gate_pos) < 3.0
 	var fighting: bool = field_ctl != null and field_ctl.in_fight()
@@ -322,6 +322,7 @@ func persist() -> void:
 	SaveStore.save(save, save_path)
 
 func bank_at_gate() -> void:
+	if field_ctl and field_enabled: field_ctl.break_off()   # süren kovalamacanın eski canı, kapıda dolan canın üstüne yazılmasın
 	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
 	fr.arrive_at_gate(save); save["camps"] = {}
 	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true

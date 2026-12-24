@@ -53,8 +53,8 @@ func _place_items() -> void:
 		if marks.has(t) and not marks[t].is_empty(): pos = w.on_ground(marks[t].pop_front())
 		else: pos = Vector3(list[i]["x"] * k - 120.0, 0, list[i]["z"] * k - 120.0)
 		pos = w.resolve(pos, 1.0); var n := _model(RES_MODEL[t], pos, randf() * TAU)
-		if n: n.add_child(_glint(Color(0.45, 0.8, 1.0) if t == "ruh_mantari" else Color(1.0, 0.92, 0.6)))
-		items.append({"kind": "node", "id": "%s:%d" % [zone, i], "type": t, "pos": pos, "r": float(R["resources"]["gatherRadius"]), "node": n})
+		if n: n.add_child(_glint(Color(0.45, 0.8, 1.0) if t == "ruh_mantari" else Color(1.0, 0.92, 0.6))); n.add_child(_name_tag(R["resources"]["types"][t]["name"]))
+		items.append({"kind": "node", "id": "%s:%d" % [zone, i], "type": t, "pos": pos, "r": maxf(float(R["resources"]["gatherRadius"]), float(W["interactRadius"])), "node": n})   # dokunmatikte rahat yaklaşma payı
 	var ir := float(W["interactRadius"])
 	for p in w.props:
 		var at: Vector3 = w.on_ground([p["x"], p["z"]])
@@ -91,6 +91,10 @@ func _model(id: String, at: Vector3, yaw: float) -> Node3D:
 	for mi in n.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_end = 60.0
 	return n
 
+## Toplanabilir kaynağın adı: süs bitkilerinden ayırt edilsin
+func _name_tag(text: String) -> Label3D:
+	var l := Label3D.new(); l.text = text; l.name = "Ad"; l.font = EdinUi.bold_font(); l.font_size = 40; l.outline_size = 12; l.pixel_size = 0.008; l.modulate = Color(0.80, 1.0, 0.62); l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.no_depth_test = true; l.position.y = 1.35; l.visibility_range_end = 20.0; return l
+
 func _glint(col: Color) -> Node3D:
 	var p := EdinFx.particles("parlama", 5, 1.8, col, 0.2); p.name = "Parilti"; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.5; p.position.y = 0.5; p.gravity = Vector3(0, 0.35, 0); p.visibility_range_end = 32.0; return p
 
@@ -101,9 +105,10 @@ func _process(dt: float) -> void:
 	_step_news(dt)
 	hud.visible = main.battle == null and main.title == null and not (main.field_ctl and main.field_ctl.gear_ui and main.field_ctl.gear_ui.visible) and menu == null
 	var fighting: bool = main.field_ctl != null and main.field_ctl.in_fight()
-	_step_action(dt, fighting); _step_return(dt, fighting)
+	var threat: bool = fighting and main.field_ctl.threatened()   # kovalanıyor ama canavar uzakta: toplama, kapı ve dönüş açık
+	_step_action(dt, threat); _step_return(dt, threat)
 	_acc += dt
-	if _acc > 0.12: _acc = 0.0; _scan(fighting); _discover(); _gate_walk_in(fighting); _slow += 1
+	if _acc > 0.12: _acc = 0.0; _scan(threat); _discover(); _gate_walk_in(threat); _slow += 1
 	if _slow >= 4:
 		_slow = 0
 		if not fighting and main.title == null and EdinCamp.current_quest(main.save, main.ZONE) != "" and _quest_done(): _quest_check()
@@ -112,7 +117,7 @@ func _process(dt: float) -> void:
 	if _save_acc > 20.0 and not main.fast and main.title == null: _save_acc = 0.0; main.persist()
 	marker.visible = quest_pos != Vector3.INF and player.global_position.distance_to(quest_pos) > 5.0 and main.title == null and not fighting
 	if marker.visible: marker.global_position = quest_pos + Vector3(0, 3.6 + sin(Time.get_ticks_msec() * 0.003) * 0.2, 0)
-	_heal_state(fighting)
+	_heal_state(fighting, threat)
 
 func _scan(fighting: bool) -> void:
 	near = null
@@ -174,7 +179,7 @@ func _open_summary() -> void:
 
 ## Etkileşim düğmesi ve [E]/[F] tuşu
 func interact() -> void:
-	if near == null or not action.is_empty() or player.locked: return
+	if near == null or not action.is_empty() or player.locked or main.field_ctl.busy_fighting(): return
 	main.buzz(12)
 	match near["kind"]:
 		"node":
@@ -207,7 +212,8 @@ func _begin(type: String, sec: float, it) -> void:
 
 func _step_action(dt: float, fighting: bool) -> void:
 	if action.is_empty(): return
-	if fighting or player.global_position.distance_to(action["at"]) > 0.6: action = {}; return
+	if fighting or player.global_position.distance_to(action["at"]) > 0.6:
+		say("Canavar geldi, yarım kaldı." if fighting else "Yarım kaldı. Bitene kadar yerinde dur.", Color(1, 0.75, 0.5)); action = {}; return
 	action["left"] -= dt
 	if action["left"] > 0.0: return
 	var a := action; action = {}
@@ -246,11 +252,11 @@ func heal() -> void:
 		if float(main.save["creature"]["hp"]) >= main.fr.max_hp(main.save): say("Canın zaten dolu.", EdinUi.KREM); return
 		_begin("eat", float(R["recipes"]["eatSeconds"]), p["food"]); main.sfx("ye")
 
-func _heal_state(fighting: bool) -> void:
+func _heal_state(fighting: bool, threat: bool) -> void:
 	var p := _heal_pick(fighting); heal_btn.badge = str(p["n"]) if p.has("n") else ""; heal_btn.dim = p.is_empty()
 	heal_btn.cd = clampf(1.0 - (main.field_ctl.now() - last_heal) / float(W["itemCooldownSec"]), 0.0, 1.0) if main.field_ctl else 0.0
-	home_btn.visible = returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0; home_btn.dim = fighting; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
-	heal_btn.sync(); main.action_btn.visible = near != null and not fighting and main.title == null and menu == null
+	home_btn.visible = returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0; home_btn.dim = threat; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
+	heal_btn.sync(); main.action_btn.visible = near != null and not threat and main.title == null and menu == null
 	if near != null: main.action_btn.text = ""; main.prompt.text = _label(near) + ("" if main.touch else "  [E]"); main.action_btn.progress = 0.0 if action.is_empty() else 1.0 - action["left"] / action["total"]; main.action_btn.sync()
 	else: main.prompt.text = ""
 	main.prompt.visible = main.action_btn.visible
@@ -380,7 +386,7 @@ func close_window() -> void:
 	main.sfx("tik")
 
 func open_map() -> void:
-	if main.field_ctl.in_fight(): return
+	if main.field_ctl.busy_fighting(): return
 	var v := open_window(main.world.V["baslik"], Vector2(690, 700)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
 	var m := Control.new(); m.set_script(load("res://scripts/world/minimap.gd")); m.custom_minimum_size = Vector2(540, 540); h.add_child(m); m.setup(main, true)
 
@@ -404,7 +410,7 @@ func settings_rows(v: VBoxContainer) -> void:
 
 func _start_return() -> void:
 	close_window(); var bag: Dictionary = main.save["bag"]
-	if main.field_ctl.in_fight() or player.locked: say("Savaşta dönülmez. Önce canavarı yen ya da ondan uzaklaş.", Color(1, 0.7, 0.5)); return
+	if player.locked or main.field_ctl.busy_fighting(): say("Canavar çok yakın. Önce onu yen ya da biraz uzaklaş.", Color(1, 0.7, 0.5)); return
 	if returning >= 0.0: returning = -1.0; say("Dönüş büyüsü durduruldu.", EdinUi.KREM); return
 	if int(bag.get("donus_tableti", 0)) > 0: bag["donus_tableti"] = int(bag["donus_tableti"]) - 1; _arrive()
 	else: returning = float(R["constants"]["returnSpellSeconds"]); action = {}; main.sfx("kapi")
