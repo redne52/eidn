@@ -1827,5 +1827,50 @@
    "pityPerLeftoverPoint": 2
   },
   "opLogSize": 50
+ },
+ "field": {
+  "note": "Saha savaşı (gerçek zamanlı) zamanlama ve ölçüleri. Hasar, zincir, Kan Ateşi, bitirici, karşı saldırı ve durum etkileri v2 (combat2) kurallarıyla hesaplanır; burada yalnız 'ne zaman' ve saha ölçüleri var. Ayar: godot/tools/field_sim.gd simülasyonu. Süreler saniye, mesafeler metre.",
+  "secondsPerTurn": 3.0,
+  "player": {
+   "quickInterval": 0.55,
+   "heavyWindup": 0.35,
+   "heavyRecover": 0.45,
+   "heavyCooldown": 1.5,
+   "attackRange": 2.8,
+   "lockRange": 10.0,
+   "chainWindowSec": 2.5,
+   "dodgeDistance": 4.0,
+   "dodgeTime": 0.3,
+   "iframeTime": 0.35,
+   "dodgeCooldown": 0.8,
+   "breathWindup": 0.45,
+   "breathRange": 6.0,
+   "breathAngleDeg": 70,
+   "breathSplashMult": 0.6,
+   "counterWindowSec": 1.5
+  },
+  "monster": {
+   "hpMult": 3.0,
+   "aggroRadius": 7.0,
+   "packRadius": 7.0,
+   "leashRadius": 20.0,
+   "chaseSpeed": 3.4,
+   "attackRange": 2.2,
+   "attackInterval": 2.4,
+   "firstAttackDelay": 0.8,
+   "biteWindup": 0.35,
+   "telegraphTime": 0.9,
+   "telegraphLength": 4.5,
+   "telegraphWidth": 2.2,
+   "lungeDistance": 2.5,
+   "returnSpeed": 4.0
+  },
+  "feel": {
+   "hitstopMs": 60,
+   "hitstopHeavyMs": 85,
+   "knockback": 0.5,
+   "shakeCrit": 0.15,
+   "shakeHeavy": 0.1
+  }
  }
 }
