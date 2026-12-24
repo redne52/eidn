@@ -90,6 +90,18 @@ func player_attack(key: String, move: String) -> Array:
 	_after(key, events)
 	return events
 
+## Savaşta kemerden eşya (v2 _use_item; tur harcamaz, bekleme süresini sahne tutar). Bütün düşman savaşlarının kemer
+## kopyası ve kayıt birlikte güncellenir: canavar ölünce finish() aynı eşyayı ikinci kez düşmez.
+func use_item(item_id: String) -> Array:
+	var keys := engaged_keys()
+	if player == null or keys.is_empty(): return []
+	var b: Dictionary = foes[keys[0]]["b"]
+	if int(b["belt"].get(item_id, 0)) <= 0: return []
+	var ev := []; cb._use_item(b, player, item_id, ev); _tag(ev, keys[0])
+	for k in foes: foes[k]["b"]["belt"] = (b["belt"] as Dictionary).duplicate()
+	fr._sync_belt_after(save, b)
+	return ev
+
 func can_breathe() -> bool:
 	return player != null and player["points"] >= int(R["combat2"]["moves"]["finisher"]["minPoints"])
 

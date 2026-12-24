@@ -1,7 +1,21 @@
 {
- "_not": "Godot görsel model ayarları (oyun sayısı değil). rotY: modeli oyunun +Z ileri yönüne çeviren dönüş (radyan, game/src/ui/assets.json ile aynı). rig: kemik haritası; varsa dragon_rig.gd ile kemik kemik prosedürel animasyon.",
+ "_not": "Godot görsel model ayarları (oyun sayısı değil). rotY: modeli oyunun +Z ileri yönüne çeviren dönüş (radyan, game/src/ui/assets.json ile aynı). rig: kemik haritası; varsa dragon_rig.gd ile kemik kemik prosedürel animasyon. height: görünen boy (m). surus: canavar animatörü.",
  "ejder_ates": {
   "rotY": 1.5708,
-  "rig": "res://data/rig_ates.json"
+  "rig": "res://data/rig_ates.json",
+  "height": 2.05
+ },
+ "basmu": {
+  "rotY": -1.5708,
+  "rig": "res://data/rig_basmu.json",
+  "height": 1.85,
+  "surus": "monster"
+ },
+ "kulullu_yabani": {
+  "rotY": 0.0,
+  "rig": "res://data/rig_kulullu.json",
+  "height": 2.55,
+  "surus": "monster",
+  "ortak": true
  }
 }

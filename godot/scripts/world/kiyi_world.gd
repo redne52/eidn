@@ -1,0 +1,215 @@
+# Edin — Kıyı bölgesinin sahnesi. Pişirilmiş arazi ve yerleşim (tools/art/bake_kiyi.py ← data/kiyi_layout.json) okunur:
+# arazi parçaları, su, yapılar, bitkiler, ışıklar. Çarpışma, engele uzaklık ızgarasıyla (yürünebilirlik) çözülür:
+# fizik gövdesi yok, telefonda çok ucuz. Dünya koordinatı = bölge koordinatı − 120.
+class_name EdinKiyiWorld
+extends Node3D
+
+const HALF := 120.0
+const DIR := "res://data/kiyi/"
+var bake: Dictionary
+var layout: Dictionary
+var props: Array
+var scatter: Dictionary
+var grid := 0
+var gstep := 2.0
+var gorg := 0.0                # yükseklik ızgarasının ilk örneği (dünya)
+var heights: PackedFloat32Array
+var walk_n := 0
+var walk: PackedByteArray      # işaretli bayt: engele uzaklık × 127/4 m
+var ground_mat: ShaderMaterial
+var grass_nodes := []
+var lights := []               # titreşen ateş ışıkları
+var cam_boxes := []            # kameranın içine girmemesi gereken yapılar: [merkez, yarıçap, yükseklik]
+var visual := true
+var _t := 0.0
+const TALL := {"zigurat": [23.5, 24.0], "ev": [3.9, 4.2], "harabe_a": [4.0, 3.0], "harabe_c": [4.0, 3.4], "ruh_kapisi": [6.6, 13.0], "lamassu": [3.8, 10.0], "magara": [3.6, 5.0]}
+const BIG := ["zigurat", "ruh_kapisi", "lamassu"]
+
+func load_data() -> void:
+	bake = JSON.parse_string(FileAccess.get_file_as_string(DIR + "bake.json"))
+	layout = JSON.parse_string(FileAccess.get_file_as_string("res://data/kiyi_layout.json"))
+	var pj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "props.json"))
+	props = pj["props"]; scatter = pj["scatter"]
+	grid = int(bake["grid"]); gstep = float(bake["gridStep"]); gorg = float(bake["cell"]) * 0.5 - float(bake["pad"]) - HALF
+	var raw := FileAccess.get_file_as_bytes(DIR + "arazi.bin")
+	heights = raw.slice(0, grid * grid * 4).to_float32_array()
+	walk_n = int(bake["walk"]); walk = raw.slice(grid * grid * 4)
+
+func build(with_visuals := true) -> void:
+	visual = with_visuals
+	load_data()
+	for p in props:
+		if TALL.has(p["k"]): cam_boxes.append([Vector2(p["x"] - HALF, p["z"] - HALF), TALL[p["k"]][0], TALL[p["k"]][1] + height_at(p["x"] - HALF, p["z"] - HALF)])
+	if not visual: return
+	_build_ground(); _build_water(); _build_props(); _build_scatter()
+
+# ---------------------------------------------------------------- zemin bilgisi (oynanış)
+func height_at(x: float, z: float) -> float:
+	var u := clampf((x - gorg) / gstep, 0.0, grid - 1.001); var v := clampf((z - gorg) / gstep, 0.0, grid - 1.001)
+	var i := int(u); var j := int(v); var fu := u - i; var fv := v - j; var o := j * grid + i
+	# arazi üçgenleriyle aynı bölme: (i,j)-(i+1,j+1) köşegeni
+	var a := heights[o]; var d := heights[o + grid + 1]
+	if fu > fv: return a + (heights[o + 1] - a) * fu + (d - heights[o + 1]) * fv
+	return a + (d - heights[o + grid]) * fu + (heights[o + grid] - a) * fv
+
+## Ayak basılan yükseklik: arazi, köprü üstünde tahtalar
+func ground_y(x: float, z: float) -> float:
+	return height_at(x, z)
+
+func _w(i: int, j: int) -> float:
+	var b := walk[clampi(j, 0, walk_n - 1) * walk_n + clampi(i, 0, walk_n - 1)]
+	return (b if b < 128 else b - 256) * (4.0 / 127.0)
+
+## En yakın engele uzaklık (m); negatif: engelin içinde
+func walk_dist(x: float, z: float) -> float:
+	var c := float(bake["cell"]); var u := (x + HALF) / c - 0.5; var v := (z + HALF) / c - 0.5
+	var i := floori(u); var j := floori(v); var fu := u - i; var fv := v - j
+	return lerpf(lerpf(_w(i, j), _w(i + 1, j), fu), lerpf(_w(i, j + 1), _w(i + 1, j + 1), fu), fv)
+
+## Konumu yürünebilir alana iter (engel boyunca kayar). r: gövde yarıçapı
+func resolve(p: Vector3, r := 0.55) -> Vector3:
+	for k in 5:
+		var d := walk_dist(p.x, p.z)
+		if d >= r: break
+		var g := Vector2(walk_dist(p.x + 0.4, p.z) - walk_dist(p.x - 0.4, p.z), walk_dist(p.x, p.z + 0.4) - walk_dist(p.x, p.z - 0.4))
+		if g.length() < 0.0001: g = Vector2(-p.x, -p.z)
+		g = g.normalized() * minf(r - d + 0.01, 1.0); p.x += g.x; p.z += g.y
+	p.y = ground_y(p.x, p.z)
+	return p
+
+func can_stand(p: Vector3, r := 0.5) -> bool: return walk_dist(p.x, p.z) >= r
+
+## Kameranın noktası bir yapının ya da arazinin içinde mi
+func cam_blocked(p: Vector3) -> bool:
+	if p.y < height_at(p.x, p.z) + 0.5: return true
+	for b in cam_boxes:
+		if p.y < b[2] and absf(p.x - b[0].x) < b[1] and absf(p.z - b[0].y) < b[1]: return true
+	return false
+
+func poi(id: String) -> Vector3:
+	for p in layout["pois"]: if p["id"] == id: return on_ground(p["pos"])
+	return Vector3.ZERO
+
+func on_ground(a: Array) -> Vector3:
+	return Vector3(a[0] - HALF, height_at(a[0] - HALF, a[1] - HALF), a[1] - HALF)
+
+# ---------------------------------------------------------------- görüntü
+func _build_ground() -> void:
+	var T := EdinMaterials
+	var pad := float(bake["pad"])
+	ground_mat = T.shader_mat("arazi", {"karisim": load("res://assets/kiyi/karisim.png"), "arazi_n": load("res://assets/kiyi/arazi_n.png"),
+		"kum": T.tex("kum"), "patika": T.tex("patika"), "cimen": T.tex("cimen"), "kaya": T.tex("kaya"), "kum_n": T.tex("kum_n"), "patika_n": T.tex("patika_n"),
+		"kaya_n": T.tex("kaya_n"), "gurultu": T.tex("gurultu"), "su": T.tex("su"), "alan": HALF * 2 + pad * 2, "bas": -HALF - pad, "su_y": float(bake["water"])})
+	var C := 20; var n := int(ceil(float(grid - 1) / C))
+	for cj in n:
+		for ci in n:
+			var i1 := mini((ci + 1) * C, grid - 1); var j1 := mini((cj + 1) * C, grid - 1); var w := i1 - ci * C + 1; var h := j1 - cj * C + 1
+			var vs := PackedVector3Array(); vs.resize(w * h); var ns := PackedVector3Array(); ns.resize(w * h); ns.fill(Vector3.UP)
+			var idx := PackedInt32Array(); var k := 0
+			for j in range(cj * C, j1 + 1):
+				for i in range(ci * C, i1 + 1): vs[k] = Vector3(gorg + i * gstep, heights[j * grid + i], gorg + j * gstep); k += 1
+			for j in h - 1:
+				for i in w - 1: var o := j * w + i; idx.append_array([o, o + 1, o + w + 1, o, o + w + 1, o + w])
+			var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = vs; a[Mesh.ARRAY_NORMAL] = ns; a[Mesh.ARRAY_INDEX] = idx
+			var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, ground_mat)
+			var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+
+func _build_water() -> void:
+	var pm := PlaneMesh.new(); pm.size = Vector2(360, 360)
+	var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position.y = float(bake["water"]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.material_override = EdinMaterials.shader_mat("su", {"arazi_n": load("res://assets/kiyi/arazi_n.png"), "su": EdinMaterials.tex("su")}); add_child(mi)
+
+static func model_scene(id: String) -> PackedScene:
+	for p in ["res://assets/models/%s/%s.glb" % [id, id], "res://assets/props/%s.glb" % id]:   # Tripo modeli gelince o kullanılır
+		if ResourceLoader.exists(p): return load(p)
+	return null
+
+static func model_mesh(id: String) -> Mesh:
+	var s := model_scene(id)
+	if s == null: return null
+	var n := s.instantiate(); var l := n.find_children("*", "MeshInstance3D", true, false); if n is MeshInstance3D: l.append(n)
+	var m: Mesh = l[0].mesh if l.size() > 0 else null; n.free()
+	if m: EdinMaterials.mesh_materials(m)
+	return m
+
+func _build_props() -> void:
+	var groups := {}
+	for p in props:
+		if p["k"] in ["sandik", "tablet"]: continue    # etkileşimli: explore.gd kurar
+		var key: String = p["k"] + ("" if p["k"] in BIG else "|%d|%d" % [int(p["x"] / 48.0), int(p["z"] / 48.0)])
+		if not groups.has(key): groups[key] = []
+		groups[key].append(p)
+	for key in groups:
+		var id: String = key.split("|")[0]; var mesh := model_mesh(id)
+		if mesh == null: continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = groups[key].size()
+		for i in groups[key].size():
+			var p: Dictionary = groups[key][i]; var x: float = p["x"] - HALF; var z: float = p["z"] - HALF; var s: float = p["s"]
+			var y := height_at(x, z)
+			if id.begins_with("kaya"): y -= 0.12 * s
+			elif id == "kopru": y = maxf(y, -0.02); s = 1.0
+			var b := Basis(Vector3.UP, p["yaw"]).scaled(Vector3.ONE * s)
+			if id == "kopru": b = b * Basis.from_scale(Vector3(p["s"], 1, 1))
+			mm.set_instance_transform(i, Transform3D(b, Vector3(x, y, z)))
+			_prop_extras(id, Vector3(x, y, z), p)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = key.replace("|", "_"); add_child(mi)
+		if not id in BIG and not id in ["hurma", "sancak"]: mi.visibility_range_end = 95.0
+		if id in ["cali", "kup"]: mi.visibility_range_end = 55.0
+		if id == "cali": mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _prop_extras(id: String, at: Vector3, p: Dictionary) -> void:
+	match id:
+		"kamp_atesi": add_fire(at + Vector3(0, 0.25, 0), 1.0, 9.0)
+		"ruh_kapisi":
+			var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.75, 1.0); l.light_energy = 2.4; l.omni_range = 13; l.position = at + Vector3(0, 4, 2.5); add_child(l)
+			for s in [-1, 1]: add_fire(at + Vector3(s * 6.9, 2.3, 2.9), 0.75, 7.0)
+			add_child(_motes(at + Vector3(0, 3.5, 1.2), Vector3(2.6, 3.2, 1.0), Color(0.5, 0.9, 1.0), 26))
+		"zigurat": for s in [-1, 1]: add_fire(at + Vector3(s * 5.2, 3.3, 31), 0.8, 8.0)
+		"sunak": add_fire(at + Vector3(0, 1.45, 0), 0.35, 4.0)
+		"ors": add_fire(at + Basis(Vector3.UP, p["yaw"]) * Vector3(-1.5, 1.0, -0.8), 0.3, 4.0)
+
+func add_fire(at: Vector3, s: float, rng: float) -> void:
+	var f := EdinFx.fire(s); f.position = at; add_child(f)
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.58, 0.24); l.omni_range = rng; l.light_energy = 2.2; l.position = at + Vector3(0, 0.6 * s + 0.2, 0)
+	l.distance_fade_enabled = true; l.distance_fade_begin = 35.0; l.distance_fade_length = 10.0; add_child(l); lights.append([l, randf() * 9.0, 2.2])
+
+func _motes(at: Vector3, ext: Vector3, col: Color, n: int) -> CPUParticles3D:
+	var p := EdinFx.particles("parlama", n, 3.0, col, 0.16); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = ext
+	p.gravity = Vector3(0, 0.25, 0); p.initial_velocity_max = 0.3; p.position = at; return p
+
+static func _card_mesh(col: int, w: float, h: float, cards: int, mat: Material) -> ArrayMesh:
+	var vs := PackedVector3Array(); var uv := PackedVector2Array(); var ns := PackedVector3Array(); var cs := PackedColorArray(); var idx := PackedInt32Array()
+	for c in cards:
+		var a := PI * c / cards; var d := Vector3(cos(a), 0, sin(a)) * w * 0.5; var o := vs.size()
+		vs.append_array([-d, d, d + Vector3(0, h, 0), -d + Vector3(0, h, 0)])
+		uv.append_array([Vector2(col * 0.25 + 0.004, 0.995), Vector2(col * 0.25 + 0.246, 0.995), Vector2(col * 0.25 + 0.246, 0.02), Vector2(col * 0.25 + 0.004, 0.02)])
+		for k in 4: ns.append(Vector3.UP); cs.append(Color.WHITE)
+		idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_COLOR] = cs; arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); m.surface_set_material(0, mat); return m
+
+func _build_scatter() -> void:
+	var M := EdinMaterials
+	var kinds := {"cimen": [_card_mesh(0, 1.15, 0.62, 3, M.plant("cimen_ot", 0.10, 0.62, Color(1.05, 1.03, 0.95), 1.0)), 46.0],
+		"kuru": [_card_mesh(1, 0.95, 0.5, 3, M.plant("kuru_ot", 0.08, 0.5, Color(1.0, 0.97, 0.92), 1.0)), 42.0],
+		"saz": [_card_mesh(2, 1.7, 2.5, 2, M.plant("saz_ot", 0.22, 2.4, Color(1.1, 1.08, 0.95), 1.0)), 75.0]}
+	for kind in scatter:
+		for tile in scatter[kind]:
+			var a: Array = scatter[kind][tile]; var n := a.size() / 4
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = kinds[kind][0]; mm.instance_count = n
+			for i in n:
+				var x: float = a[i * 4] - HALF; var z: float = a[i * 4 + 1] - HALF
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a[i * 4 + 2]).scaled(Vector3.ONE * a[i * 4 + 3]), Vector3(x, height_at(x, z) - 0.03, z)))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = kinds[kind][1]; add_child(mi); grass_nodes.append([mi, n, kinds[kind][1]])
+
+## Kalite: 0 düşük, 1 orta, 2 yüksek
+func set_quality(q: int) -> void:
+	if not visual: return
+	ground_mat.set_shader_parameter("ayrinti", q > 0)
+	for g in grass_nodes:
+		g[0].multimesh.visible_instance_count = int(g[1] * [0.4, 0.75, 1.0][q]); g[0].visibility_range_end = g[2] * [0.6, 0.85, 1.0][q]
+
+func _process(dt: float) -> void:
+	_t += dt
+	for l in lights: l[0].light_energy = l[2] * (0.85 + 0.12 * sin(_t * 9.0 + l[1]) + 0.08 * sin(_t * 23.0 + l[1] * 3.0))

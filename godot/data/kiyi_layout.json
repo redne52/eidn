@@ -56,6 +56,7 @@
     { "id": "ruh_kapisi", "name": "Ruh Kapısı", "pos": [120, 229], "size": 10, "height": 12 }
   ],
   "minor": [
+    { "kind": "canavar", "type": "basmu", "pos": [127, 172], "count": 1, "note": "Öğretici: yol kenarında tek başına ilk canavar." },
     { "kind": "canavar", "type": "basmu", "pos": [84, 174], "count": 3 },
     { "kind": "canavar", "type": "basmu", "pos": [36, 124], "count": 2 },
     { "kind": "canavar", "type": "basmu", "pos": [154, 158], "count": 2 },

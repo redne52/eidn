@@ -1871,6 +1871,28 @@
    "knockback": 0.5,
    "shakeCrit": 0.15,
    "shakeHeavy": 0.1
+  },
+  "world": {
+   "note": "Godot Kıyı haritası (240×240 m) oynanış ölçüleri: savaş dışı koşu, keşif, sandıklar, eşya bekleme süresi, görev ödülleri. Savaş, öz ve düşme kurallarını değiştirmez; Three.js sürümü kullanmaz.",
+   "runMult": 1.4,
+   "runAfterSec": 1.0,
+   "discoverRadius": 13,
+   "interactRadius": 2.8,
+   "gateRadius": 6,
+   "itemCooldownSec": 8,
+   "chests": {
+    "normal": { "quality": "yesil", "sekel": 30 },
+    "muhurlu": { "quality": "mavi", "sekel": 60, "needsKey": true }
+   },
+   "quests": {
+    "ilk_av": { "sekel": 10 },
+    "ilk_yatirim": { "sekel": 10 },
+    "ilk_ekipman": { "sekel": 15 },
+    "kamp": { "sekel": 15 },
+    "tabletler": { "sekel": 60, "count": 5 },
+    "muhur": { "sekel": 40 },
+    "suruler": { "sekel": 40, "count": 15 }
+   }
   }
  },
  "gear": {
