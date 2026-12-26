@@ -48,6 +48,7 @@ func build(with_visuals := true) -> void:
 	for p in props:
 		if TALL.has(p["k"]): _add_cam_box(p)
 	if not visual: return
+	if zone == "kat": V = V.duplicate(); V.merge(V["katlar"][0], true)
 	EdinMaterials.set_zone(zone, V); _build_ground(); _build_water(); _build_props(); _build_scatter()
 
 # ---------------------------------------------------------------- zemin bilgisi (oynanış)
@@ -116,7 +117,7 @@ func _build_ground() -> void:
 		"kum": T.tex("kum"), "patika": T.tex("patika"), "cimen": T.tex("cimen"), "kaya": T.tex("kaya"), "kum_n": T.tex("kum_n"), "patika_n": T.tex("patika_n"),
 		"kaya_n": T.tex("kaya_n"), "gurultu": T.tex("gurultu"), "su": T.tex("su"), "alan": HALF * 2 + pad * 2, "bas": -HALF - pad, "su_y": float(bake["water"])})
 	ground_mat.set_shader_parameter("gri", float(V.get("gri", 0.0)))
-	for k in V["arazi"]: ground_mat.set_shader_parameter(k, _v3(V["arazi"][k]))
+	apply_view(V)
 	var C := 20; var n := int(ceil(float(grid - 1) / C))
 	for cj in n:
 		for ci in n:
@@ -131,7 +132,12 @@ func _build_ground() -> void:
 			var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(0, ground_mat)
 			var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
+## Zemin tonları (iniş katları sahne açıkken değiştirir)
+func apply_view(v: Dictionary) -> void:
+	V = v; for k in V["arazi"]: ground_mat.set_shader_parameter(k, _v3(V["arazi"][k]))
+
 func _build_water() -> void:
+	if float(bake["water"]) < -20.0: return   # susuz harita (Yedi Kat)
 	var pm := PlaneMesh.new(); pm.size = Vector2(360, 360)
 	var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position.y = float(bake["water"]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = EdinMaterials.shader_mat("su", {"arazi_n": load("res://assets/%s/arazi_n.png" % zone), "su": EdinMaterials.tex("su")}); add_child(mi)

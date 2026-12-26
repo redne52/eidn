@@ -2858,5 +2858,488 @@
    "bronz": 3,
    "sekelPerTier": 15
   }
+ },
+ "me": {
+  "note": "Me Levhaları: 13. seviyeden sonra kapıya yatırılan öz levhalara akar. Her levha oynayışı değiştirir. etki: {anahtar: [1. seviye değeri, seviye başına artış]}; anahtarların ne yaptığı scripts/core/etki.gd'de. maliyet = baseCost × costMult^(seviye−1). yuvalar: Yedi Kat rekoru bu sayılara ulaşınca açılan takma yuvaları. text içindeki {anahtar%} yüzdeyle, {anahtar} sayıyla dolar.",
+  "maxLevel": 5,
+  "baseCost": 2500,
+  "costMult": 1.8,
+  "yuvalar": [
+   0,
+   3,
+   7,
+   12,
+   18
+  ],
+  "levhalar": {
+   "savas": {
+    "name": "Savaş",
+    "color": "#ff9a5c",
+    "etki": {
+     "uc_vurus": [
+      0.8,
+      0.2
+     ]
+    },
+    "text": "Her 3. hızlı vuruşun %{uc_vurus%} daha sert iner."
+   },
+   "kale": {
+    "name": "Kale",
+    "color": "#c8a878",
+    "etki": {
+     "agir_zirh": [
+      0.4,
+      0.08
+     ],
+     "agir": [
+      0.15,
+      0.05
+     ]
+    },
+    "text": "Ağır saldırıya hazırlanırken %{agir_zirh%} az hasar alırsın. Ağır +%{agir%}."
+   },
+   "ruzgar": {
+    "name": "Rüzgâr",
+    "color": "#a8e0ff",
+    "etki": {
+     "kacin_hak": [
+      1,
+      0
+     ],
+     "kacin_hiz": [
+      0.1,
+      0.06
+     ]
+    },
+    "text": "Art arda iki kez kaçınabilirsin. Kaçın %{kacin_hiz%} çabuk hazır olur."
+   },
+   "alev": {
+    "name": "Alev",
+    "color": "#ff6a3c",
+    "etki": {
+     "yanki": [
+      0.35,
+      0.08
+     ]
+    },
+    "text": "Ejder Nefesi yankılanır: hemen ardından %{yanki%} güçle bir daha püskürür."
+   },
+   "kan": {
+    "name": "Kan",
+    "color": "#e04858",
+    "etki": {
+     "olum_can": [
+      0.05,
+      0.012
+     ]
+    },
+    "text": "Öldürdüğün her düşman canının %{olum_can%} kadarını geri verir."
+   },
+   "pusu": {
+    "name": "Pusu",
+    "color": "#b088e8",
+    "etki": {
+     "ilk_vurus": [
+      1.0,
+      0.25
+     ]
+    },
+    "text": "Canı dolu düşmana ilk vuruşun %{ilk_vurus%} daha sert iner."
+   },
+   "ofke": {
+    "name": "Öfke",
+    "color": "#ff5040",
+    "etki": {
+     "yara": [
+      0.5,
+      0.12
+     ]
+    },
+    "text": "Canın azaldıkça sertleşirsin: en çok +%{yara%} hasar."
+   },
+   "dokuma": {
+    "name": "Dokuma",
+    "color": "#ffb84a",
+    "etki": {
+     "zincir": [
+      0.4,
+      0.1
+     ]
+    },
+    "text": "Zinciri tamamlayan vuruş %{zincir%} daha sert iner."
+   },
+   "firtina": {
+    "name": "Fırtına",
+    "color": "#8cc0ff",
+    "etki": {
+     "krit_agir": [
+      1,
+      0
+     ],
+     "krit_hasar": [
+      0.12,
+      0.06
+     ]
+    },
+    "text": "Kritik vuruş Ağır saldırını hemen hazırlar. Kritik +%{krit_hasar%}."
+   },
+   "golge": {
+    "name": "Gölge",
+    "color": "#9a90c8",
+    "etki": {
+     "dondur": [
+      1.0,
+      0.2
+     ]
+    },
+    "text": "Tam zamanında kaçınca düşman {dondur} saniye donar."
+   },
+   "su": {
+    "name": "Yaşam Suyu",
+    "color": "#5cd8b0",
+    "etki": {
+     "iksir": [
+      0.4,
+      0.1
+     ],
+     "iksir_hiz": [
+      0.3,
+      0.05
+     ]
+    },
+    "text": "İksir %{iksir%} çok iyileştirir ve %{iksir_hiz%} çabuk hazır olur."
+   },
+   "bereket": {
+    "name": "Bereket",
+    "color": "#e8d070",
+    "etki": {
+     "oz": [
+      0.12,
+      0.04
+     ],
+     "sans": [
+      0.1,
+      0.05
+     ]
+    },
+    "text": "Öldürdüğün düşmandan %{oz%} fazla öz. Yedi Kat ganimetinin kalitesi artar."
+   }
+  }
+ },
+ "inis": {
+  "note": "Yedi Kat: Ruh Kapısı'nın altındaki sonsuz iniş (yalnız Godot). Her kapıda bir kut alınır, bir şey bırakılır; ya yukarı çıkılıp öz yatırılır ya da bir kat daha inilir. 7'nin katlarında patron. Bırakılanlar kayıttan silinmez, yalnız iniş boyunca uyur. Zorluk: godot/tools/inis_sim.gd ile ölçülür.",
+  "acan": "lahmu",
+  "dongu": 7,
+  "kapilar": [
+   "Taç Kapısı",
+   "Gerdanlık Kapısı",
+   "İnci Kapısı",
+   "Göğüslük Kapısı",
+   "Bilezik Kapısı",
+   "Asa Kapısı",
+   "Giysi Kapısı"
+  ],
+  "canCarpani": [
+   1.0,
+   0.09
+  ],
+  "atkCarpani": [
+   0.7,
+   0.05
+  ],
+  "derinUs": {
+   "kat": 8,
+   "can": 1.05,
+   "atk": 1.03
+  },
+  "patron": {
+   "hp": 1.1,
+   "atk": 0.95
+  },
+  "elit": {
+   "hp": 0.95,
+   "atk": 0.9
+  },
+  "dalga": {
+   "sayi": 4,
+   "canavar": [
+    2,
+    3
+   ],
+   "artisKat": 4,
+   "enCok": 4,
+   "ara": 1.2
+  },
+  "dayan": {
+   "sure": 80,
+   "canavar": 2,
+   "yenile": 2.5
+  },
+  "turler": {
+   "dalga": 0.5,
+   "dayan": 0.25,
+   "elit": 0.25
+  },
+  "kurallar": {
+   "yok": {
+    "agirlik": 2,
+    "ad": "",
+    "text": ""
+   },
+   "suru": {
+    "agirlik": 2,
+    "ad": "Sürü",
+    "text": "Düşman çok, ama zayıf.",
+    "canavar": 2,
+    "hp": 0.62,
+    "atk": 0.75
+   },
+   "dev": {
+    "agirlik": 2,
+    "ad": "Devler",
+    "text": "Düşman az, ama dev.",
+    "canavar": -1,
+    "hp": 1.7,
+    "atk": 1.3,
+    "boy": 1.4
+   },
+   "yildirim": {
+    "agirlik": 2,
+    "ad": "Yıldırım",
+    "text": "Gök üstüne iner. Yerdeki halkadan çık.",
+    "aralik": 5.0,
+    "uyari": 1.1,
+    "r": 2.6,
+    "hasar": 0.12
+   },
+   "kan_ayi": {
+    "agirlik": 2,
+    "ad": "Kan Ayı",
+    "text": "Düşman daha sık saldırır. Öz +%30.",
+    "aralikCarpani": 0.72,
+    "oz": 0.3
+   },
+   "karanlik": {
+    "agirlik": 1,
+    "ad": "Karanlık",
+    "text": "Işık söndü. Düşman %15 daha çok can yakar, ganimet daha iyi.",
+    "atk": 1.15,
+    "sans": 0.25
+   }
+  },
+  "oz": {
+   "carpan": 0.6,
+   "kat": 0.14,
+   "elit": 3.0,
+   "patron": 7.0,
+   "yenilgi": 0.5
+  },
+  "sekel": {
+   "kat": 12,
+   "artis": 4
+  },
+  "kapiCani": 0.35,
+  "baslangicKut": 4,
+  "ganimet": {
+   "note": "Kat sonu eşyasının en az kalitesi (rekor değil, o katın derinliği) ve bir üst kaliteye çıkma şansı.",
+   "enAz": [
+    [
+     1,
+     "yesil"
+    ],
+    [
+     3,
+     "mavi"
+    ],
+    [
+     6,
+     "mor"
+    ],
+    [
+     11,
+     "altin"
+    ]
+   ],
+   "ust": [
+    0.25,
+    0.02
+   ],
+   "mistik": [
+    0.0,
+    0.012
+   ]
+  },
+  "kutlar": {
+   "ofke": {
+    "name": "Savaş Öfkesi",
+    "color": "#ff7050",
+    "etki": {
+     "hasar": 0.18
+    },
+    "text": "Bütün hasarın +%{hasar%}."
+   },
+   "boga": {
+    "name": "Boğa Boynuzu",
+    "color": "#e0a860",
+    "etki": {
+     "agir": 0.4
+    },
+    "text": "Ağır saldırın +%{agir%}."
+   },
+   "soluk": {
+    "name": "Ejder Soluğu",
+    "color": "#ff9040",
+    "etki": {
+     "nefes": 0.5
+    },
+    "text": "Ejder Nefesin +%{nefes%}."
+   },
+   "asma": {
+    "name": "Yaşam Asması",
+    "color": "#70d880",
+    "etki": {
+     "can": 0.2
+    },
+    "text": "En yüksek canın +%{can%}."
+   },
+   "pul": {
+    "name": "Taş Pul",
+    "color": "#b0a898",
+    "etki": {
+     "alinan": -0.12
+    },
+    "text": "Aldığın hasar %{-alinan%} azalır."
+   },
+   "avci": {
+    "name": "Avcı Payı",
+    "color": "#e05868",
+    "etki": {
+     "olum_can": 0.05
+    },
+    "text": "Her ölen düşman canının %{olum_can%} kadarını verir."
+   },
+   "pusu": {
+    "name": "İlk Kan",
+    "color": "#b890f0",
+    "etki": {
+     "ilk_vurus": 0.8
+    },
+    "text": "Canı dolu düşmana ilk vuruşun +%{ilk_vurus%}."
+   },
+   "yara": {
+    "name": "Yaralı Aslan",
+    "color": "#ff5040",
+    "etki": {
+     "yara": 0.45
+    },
+    "text": "Canın azaldıkça en çok +%{yara%} hasar."
+   },
+   "orgu": {
+    "name": "Kızıl Örgü",
+    "color": "#ffb84a",
+    "etki": {
+     "zincir": 0.45
+    },
+    "text": "Zinciri tamamlayan vuruş +%{zincir%}."
+   },
+   "pence": {
+    "name": "Üçüncü Pençe",
+    "color": "#ffa870",
+    "etki": {
+     "uc_vurus": 0.7
+    },
+    "text": "Her 3. hızlı vuruş +%{uc_vurus%}."
+   },
+   "sis": {
+    "name": "Sis Adımı",
+    "color": "#a0c8e8",
+    "etki": {
+     "dondur": 0.8
+    },
+    "text": "Tam zamanında kaçınca düşman {dondur} saniye donar."
+   },
+   "kor": {
+    "name": "Kor Kanı",
+    "color": "#ff8030",
+    "etki": {
+     "olum_puan": 1
+    },
+    "text": "Her ölen düşman {olum_puan} Kan Ateşi verir."
+   },
+   "sofra": {
+    "name": "Kapı Sofrası",
+    "color": "#e8d070",
+    "etki": {
+     "kapi_can": 0.15
+    },
+    "text": "Kapılarda %{kapi_can%} daha çok iyileşirsin."
+   }
+  },
+  "bedeller": {
+   "kan": {
+    "etki": {
+     "can": -0.1
+    },
+    "text": "En yüksek canından %{-can%}"
+   },
+   "nefes": {
+    "etki": {
+     "nefes": -0.3
+    },
+    "text": "Ejder Nefesinden %{-nefes%}"
+   },
+   "boynuz": {
+    "etki": {
+     "agir": -0.25
+    },
+    "text": "Ağır saldırından %{-agir%}"
+   },
+   "deri": {
+    "etki": {
+     "alinan": 0.1
+    },
+    "text": "Derinden: aldığın hasar +%{alinan%}"
+   },
+   "ayak": {
+    "etki": {
+     "kacin_hiz": -0.2
+    },
+    "text": "Çevikliğin: Kaçın %{-kacin_hiz%} geç hazır olur"
+   },
+   "dinlenme": {
+    "etki": {
+     "kapi_can": -0.12
+    },
+    "text": "Dinlenmen: kapılarda %{-kapi_can%} az iyileşirsin"
+   },
+   "adak": {
+    "etki": {
+     "oz": -0.2
+    },
+    "text": "Özünden adak: kalan katlarda %{-oz%} az öz"
+   },
+   "iksir": {
+    "bir": true,
+    "text": "Bütün iksirlerin"
+   },
+   "guc": {
+    "bir": true,
+    "text": "{ad}: gücü uyur"
+   },
+   "levha": {
+    "bir": true,
+    "text": "{ad} levhan: uyur"
+   }
+  },
+  "alt": {
+   "note": "Etkilerin toplamda inebileceği en düşük değer.",
+   "can": -0.5,
+   "nefes": -0.75,
+   "agir": -0.6,
+   "kacin_hiz": -0.8,
+   "kapi_can": -0.35,
+   "oz": -0.7,
+   "alinan": -0.6
+  }
  }
 }

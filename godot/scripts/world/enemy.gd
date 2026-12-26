@@ -58,19 +58,29 @@ func setup(rng: EdinRng, max_level := 99) -> void:
 	home = position
 	wander_to = home
 
+## Yedi Kat canavarı (EdinDescent.monster): yuvası yoktur, doğar doğmaz saldırır, kaçmaz, yeniden doğmaz
+var deep := {}
+func setup_deep(cb: EdinCombat, m: Dictionary) -> void:
+	deep = m; type_id = m["typeId"]; mini_id = m.get("miniId", ""); guardian = m["isGuardian"]; boss = guardian or mini_id != ""; level = int(m["level"])
+	def = cb.find_monster_def(type_id)["def"]; if m.has("name"): def = def.duplicate(); def["name"] = m["name"]
+	MP = EdinField.tier_params(Rules.data, EdinField.tier(m)).duplicate(); body = float(MP.get("body", 0.0)) + (float(m["boy"]) - 1.0) * 0.9
+	for k in ["aggroRadius", "leashRadius", "giveUpDistance", "giveUpSec"]: MP[k] = 9999.0
+	home = position; wander_to = home; left_fn = func() -> float: return 999.0
+
 func display_name() -> String: return EdinUi.monster_name(String(def.get("name", type_id)))
 
 func _ready() -> void:
 	model = Node3D.new(); model.set_script(load("res://scripts/world/dragon_model.gd"))
 	model.creature_id = mini_id if mini_id != "" else type_id; model.target_height = 1.2; model.fallback_color = Color(0.35, 0.55, 0.3)
-	add_child(model)
-	top = float(model.target_height) + 0.35
+	add_child(model); if deep.get("boy", 1.0) != 1.0: model.scale = Vector3.ONE * float(deep["boy"])
+	top = float(model.target_height) * float(deep.get("boy", 1.0)) + 0.35
 	label = Label3D.new(); label.position.y = top + 0.28; label.pixel_size = 0.0042; label.font = load("res://assets/fonts/baslik.ttf") if ResourceLoader.exists("res://assets/fonts/baslik.ttf") else null; label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 44; label.outline_size = 8; label.no_depth_test = true; add_child(label)
 	_build_bar()
 	_build_decal()
 
 func info() -> Dictionary:
+	if not deep.is_empty(): return deep.duplicate(true)
 	var o := {"typeId": type_id, "level": level, "rare": def.get("rare", false) or mini_id != "", "isGuardian": guardian,
 		"pos": {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}}
 	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; o.merge({"miniId": mini_id, "name": d["name"], "mods": d["mods"], "minQuality": d["minQuality"]})
@@ -134,6 +144,9 @@ func field_update(dt: float, ctl, now: float) -> void:
 				ctl.disengage(self); state = "return"; pending = {}; _show_decal(false); return
 			if boss and not enraged and ctl.field.raged(key):   # öfke: kükrer, kısa duraklar, sonra hızlanır
 				enraged = true; state = "recover"; recover_until = now + 1.3; ctl.on_rage(self); return
+			if ctl.field.frozen(key):   # sersem ya da donmuş: kımıldamaz
+				if model: model.walk(0.0)
+				return
 			_face(to_p, dt)
 			var reach := float(M()["attackRange"])
 			if d > reach * 0.85:

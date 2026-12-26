@@ -48,9 +48,9 @@ func boss(id: String) -> Dictionary:
 	var d: Dictionary = R["field"]["minibosses"][id]
 	return {"typeId": d["type"], "miniId": id, "name": d["name"], "level": int(d["level"]), "isGuardian": false, "rare": true, "mods": d["mods"], "minQuality": d["minQuality"]}
 
-func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone := "kiyi") -> Dictionary:
+func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone := "kiyi", rule := "") -> Dictionary:
 	var rng := EdinRng.new(seed)
-	var fd := EdinField.new(R, save, zone, rng)
+	var fd := EdinField.new(R, save, zone, rng); fd.inis_rule = rule
 	var P: Dictionary = R["field"]["player"]; var M: Dictionary = R["field"]["monster"]
 	var keys := []; var drink := 0.0
 	for i in monsters.size():
@@ -59,7 +59,7 @@ func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone
 	var cap := 120.0 if EdinField.tier(monsters[0]) == "monster" else 300.0
 	var st := {}
 	for k in keys: st[k] = {"next": APPROACH + float(M["firstAttackDelay"]) + rng.range_f(0.0, float(M["attackInterval"]) * 0.5), "pending": null}
-	var t := 0.0; var busy := APPROACH; var heavy_cd := 0.0; var dodge_cd := 0.0; var iframe_until := -1.0
+	var t := 0.0; var busy := APPROACH; var heavy_cd := 0.0; var dodge_cd := 0.0; var dodge2 := 0.0; var iframe_until := -1.0
 	var sched = null   # bekleyen ağır vuruş / nefes: {at, kind, key}
 	var oz := 0.0
 	while t < cap:
@@ -73,10 +73,11 @@ func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone
 		var alive := fd.engaged_keys()
 		if alive.is_empty(): return {"win": true, "t": t, "hp": save["creature"]["hp"] / max_hp(save), "oz": oz}
 		var target: String = alive[0]
-		if t >= drink and fd.player["hp"] < fd.player["maxHp"] * 0.45 and EdinCamp.belt_count(save, "can_iksiri") > 0: fd.use_item("can_iksiri"); drink = t + float(R["field"]["world"]["itemCooldownSec"])
+		if t >= drink and fd.player["hp"] < fd.player["maxHp"] * 0.45 and EdinCamp.belt_count(save, "can_iksiri") > 0: fd.use_item("can_iksiri"); drink = t + fd.pw.potion_cooldown()
 		# bekleyen oyuncu vuruşu
 		if sched != null and t >= sched["at"]:
-			if sched["kind"] == "heavy": fd.player_attack(sched["key"] if fd.foes.has(sched["key"]) and not fd.foes[sched["key"]]["done"] else target, "heavy")
+			if sched["kind"] == "heavy": 
+				if fd.pw.heavy_reset(fd.player_attack(sched["key"] if fd.foes.has(sched["key"]) and not fd.foes[sched["key"]]["done"] else target, "heavy")): heavy_cd = 0.0
 			else: fd.player_breath(target, alive)
 			sched = null
 		# canavarlar
@@ -98,13 +99,15 @@ func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone
 				if fd.foes.has(k): s["next"] = t + fd.attack_interval(k) * rng.range_f(0.8, 1.2)
 		if fd.player == null: continue
 		# oyuncu: önce telgraftan kaçınma
-		if t >= dodge_cd:
+		if t >= dodge_cd or (fd.pw.extra_dodges() > 0 and t >= dodge2):
 			for k in keys:
 				if not fd.foes.has(k) or fd.foes[k]["done"]: continue   # ölen canavarın yarım saldırısı yok sayılır
 				var s2: Dictionary = st.get(k, {})
 				var p2 = s2.get("pending")
 				if p2 != null and p2["tele"] and p2["dodge"] and p2["at"] - t <= float(P["iframeTime"]) * 0.8:
-					iframe_until = t + float(P["iframeTime"]); dodge_cd = t + float(P["dodgeCooldown"])
+					iframe_until = t + float(P["iframeTime"])
+					if t >= dodge_cd: dodge_cd = t + fd.pw.dodge_cooldown()
+					else: dodge2 = t + fd.pw.dodge_cooldown() * 2.0
 					busy = max(busy, t + float(P["dodgeTime"]) + REAPPROACH); sched = null
 					break
 		if t < busy or sched != null: continue
@@ -116,11 +119,22 @@ func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone
 		var move := _choose(fd, t >= heavy_cd)
 		if move == "heavy":
 			sched = {"at": t + float(P["heavyWindup"]), "kind": "heavy", "key": target}
-			busy = t + float(P["heavyWindup"]) + float(P["heavyRecover"]); heavy_cd = t + float(P["heavyCooldown"])
+			busy = t + float(P["heavyWindup"]) + float(P["heavyRecover"]); heavy_cd = t + float(P["heavyCooldown"]); fd.pw.brace(float(P["heavyWindup"]) + 0.1)
 		else:
-			fd.player_attack(target, "quick")
+			if fd.pw.heavy_reset(fd.player_attack(target, "quick")): heavy_cd = 0.0
 			busy = t + float(P["quickInterval"])
 	return {"win": false, "t": t, "hp": 0.0, "oz": 0.0}
+
+## Yedi Kat'ın bir katı (inis_sim.gd ve testler). {win, t, oz}: dalgalar art arda; ortam vuruşları yaklaşık sayılır
+func fight_floor(save: Dictionary, p: Dictionary, skill: float, seed: int) -> Dictionary:
+	var t := 0.0; var waves: Array = p["dalgalar"]; var i := 0; var K: Dictionary = R["inis"]["kurallar"][p["kural"]]; var rng := EdinRng.new(seed + 5)
+	while i < waves.size() or (p["tur"] == "dayan" and t < float(p["sure"])):
+		var w: Array = waves[0] if p["tur"] == "dayan" else waves[i]; i += 1
+		if p["tur"] == "dayan" and t >= float(p["sure"]): break
+		var r := fight_list(save, w.map(func(m): return m.duplicate(true)), skill, seed + i * 13, "derin", p["kural"]); t += r["t"] + float(R["inis"]["dalga"]["ara"])
+		if not r["win"]: return {"win": false, "t": t}
+		if K.has("hasar"): for k in int(r["t"] / float(K["aralik"])): if rng.chance((1.0 - skill) * 0.5): save["creature"]["hp"] = maxf(1.0, float(save["creature"]["hp"]) - max_hp(save) * float(K["hasar"]))
+	return {"win": true, "t": t}
 
 func _choose(fd: EdinField, heavy_ok: bool) -> String:
 	var best_next = null; var best_step := -1

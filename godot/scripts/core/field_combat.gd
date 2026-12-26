@@ -20,6 +20,8 @@ var last_hit_t := -99.0
 var _tick_acc := 0.0
 var _dummy := {"hp": 0.0, "statuses": [], "guarding": false}
 var dead := false
+var hold := false          # iniş: dalga arasında dövüşçü (Kan Ateşi, süren güçler) korunur
+var inis_rule := ""        # Yedi Kat: bu katın kuralı (öz çarpanı)
 var pw: EdinPowers         # Efsanevi/Mistik eşya güçleri
 var near := Callable()     # (anahtar, yarıçap) -> yakındaki savaşan canavarların anahtarları; sahne verir, yoksa hepsi yakın sayılır
 
@@ -41,6 +43,7 @@ func _make_player() -> Dictionary:
 	if bf.get("fights", 0) > 0 and bf.get("atk", 0): popts["mods"] = {"atk": 1.0 + bf["atk"]}
 	var p := cb.make_combatant(popts)
 	if save.has("gear"): EdinGear.apply(R, p, save)   # Adım 4: ekipman bonusları
+	var hm := EdinEtki.hp_mult(R, save); if hm != 1.0: p["maxHp"] = EdinCombat.jround(p["maxHp"] * hm); p["hp"] = minf(float(c["hp"]), p["maxHp"])
 	return p
 
 ## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
@@ -49,7 +52,7 @@ func engage(key: String, monster: Dictionary) -> Dictionary:
 	if player == null: player = _make_player(); dead = false; pw.refresh()
 	var tutorial: bool = not save["flags"].get("firstFightDone", false)
 	var mods := {"hp": float(params(monster)["hpMult"])}
-	if tier(monster) != "monster":   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
+	if tier(monster) != "monster" or monster.get("inis", false):   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
 		var own: Dictionary = cb.find_monster_def(monster["typeId"])["def"].get("mods", {}); var ex: Dictionary = monster.get("mods", {})
 		for k in ["hp", "atk", "def", "cev", "krit", "blok"]:
 			var v: float = float(own.get(k, 1.0)) * float(ex.get(k, 1.0)) * (mods["hp"] if k == "hp" else 1.0)
@@ -76,7 +79,7 @@ func raged(key: String) -> bool:
 	var e: Dictionary = foes[key]["e"]; return e["hp"] < e["maxHp"] * float(R["ai"]["guardianRageBelowHp"])
 
 func attack_interval(key: String) -> float:
-	var p := params(foes[key]["b"]["monster"]); return float(p["attackInterval"]) * (float(p["rageIntervalMult"]) if raged(key) else 1.0)
+	var p := params(foes[key]["b"]["monster"]); return float(p["attackInterval"]) * (float(p["rageIntervalMult"]) if raged(key) else 1.0) * float(foes[key]["b"]["monster"].get("aralik", 1.0))
 
 ## Telgraflı saldırının biçimi (field.patterns): bitirici ve öfke kalıpları ayrı seçilir
 func pick_pattern(key: String, intent: String) -> Dictionary:
@@ -104,7 +107,8 @@ func disengage(key: String) -> void:
 func _maybe_close() -> void:
 	if engaged_keys().is_empty() and player != null:
 		save["creature"]["hp"] = max(1.0, EdinCombat.jround(player["hp"])) if player["hp"] > 0 else save["creature"]["hp"]
-		player = null; foes.clear(); last_hit_t = -99.0
+		foes.clear(); if hold and player["hp"] > 0: return
+		player = null; last_hit_t = -99.0
 
 func _turn_of(f: Dictionary) -> int:
 	return int(floor((time - f["t0"]) / float(F["secondsPerTurn"]))) + 1
@@ -129,7 +133,7 @@ func player_attack(key: String, move: String) -> Array:
 			events.append({"type": "status", "on": "enemy", "status": "sersem", "turns": R["statusEffects"]["sersem"]["turns"]})
 	else:
 		cb._do_move(b, player, move, events)
-	EdinPowers.scale(events, "player", e, hp0, pm); pw.after_attack(key, move, events)
+	EdinPowers.scale(events, "player", e, hp0, pm, pw.e("krit_hasar")); pw.after_attack(key, move, events)
 	_tag(events, key); _after_others(key, events)
 	_after(key, events)
 	return events
@@ -138,10 +142,11 @@ func player_attack(key: String, move: String) -> Array:
 ## kopyası ve kayıt birlikte güncellenir: canavar ölünce finish() aynı eşyayı ikinci kez düşmez.
 func use_item(item_id: String) -> Array:
 	var keys := engaged_keys()
-	if player == null or keys.is_empty(): return []
+	if player == null or keys.is_empty() or pw.et.has("iksir_yok"): return []
 	var b: Dictionary = foes[keys[0]]["b"]
 	if int(b["belt"].get(item_id, 0)) <= 0: return []
 	var ev := []; cb._use_item(b, player, item_id, ev); _tag(ev, keys[0])
+	if item_id == "can_iksiri" and pw.e("iksir") > 0.0: cb._heal(b, player, player["maxHp"] * 0.35 * pw.e("iksir"), item_id, ev); _tag(ev, keys[0])
 	for k in foes: foes[k]["b"]["belt"] = (b["belt"] as Dictionary).duplicate()
 	fr._sync_belt_after(save, b)
 	return ev
@@ -171,7 +176,7 @@ func player_breath(main_key: String, others: Array) -> Array:
 	var k: Dictionary = R["combat2"]
 	var mult: float = k["finisherBase"] + (k["finisherPerPoint"] + (fe.get("perPointBonus", 0) if fe.get("perPointBonus") else 0)) * pts
 	var hp0: float = f["e"]["hp"]; var pm := pw.out_mult(f["e"], true)
-	cb._do_finisher(b, player, events); EdinPowers.scale(events, "player", f["e"], hp0, pm)
+	cb._do_finisher(b, player, events); EdinPowers.scale(events, "player", f["e"], hp0, pm, pw.e("krit_hasar"))
 	pw.after_breath(events); _tag(events, main_key)
 	last_hit_t = time
 	_after(main_key, events)
@@ -182,10 +187,11 @@ func player_breath(main_key: String, others: Array) -> Array:
 		var ev2 := []; var hp2: float = f2["e"]["hp"]; var pm2 := pw.out_mult(f2["e"], true)
 		cb._strike(b2, player, f2["e"], {"move": "finisher", "mult": mult * float(F["player"]["breathSplashMult"]), "undodgeable": true,
 			"forceCrit": bool(fe.get("critAtMax", false) and pts >= k["maxPoints"]), "name": fin["name"]}, ev2)
-		EdinPowers.scale(ev2, "player", f2["e"], hp2, pm2)
+		EdinPowers.scale(ev2, "player", f2["e"], hp2, pm2, pw.e("krit_hasar"))
 		_tag(ev2, ok)
 		_after(ok, ev2)
 		events.append_array(ev2)
+	pw.note_breath(events)
 	return events
 
 ## Oyuncu telgraflı saldırıdan zamanında kaçındı: o canavara karşı saldırı penceresi açılır.
@@ -255,11 +261,20 @@ func enemy_strike(key: String, intent: String, hit: bool) -> Array:
 	return events
 
 # ---------------------------------------------------------------- zaman
+## Ortam vuruşu (iniş kuralı Yıldırım): en yüksek canın payı kadar hasar; kaçınma sahnede denetlenir
+func hazard(frac: float) -> Array:
+	var ks := engaged_keys(); if player == null or ks.is_empty() or dead: return []
+	var d := maxf(1.0, EdinCombat.jround(player["maxHp"] * frac * maxf(0.2, 1.0 + pw.e("alinan")))); player["hp"] = maxf(0.0, player["hp"] - d)
+	var ev := [{"type": "hit", "by": "enemy", "move": "heavy", "result": "normal", "dmg": d, "key": ks[0], "ortam": true}]; _check_player(ks[0], ev); return ev
+
+func frozen(key: String) -> bool: return foes.has(key) and time < float(foes[key]["stunned_until"])
+
 ## Durum etkileri her secondsPerTurn saniyede bir işler (v2 tur sonu; oyuncu için tek kez).
 func tick(dt: float) -> Array:
 	var events := []
 	time += dt
 	if player == null: return events
+	for ev in pw.step_echo(): events.append(ev); _after(ev["key"], events); if player == null: return events
 	_tick_acc += dt
 	var spt := float(F["secondsPerTurn"])
 	while _tick_acc >= spt:
@@ -300,9 +315,10 @@ func _after(key: String, events: Array) -> void:
 		var b: Dictionary = f["b"]
 		b["over"] = true; b["winner"] = "player"
 		events.append({"type": "end", "winner": "player", "key": key}); _count_loss(b["monster"], false)
-		var res := fr.finish(save, b, zone_id, rng)
+		var deep: bool = b["monster"].get("inis", false)
+		var res := EdinDescent.kill(R, save, b, inis_rule) if deep else fr.finish(save, b, zone_id, rng)
 		res["key"] = key
-		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") else null   # Adım 4: ganimet (kayda sahne ekler)
+		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") and not (deep and b["monster"]["sinif"] == "") else null   # Adım 4: ganimet (kayda sahne ekler)
 		results.append(res)
 		_maybe_close()
 		return
@@ -314,7 +330,7 @@ func _check_player(key: String, events: Array) -> void:
 	dead = true
 	var b: Dictionary = foes[key]["b"]
 	b["over"] = true; b["winner"] = "enemy"; _count_loss(b["monster"], true)
-	var res := fr.finish(save, b, zone_id, rng)   # yenilgi bir kez işlenir (öz kaybı, kapıya dönüş)
+	var res := EdinDescent.fail(R, save) if b["monster"].get("inis", false) else fr.finish(save, b, zone_id, rng)   # yenilgi bir kez işlenir (öz kaybı, kapıya dönüş)
 	res["key"] = key
 	results.append(res)
 	player = null; foes.clear(); last_hit_t = -99.0

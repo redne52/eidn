@@ -1,0 +1,98 @@
+{
+ "id": "kat",
+ "name": "Yedi Kat — iniş arenaları",
+ "size": [
+  240,
+  240
+ ],
+ "units": "metre. x doğuya, z güneye. Godot dünyası: x-120, z-120.",
+ "arenas": [
+  {
+   "id": "avlu",
+   "ad": "Sütunlu Avlu",
+   "pos": [
+    52,
+    52
+   ],
+   "r": 19,
+   "kapi": [
+    52,
+    36.0
+   ],
+   "giris": [
+    52,
+    63
+   ]
+  },
+  {
+   "id": "kristal",
+   "ad": "Kristal Oyuk",
+   "pos": [
+    188,
+    52
+   ],
+   "r": 19,
+   "kapi": [
+    188,
+    36.0
+   ],
+   "giris": [
+    188,
+    63
+   ]
+  },
+  {
+   "id": "arsiv",
+   "ad": "Ölüler Arşivi",
+   "pos": [
+    52,
+    188
+   ],
+   "r": 19,
+   "kapi": [
+    52,
+    172.0
+   ],
+   "giris": [
+    52,
+    199
+   ]
+  },
+  {
+   "id": "kemik",
+   "ad": "Kemik Bahçesi",
+   "pos": [
+    188,
+    188
+   ],
+   "r": 19,
+   "kapi": [
+    188,
+    172.0
+   ],
+   "giris": [
+    188,
+    199
+   ]
+  },
+  {
+   "id": "taht",
+   "ad": "Taht Alanı",
+   "pos": [
+    120,
+    120
+   ],
+   "r": 23,
+   "kapi": [
+    120,
+    100.0
+   ],
+   "giris": [
+    120,
+    135
+   ]
+  }
+ ],
+ "pois": [],
+ "minor": []
+}

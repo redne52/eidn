@@ -40,7 +40,7 @@ func max_hp(save: Dictionary) -> float:
 	var c := active(save)
 	var cmb := cb.make_combatant({"kind": "creature", "id": c["id"], "level": int(c["level"]), "grade": c["grade"]})
 	if save.has("gear"): EdinGear.apply(R, cmb, save)   # ekipmanın canı da sayılır (ekipmansız kayıtta değişmez)
-	return cmb["maxHp"]
+	var hm := EdinEtki.hp_mult(R, save); return cmb["maxHp"] if hm == 1.0 else EdinCombat.jround(cmb["maxHp"] * hm)   # iniş kutları/bedelleri
 
 func oz_multiplier(save: Dictionary) -> float:
 	return (5.0 if save.get("settings", {}).get("testOz", false) else 1.0) * float(C().get("debugOzMult", 1))

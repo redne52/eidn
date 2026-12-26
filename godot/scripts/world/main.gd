@@ -27,6 +27,8 @@ var field_ctl: Node = null
 var world: EdinKiyiWorld
 var atmos: EdinAtmosphere
 var explore: Node = null
+var descent: Node = null          # Yedi Kat denetleyicisi (yalnız iniş sürerken; inis.gd)
+static var arrival := []          # inişten dönüşte gösterilecek haber: [başlık, alt yazı]
 var audio: Node = null
 var title: Control = null
 var touch := false
@@ -49,10 +51,13 @@ func _ready() -> void:
 	save = disk; EdinGear.upgrade_saved(Rules.data, save); EdinCamp.ensure(save)   # eski kayda yeni alanlar (tekrar zararsız)
 	var lz = save["location"].get("zoneId") if save.get("location") is Dictionary else null
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
-	world = $Ground; world.zone = ZONE; world.build()
-	if "bolge-yaz" in OS.get_cmdline_user_args(): print("BOLGE=", ZONE)   # tools/paket_dene.sh
+	var deep: bool = field_enabled and EdinDescent.active(save)
+	if deep: ZONE = EdinDescent.run_of(save).get("bolge", "kiyi"); EdinDescent.resume(save)
+	world = $Ground; world.zone = "kat" if deep else ZONE; world.build()
+	if "bolge-yaz" in OS.get_cmdline_user_args(): print("BOLGE=", world.zone)   # tools/paket_dene.sh
 	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
-	gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos); portal_pos = _prop_pos("ruh_kapisi", gate_pos)
+	if deep: gate_pos = Vector3(9999, 0, 9999); smith_pos = gate_pos; portal_pos = gate_pos   # inişte Ruh Kapısı yok
+	else: gate_pos = world.resolve(gate_pos, 0.6); smith_pos = _prop_pos("ors", gate_pos); portal_pos = _prop_pos("ruh_kapisi", gate_pos)
 	audio = Node.new(); audio.set_script(load("res://scripts/world/audio.gd")); add_child(audio); audio.setup(self)
 	atmos = EdinAtmosphere.new(); add_child(atmos)
 	atmos.quality_changed.connect(world.set_quality); atmos.setup($WorldEnvironment, $Sun, world.V); atmos.thunder.connect(func(): sfx("gok_gurultusu", randf_range(0.8, 1.1)))
@@ -64,13 +69,14 @@ func _ready() -> void:
 	if not fast: rng = EdinRng.new(int(Time.get_unix_time_from_system()))
 	if player.get_node("Model").creature_id != save["creature"]["id"]: swap_model(save["creature"]["id"])   # model sahneyle birlikte yüklenmişti
 	_build_touch()
-	_enter_zone()
-	_spawn_enemies()
+	if deep: descent = Node.new(); descent.set_script(load("res://scripts/world/inis.gd")); add_child(descent); descent.prepare(self)
+	else: _enter_zone(); _spawn_enemies()
 	if field_enabled:
 		field_ctl = Node.new(); field_ctl.set_script(load("res://scripts/world/field_controller.gd"))
 		add_child(field_ctl); field_ctl.setup(self)
 	if field_enabled:
 		explore = Node.new(); explore.set_script(load("res://scripts/world/explore.gd")); add_child(explore); explore.setup(self)
+	if descent: descent.setup()
 	_refresh_hud()
 	refresh_gear_visuals.call_deferred()
 	cam.snap()
@@ -88,7 +94,7 @@ func _open_title(had_save: bool) -> void:
 
 func leave_title() -> void:
 	title = null; cam.cinematic = false; player.locked = false; cam.look_from_behind(); cam.snap(); persist()
-	if explore: explore.show_place(world.V["ad"], world.V["alt"])
+	if explore and descent == null: explore.show_place(world.V["ad"], world.V["alt"])
 
 ## Seçilen ejderhayla yeni kayıt (açılış ekranı; henüz kayıt yokken)
 func start_as(id: String) -> void:
@@ -104,9 +110,27 @@ func travel(zone: String) -> String:
 	save["location"] = {"zoneId": zone, "x": snappedf(120.0 * s, 0.001), "z": snappedf(222.0 * s, 0.001)}; save["camps"] = {}
 	SaveStore.save(save, save_path)
 	if fast: return ""
+	_reload(); return ""
+
+func _reload() -> void:
 	travelling = true; player.locked = true; sfx("kapi"); var veil := _veil(0.0)
 	var tw := veil.create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.7); tw.tween_callback(func(): save = {}; get_tree().reload_current_scene())
-	return ""
+
+# ---------------------------------------------------------------- Yedi Kat (saf kurallar EdinDescent'te, sahnesi inis.gd'de)
+func start_descent(floor_no: int) -> void:
+	if EdinDescent.active(save) or not EdinDescent.unlocked(Rules.data, save): return
+	fr.arrive_at_gate(save); EdinMe.collect(Rules.data, save)
+	EdinDescent.begin(Rules.data, save, floor_no, randi(), fr.max_hp(save))["bolge"] = ZONE
+	save["location"] = "gate"; SaveStore.save(save, save_path)
+	if not fast: _reload()
+
+## İniş bitti (kayıtta run silinmiş, öz taşınan öze geçmiş): öz yatırılır, girilen bölgenin kapısına dönülür
+func end_descent(kat: int) -> void:
+	var oz := int(save["carriedOz"]); var lv := int(save["creature"]["level"]); fr.arrive_at_gate(save); var me := EdinMe.collect(Rules.data, save); save["camps"] = {}; save["inRun"] = true
+	var s := float(fr.zone(ZONE)["size"][0]) / 240.0; save["location"] = {"zoneId": ZONE, "x": snappedf(120.0 * s, 0.001), "z": snappedf(222.0 * s, 0.001)}
+	SaveStore.save(save, save_path); var up := int(save["creature"]["level"]) > lv
+	arrival = ["Seviye %d" % int(save["creature"]["level"]) if up else "%d. kattan döndün" % kat, "%d öz %s" % [oz, "Me Levhaları'na aktı" if me > 0 else "yatırıldı"]]
+	if not fast: _reload()
 
 func _veil(a: float) -> ColorRect:
 	var v := ColorRect.new(); v.color = Color(0, 0, 0, a); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(v)
@@ -118,8 +142,11 @@ func _veil(a: float) -> ColorRect:
 static var _tip := ""
 
 func _arrive_zone() -> void:
+	if descent: player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var dv := _veil(1.0); var dt := dv.create_tween(); dt.tween_interval(0.9); dt.tween_property(dv, "color:a", 0.0, 0.8); dt.tween_callback(dv.queue_free); return
 	player.global_position = spawn_point(); player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var v := _veil(1.0); var tw := v.create_tween(); tw.tween_interval(1.1); tw.tween_property(v, "color:a", 0.0, 1.0); tw.tween_callback(v.queue_free)
-	explore.show_place(world.V["ad"], world.V["alt"]); persist()
+	if arrival.is_empty(): explore.show_place(world.V["ad"], world.V["alt"])
+	else: explore.news(arrival[0], arrival[1], EdinUi.ALTIN); arrival = []; sfx("oz")
+	persist()
 	if int(save["stats"].get("fights", 0)) == 0 and float(save.get("clock", 0)) < 1.0: explore.story(explore.T["baslangic"], "Yürü")
 
 ## Oyuncunun çevresinde uçuşan toz (Bozkır) ya da ışıklı sporlar (Derin Edin)
@@ -200,6 +227,7 @@ func _enter_zone() -> void:
 func spawn_point() -> Vector3: return world.resolve(gate_pos + Vector3(0, 0, -5.0), 0.6)   # kameranın arkada yeri olsun, kapı düğmesi de yetişsin
 
 func _store_location() -> void:
+	if EdinDescent.active(save) or descent: return   # iniş sürerken konum "gate" kalır
 	save["location"] = {"zoneId": ZONE, "x": snappedf((player.position.x + HALF) * loc_scale, 0.001), "z": snappedf((player.position.z + HALF) * loc_scale, 0.001)}
 
 ## Canavarlar harita verisinden (layout.minor). Haritadaki tür bu bölgenin kurallarında yoksa (ör. Uridimmu henüz
@@ -324,13 +352,13 @@ func persist() -> void:
 func bank_at_gate() -> void:
 	if field_ctl and field_enabled: field_ctl.break_off()   # süren kovalamacanın eski canı, kapıda dolan canın üstüne yazılmasın
 	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
-	fr.arrive_at_gate(save); save["camps"] = {}
+	fr.arrive_at_gate(save); save["camps"] = {}; var me := EdinMe.collect(Rules.data, save)
 	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true
 	if not fast:
 		sfx("oz"); EdinFx.ring(self, player.global_position, Color(0.4, 0.8, 1.0, 0.9), 0.5, 6.0, 0.9)
 		EdinFx.burst(self, player.global_position + Vector3(0, 0.6, 0), "parlama", 34, 1.3, [Color(0.6, 0.9, 1), Color(0.4, 0.75, 1, 0.8), Color(0.4, 0.75, 1, 0)], 0.22, 1.0, 3.0, 2.2)
 		if int(save["creature"]["level"]) > lv: _level_up()
-		elif field_ctl: field_ctl._toast(("%d öz yatırıldı · can doldu" % oz) if oz > 0 else "Dinlendin · can doldu", EdinUi.RUH)
+		elif field_ctl: field_ctl._toast(("%d öz Me Levhaları'na aktı · can doldu" % oz) if me > 0 else ("%d öz yatırıldı · can doldu" % oz) if oz > 0 else "Dinlendin · can doldu", EdinUi.RUH)
 	save["inRun"] = true  # Godot dilimi: kapıdan hemen yeni sefere çıkılır
 	_store_location(); persist(); _refresh_hud()
 	if explore: explore._quest_check()
