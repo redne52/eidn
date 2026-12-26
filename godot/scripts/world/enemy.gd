@@ -34,6 +34,8 @@ var hp_frac := 1.0
 var top := 2.0                # isim ve can çubuğunun yüksekliği (görsel)
 var bar_lag := 1.0
 
+var bar_on_top := false: set = _set_bar_on_top   # hedefin canı ekranın üstünde: kafasındaki çubuk gizlenir
+func _set_bar_on_top(v: bool) -> void: if v != bar_on_top: bar_on_top = v; _bar(hp_frac)
 var engaged_hide := false   # savaşta adlar üst üste binmesin; hedefin adı ekranın üstünde
 
 var mini_id := ""             # ara patron kimliği (field.minibosses)
@@ -265,7 +267,7 @@ func _build_bar() -> void:
 
 func _bar(f: float) -> void:
 	if not bar_fg: return
-	var vis := f < 0.999
+	var vis := f < 0.999 and not bar_on_top
 	bar_bg.visible = vis; bar_fg.visible = vis
 	(bar_fg.mesh as QuadMesh).size = Vector2(max(0.001, 1.16 * f), 0.08)
 	(bar_fg.mesh as QuadMesh).center_offset = Vector3(-(1.16 - 1.16 * f) * 0.5, 0, 0)

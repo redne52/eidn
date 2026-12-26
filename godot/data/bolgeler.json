@@ -1,5 +1,5 @@
 {
- "_not": "Bölgelerin görünüşü ve sesi (oyun kuralı değildir). gunes: açı, renk, güç. gok: gökyüzü gölgelendiricisi. arazi: doku tonları ve ışıltı. ot: bitki tonları. ates: ateşlerin rengi. hava: oyuncunun çevresindeki parçacıklar.",
+ "_not": "Bölgelerin görünüşü ve sesi (oyun kuralı değildir). gunes: açı, renk, güç. gok: gökyüzü gölgelendiricisi. arazi: doku tonları ve ışıltı. ot: bitki tonları. ates: ateşlerin rengi. hava: oyuncunun çevresindeki parçacıklar. kontur: yaratık siluetinin çizgi rengi (kumda koyu, gecede açık), kontur_hedef: savaş hedefininki.",
  "kiyi": {
   "ad": "Kıyı",
   "baslik": "KIYI",
@@ -22,7 +22,9 @@
   "ruzgar": "ruzgar",
   "ruzgar_guc": 0.3,
   "hava": "",
-  "parlama": 0.55
+  "parlama": 0.55,
+  "kontur": [0.05, 0.028, 0.018],
+  "kontur_hedef": [0.38, 0.025, 0.01]
  },
  "bozkir": {
   "ad": "Bozkır",
@@ -47,7 +49,9 @@
   "ruzgar_guc": 0.55,
   "hava": "toz",
   "simsek": true,
-  "parlama": 0.55
+  "parlama": 0.55,
+  "kontur": [0.05, 0.028, 0.02],
+  "kontur_hedef": [0.38, 0.025, 0.01]
  },
  "derin": {
   "ad": "Derin Edin",
@@ -73,6 +77,8 @@
   "ruzgar": "magara",
   "ruzgar_guc": 0.45,
   "hava": "spor",
-  "parlama": 0.8
+  "parlama": 0.8,
+  "kontur": [0.44, 0.68, 0.92],
+  "kontur_hedef": [1.0, 0.56, 0.22]
  }
 }

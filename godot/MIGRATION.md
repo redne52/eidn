@@ -58,3 +58,8 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Modeller:** `tools/art/make_creatures.py` ve `make_variants.py` ile Blender'da kodla üretildi (Tripo kredisi harcanmadı). Hareketler `world/*_rig.gd`; biçim ve renkler `data/models.json`.
 - **Ekranlar:** Ruh Kapısı (`gate_ui.gd`: çekirdek, kadro, seyahat, Edin Defteri), ekipman (`gear_ui.gd`), ejderha seçimi, final ve özet.
 - **Testler:** `tools/test.sh` artık kural, sahne ve bolge bölümlerini aynı anda çalıştırır. `tools/paket_dene.sh` çıkan paketi üç bölgede açar (derlemede de çalışır). `tools/campaign_sim.gd` oyunu baştan sona oynayan bottur (ilerleme hızını ölçer).
+
+## Aşama 1 (0.4): savaş okunurluğu ve kaçınmanın değeri
+- `field.guardian` / `field.miniboss`: `telegraphAtkMult` (uyarılı vuruş) ve `finisherAtkMult` (bitirici) patronun saldırı özelliğini yalnız o vuruş süresince çarpar; v2 formülü ve normal canavarlar aynıdır. `mercyAfterLosses` / `mercyStep`: aynı patrona art arda yenilince çarpan 1'e doğru iner (sayaç `kesif.yenilgi`).
+- Kanıt: `tools/campaign_sim.gd` (kaçınma %0: ~157 dk, 21–32 yenilgi; %60: ~129 dk, 0–4 yenilgi) ve `tests/test_field.gd` bölüm 9.
+- `shaders/kontur.gdshader` + `bolgeler.json` `kontur` / `kontur_hedef`: bölgeye göre siluet çizgisi. Zincir ipucu: `EdinField.chain_hint()`.

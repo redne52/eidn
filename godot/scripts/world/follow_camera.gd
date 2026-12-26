@@ -52,7 +52,9 @@ func look_from_behind() -> void: if target: _yaw_t = target.rotation.y + PI; _pi
 
 var _manual := 0.0
 var _extra := 0.0                 # savaşta hedef uzaklaştıkça eklenen mesafe
+const SHOULDER := 0.85            # savaşta hedefin ejderhanın arkasında kalmaması için yana kayma (rad)
 const FOCUS_MAX := 13.0           # daha uzaktaki hedef artık kadraja alınmaz (patronlarda daha geniş)
+var _lift := 0.0
 var _tall := 0.0                  # uzun patronda bakış yükselir ve kamera açılır
 func _process(delta: float) -> void:
 	if not target: return
@@ -77,13 +79,14 @@ func _process(delta: float) -> void:
 		# savaş kamerası: hedef önde ve ejderhanın omzunun yanında kalır. Kaçarken dönmez (yön tuşları tersine dönmesin),
 		# elle çevrilince 1,6 sn karışmaz.
 		if _manual <= 0.0 and not flee and sep > 0.6:
-			var off := wrapf(atan2(-rel.x, -rel.z) - _yaw_t, -PI, PI); off -= signf(off) * 0.35
+			var off := wrapf(atan2(-rel.x, -rel.z) - _yaw_t, -PI, PI); off -= (signf(off) if absf(off) > 0.05 else 1.0) * SHOULDER
 			_yaw_t += clampf(off * (3.0 if mv == Vector3.ZERO else 2.0), -2.6, 2.6) * delta
 	else:
 		if target is CharacterBody3D: want += target.velocity * Vector3(0.16, 0, 0.16)
+	_lift = lerpf(_lift, 0.10 if focus_enemy and is_instance_valid(focus_enemy) else 0.0, 1.0 - exp(-2.5 * delta))   # savaşta biraz yukarıdan: hedefin gövdesi ejderhanın üstünde kalır
 	_extra = lerpf(_extra, extra, 1.0 - exp(-2.5 * delta))
 	_pos = _pos.lerp(want, k)
-	yaw = lerp_angle(yaw, _yaw_t, 1.0 - exp(-14.0 * delta)); pitch = lerpf(pitch, _pitch_t, 1.0 - exp(-14.0 * delta))
+	yaw = lerp_angle(yaw, _yaw_t, 1.0 - exp(-14.0 * delta)); pitch = lerpf(pitch, minf(_pitch_t + _lift, deg_to_rad(62)), 1.0 - exp(-14.0 * delta))
 	_place(delta)
 
 func _place(delta: float) -> void:

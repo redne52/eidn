@@ -137,6 +137,16 @@ func use_item(item_id: String) -> Array:
 	fr._sync_belt_after(save, b)
 	return ev
 
+## Sıradaki hamle ipucu: bir zinciri tamamlayacak hamle 1.0, üçlü zincirin ortasındaki hamle 0.45 parlar. Zincir penceresi
+## kapandıysa boş döner. Hesap v2 zincir ilerlemesinden okunur, savaşı etkilemez.
+func chain_hint() -> Dictionary:
+	var out := {}
+	if player == null or not in_fight() or time - last_hit_t > float(F["player"]["chainWindowSec"]): return out
+	for p in cb._chain_progress(player):
+		var seq: Array = p["chain"]["seq"]; var st: int = p["step"]
+		if st > 0: out[seq[st]] = maxf(float(out.get(seq[st], 0.0)), 1.0 if st == seq.size() - 1 else 0.45)
+	return out
+
 func can_breathe() -> bool:
 	return player != null and player["points"] >= int(R["combat2"]["moves"]["finisher"]["minPoints"])
 
@@ -191,6 +201,21 @@ func enemy_ready(key: String) -> bool:
 		return false
 	return true
 
+## Patronun uyarılı vuruş çarpanı. Aynı patrona art arda mercyAfterLosses yenilgiden sonra her yenilgide mercyStep azalır (en az 1);
+## patron yenilince sıfırlanır. Sayaç kayıtta kesif.yenilgi içindedir.
+func _warned_mult(m: Dictionary, intent: String) -> float:
+	if tier(m) == "monster": return 1.0
+	var p := params(m); var k := float(p.get("finisherAtkMult" if intent == "finisher" else "telegraphAtkMult", 1.0))
+	return maxf(1.0, k - float(p["mercyStep"]) * maxi(0, _losses_to(m) - int(p["mercyAfterLosses"]) + 1))
+
+static func boss_id(m: Dictionary) -> String: return m.get("miniId", m["typeId"])
+func _losses_to(m: Dictionary) -> int: return int(save.get("kesif", {}).get("yenilgi", {}).get(boss_id(m), 0))
+func _count_loss(m: Dictionary, lost: bool) -> void:
+	if tier(m) == "monster": return
+	var d: Dictionary = save.get_or_add("kesif", {}).get_or_add("yenilgi", {})
+	if lost: d[boss_id(m)] = _losses_to(m) + 1
+	else: d.erase(boss_id(m))
+
 ## Saldırı isabet anı. hit=false: oyuncu kaçındı/alandan çıktı (hasar yok).
 func enemy_strike(key: String, intent: String, hit: bool) -> Array:
 	var events := []
@@ -202,8 +227,13 @@ func enemy_strike(key: String, intent: String, hit: bool) -> Array:
 		if intent == "finisher":  # boşa giden bitirici de puanları harcar
 			e["points"] = 0; e["history"] = []
 		return events
+	# yerde uyarı veren saldırıdan kaçılmadıysa patron daha sert vurur (field.guardian/miniboss: telegraphAtkMult, bitiricide finisherAtkMult). v2 formülü
+	# aynı kalır; yalnız bu vuruş süresince saldırı özelliği çarpılır.
+	var atk: float = e["stats"]["atk"]
+	if intent != "quick": e["stats"]["atk"] = atk * _warned_mult(b["monster"], intent)
 	if intent == "finisher" and e["points"] >= 1: cb._do_finisher(b, e, events)
 	else: cb._do_move(b, e, "heavy" if intent == "heavy" else "quick", events)
+	e["stats"]["atk"] = atk
 	_tag(events, key)
 	_after(key, events)
 	return events
@@ -248,7 +278,7 @@ func _after(key: String, events: Array) -> void:
 		f["done"] = true
 		var b: Dictionary = f["b"]
 		b["over"] = true; b["winner"] = "player"
-		events.append({"type": "end", "winner": "player", "key": key})
+		events.append({"type": "end", "winner": "player", "key": key}); _count_loss(b["monster"], false)
 		var res := fr.finish(save, b, zone_id, rng)
 		res["key"] = key
 		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") else null   # Adım 4: ganimet (kayda sahne ekler)
@@ -261,7 +291,7 @@ func _check_player(key: String) -> void:
 	if player == null or player["hp"] > 0 or dead: return
 	dead = true
 	var b: Dictionary = foes[key]["b"]
-	b["over"] = true; b["winner"] = "enemy"
+	b["over"] = true; b["winner"] = "enemy"; _count_loss(b["monster"], true)
 	var res := fr.finish(save, b, zone_id, rng)   # yenilgi bir kez işlenir (öz kaybı, kapıya dönüş)
 	res["key"] = key
 	results.append(res)
