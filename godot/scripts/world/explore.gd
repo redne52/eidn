@@ -44,6 +44,7 @@ func setup(m) -> void:
 
 # ---------------------------------------------------------------- dünya nesneleri
 func _place_items() -> void:
+	if main.descent: _marker(); return   # inişte yalnız kapı vardır (inis.gd ekler)
 	var w: EdinKiyiWorld = main.world; var zone: String = main.ZONE
 	# kaynaklar: tür ve sayı rules.json'dan; haritadaki "kaynak" işaretleri aynı türün ilk düğümlerini taşır
 	var marks := {}
@@ -76,6 +77,9 @@ func _place_items() -> void:
 			"gecit", "son_kapi": items.append({"kind": "pass", "id": p["k"], "pos": at + Vector3(0, 0, 1.6), "r": ir + 2.6}); if p["k"] == "gecit": pass_at = at; refresh_pass()
 			"ors": items.append({"kind": "smith", "id": "ors", "pos": at, "r": ir + 0.8})
 	items.append({"kind": "gate", "id": "kapi", "pos": main.gate_pos, "r": float(W["gateRadius"])})
+	_marker()
+
+func _marker() -> void:
 	marker = Sprite3D.new(); marker.texture = EdinUi.icon("isaret"); marker.modulate = Color(1.0, 0.82, 0.25); marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED; marker.no_depth_test = true; marker.fixed_size = true; marker.pixel_size = 0.00035; main.add_child(marker)
 
 var pass_at := Vector3.INF; var _pass_open := false
@@ -107,19 +111,19 @@ func _process(dt: float) -> void:
 	hud.visible = main.battle == null and main.title == null and not (main.field_ctl and main.field_ctl.gear_ui and main.field_ctl.gear_ui.visible) and menu == null
 	var fighting: bool = main.field_ctl != null and main.field_ctl.in_fight()
 	var threat: bool = fighting and main.field_ctl.threatened()   # kovalanıyor ama canavar uzakta: toplama, kapı ve dönüş açık
-	_step_action(dt, threat); _step_return(dt, threat)
+	_step_action(dt, threat); _step_return(dt, threat); if main.descent: q_text.text = main.descent.status()
 	_acc += dt
 	if _acc > 0.12: _acc = 0.0; _scan(threat); _discover(); _gate_walk_in(threat); _slow += 1
 	if _slow >= 4:
 		_slow = 0
-		if not fighting and main.title == null and EdinCamp.current_quest(main.save, main.ZONE) != "" and _quest_done(): _quest_check()
+		if main.descent == null and not fighting and main.title == null and EdinCamp.current_quest(main.save, main.ZONE) != "" and _quest_done(): _quest_check()
 		else: _quest_refresh()
 	_save_acc += dt
 	if _save_acc > 20.0 and not main.fast and main.title == null: _save_acc = 0.0; main.persist()
 	marker.visible = quest_pos != Vector3.INF and player.global_position.distance_to(quest_pos) > 5.0 and main.title == null and not fighting
 	if marker.visible: marker.global_position = quest_pos + Vector3(0, 3.6 + sin(Time.get_ticks_msec() * 0.003) * 0.2, 0)
 	_heal_state(fighting, threat)
-	q_box.modulate.a = move_toward(q_box.modulate.a, 0.0 if fighting else 1.0, dt * 4.0); q_box.visible = q_box.modulate.a > 0.01   # savaşta görev kartı çekilir
+	q_box.modulate.a = move_toward(q_box.modulate.a, 0.0 if fighting and main.descent == null else 1.0, dt * 4.0); q_box.visible = q_box.modulate.a > 0.01   # savaşta görev kartı çekilir
 	var pa := 0.0 if fighting and not _news_boss else 1.0; place.self_modulate.a = move_toward(place.self_modulate.a, pa, dt * 5.0); place_sub.self_modulate.a = place.self_modulate.a
 
 func _scan(fighting: bool) -> void:
@@ -138,6 +142,7 @@ func _label(it: Dictionary) -> String:
 		"node": return "%s topla" % R["resources"]["types"][it["type"]]["name"] if EdinCamp.node_ready(main.save, it["id"]) else ""
 		"chest": return "Sandığı aç" if not it["id"] in main.save["kesif"]["sandik"] else ""
 		"tablet": return "Tableti oku"
+		"inis": return main.descent.gate_label()
 		"camp": return "Kamp ateşi"
 		"shop": return "Tezgâh"
 		"smith": return "Demirci"
@@ -178,7 +183,7 @@ func _open_summary() -> void:
 	var s: Dictionary = main.save; var v := open_window("YOLCULUĞUN ÖZETİ", Vector2(680, 520)); var c: Dictionary = s["creature"]; var mn := int(float(s.get("clock", 0)) / 60.0)
 	for r in [["Ejderhan", "%s, %s derece" % [R["creatures"][c["id"]]["name"], c["grade"]]], ["Seviye", str(int(c["level"]))], ["Süre", "%d sa %d dk" % [mn / 60, mn % 60]], ["Galibiyet", str(int(s["stats"].get("wins", 0)))], ["Yenilgi", str(int(s["stats"].get("losses", 0)))], ["Okunan tablet", "%d / 15" % s["kesif"]["tablet"].size()], ["Açılan çekirdek", str(int(s["pulls"]["history"]["opened"]))]]:
 		var h := HBoxContainer.new(); v.add_child(h); var a := EdinUi.label(r[0], 23, EdinUi.SOLUK); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(a); h.add_child(EdinUi.label(r[1], 23, EdinUi.KREM))
-	v.add_child(EdinUi.label("Oyun bitti ama Edin açık: bekçiler döner, çekirdekler bekler.", 18, EdinUi.ALTIN))
+	v.add_child(EdinUi.label("Yol burada bitmiyor: Ruh Kapısı'nın altında Yedi Kat seni bekliyor.", 18, EdinUi.ALTIN))
 
 ## Etkileşim düğmesi ve [E]/[F] tuşu
 func interact() -> void:
@@ -190,6 +195,7 @@ func interact() -> void:
 			_begin("gather", float(R["resources"]["gatherSeconds"]), near); main.sfx("topla")
 		"chest": _open_chest(near)
 		"tablet": _read_tablet(near)
+		"inis": main.descent.open_cards()
 		"camp": open_camp()
 		"shop": open_shop()
 		"smith": main.field_ctl.open_gear()
@@ -232,6 +238,7 @@ func _step_action(dt: float, fighting: bool) -> void:
 # ---------------------------------------------------------------- iyileşme düğmesi: savaşta kemer, dışarıda yemek
 func _heal_pick(fighting: bool) -> Dictionary:
 	var c: Dictionary = main.save["creature"]
+	if main.descent and (not fighting or main.field_ctl.field.pw.et.has("iksir_yok")): return {}   # inişte yemek yenmez, bırakılan iksir içilmez
 	if fighting:
 		var f: EdinField = main.field_ctl.field; var pl = f.player
 		if pl == null: return {}
@@ -245,9 +252,9 @@ func _heal_pick(fighting: bool) -> Dictionary:
 
 func heal() -> void:
 	var fighting: bool = main.field_ctl.in_fight(); var p := _heal_pick(fighting)
-	if p.is_empty(): say("Kemerin boş. Tezgâhtan iksir al." if fighting else "Yemeğin yok. Meyve topla ya da kampta pişir.", Color(1, 0.75, 0.5)); return
+	if p.is_empty(): say(("İksirlerini kapıda bıraktın." if main.field_ctl.field.pw.et.has("iksir_yok") else "Burada yalnız savaşta iksir içilir.") if main.descent else "Kemerin boş. Tezgâhtan iksir al." if fighting else "Yemeğin yok. Meyve topla ya da kampta pişir.", Color(1, 0.75, 0.5)); return
 	if p.has("item"):
-		var t: float = main.field_ctl.now(); var cd := float(W["itemCooldownSec"])
+		var t: float = main.field_ctl.now(); var cd: float = main.field_ctl.field.pw.potion_cooldown()
 		if t - last_heal < cd: return
 		last_heal = t; main.sfx("ye"); player.get_node("Model").flash(Color(0.4, 1.0, 0.5), 0.3, 0.5, 1.4)
 		main.field_ctl.on_events(main.field_ctl.field.use_item(p["item"])); say(R["items"][p["item"]]["name"], Color(0.5, 1.0, 0.6))
@@ -257,8 +264,8 @@ func heal() -> void:
 
 func _heal_state(fighting: bool, threat: bool) -> void:
 	var p := _heal_pick(fighting); heal_btn.badge = str(p["n"]) if p.has("n") else ""; heal_btn.dim = p.is_empty()
-	heal_btn.cd = clampf(1.0 - (main.field_ctl.now() - last_heal) / float(W["itemCooldownSec"]), 0.0, 1.0) if main.field_ctl else 0.0
-	home_btn.visible = returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0; home_btn.dim = threat; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
+	heal_btn.cd = clampf(1.0 - (main.field_ctl.now() - last_heal) / main.field_ctl.field.pw.potion_cooldown(), 0.0, 1.0) if main.field_ctl else 0.0
+	home_btn.visible = main.descent == null and (returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0); home_btn.dim = threat; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
 	heal_btn.sync(); main.action_btn.visible = near != null and not threat and main.title == null and menu == null
 	if near != null: main.action_btn.text = ""; main.prompt.text = _label(near) + ("" if main.touch else "  [E]"); main.action_btn.progress = 0.0 if action.is_empty() else 1.0 - action["left"] / action["total"]; main.action_btn.sync()
 	else: main.prompt.text = ""
@@ -325,6 +332,7 @@ func _quest_check() -> void:
 	main._refresh_hud(); _quest_refresh()
 
 func _quest_refresh() -> void:
+	if main.descent: quest_pos = main.descent.goal(); q_title.text = EdinUi.title_text(main.descent.title()); return
 	var id := EdinCamp.current_quest(main.save, main.ZONE); var q: Dictionary = T["gorevler"][id] if id != "" else T["bittiler"][main.ZONE]
 	quest_pos = Vector3.INF; q_title.text = EdinUi.title_text(q["ad"])
 	if id != "":
@@ -360,10 +368,10 @@ func _build_hud() -> void:
 	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", EdinUi.panel("panel_ince", 0.72, 12)); box.position = Vector2(18, 128); box.custom_minimum_size = Vector2(296, 0); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(box)
 	q_box = box; tracker = VBoxContainer.new(); tracker.add_theme_constant_override("separation", 1); tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(tracker)
 	q_title = EdinUi.label("", 17, EdinUi.ALTIN, true); tracker.add_child(q_title); q_text = EdinUi.label("", 17); q_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q_text.custom_minimum_size.x = 272; tracker.add_child(q_text)
-	mini_map = Control.new(); mini_map.set_script(load("res://scripts/world/minimap.gd")); mini_map.anchor_left = 1.0; mini_map.anchor_right = 1.0; mini_map.offset_left = -186; mini_map.offset_right = -22; mini_map.offset_top = 20; mini_map.offset_bottom = 184; hud.add_child(mini_map); mini_map.setup(main, false)
+	mini_map = Control.new(); mini_map.set_script(load("res://scripts/world/minimap.gd")); mini_map.anchor_left = 1.0; mini_map.anchor_right = 1.0; mini_map.offset_left = -186; mini_map.offset_right = -22; mini_map.offset_top = 20; mini_map.offset_bottom = 184; hud.add_child(mini_map); mini_map.setup(main, false); mini_map.visible = main.descent == null
 	purse = EdinUi.label("", 18, EdinUi.KREM); purse.anchor_left = 1.0; purse.anchor_right = 1.0; purse.offset_left = -300; purse.offset_right = -22; purse.offset_top = 192; purse.offset_bottom = 218; purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(purse)
 	for i in 3:
-		var b := _round(["menu", "harita", "canta"][i], EdinUi.ALTIN, "" if main.touch else ["Esc", "M", "I"][i]); b.anchor_left = 1.0; b.anchor_right = 1.0; b.offset_left = -260; b.offset_right = -196; b.offset_top = 14 + i * 68; b.offset_bottom = 78 + i * 68; hud.add_child(b)
+		var b := _round(["menu", "harita", "canta"][i], EdinUi.ALTIN, "" if main.touch else ["Esc", "M", "I"][i]); b.anchor_left = 1.0; b.anchor_right = 1.0; b.offset_left = -260; b.offset_right = -196; b.offset_top = 14 + i * 68; b.offset_bottom = 78 + i * 68; hud.add_child(b); if i == 1 and main.descent: b.visible = false
 		b.tapped.connect([open_menu, open_map, func(): main.field_ctl.open_gear()][i])
 	home_btn = _round("kapi", EdinUi.RUH, "" if main.touch else "B"); home_btn.anchor_left = 1.0; home_btn.anchor_right = 1.0; home_btn.offset_left = -328; home_btn.offset_right = -264; home_btn.offset_top = 14; home_btn.offset_bottom = 78; hud.add_child(home_btn); home_btn.tapped.connect(_start_return)
 	heal_btn = _round("iksir", Color(0.55, 1.0, 0.6), "" if main.touch else "H"); heal_btn.anchor_left = 1.0; heal_btn.anchor_right = 1.0; heal_btn.anchor_top = 1.0; heal_btn.anchor_bottom = 1.0; heal_btn.offset_left = -118; heal_btn.offset_right = -26; heal_btn.offset_top = -480; heal_btn.offset_bottom = -388; hud.add_child(heal_btn); heal_btn.tapped.connect(heal)
@@ -374,7 +382,8 @@ func _round(ic: String, col: Color, key: String) -> Button:
 	var b := Button.new(); b.set_script(load("res://scripts/world/icon_button.gd")); b.setup(ic, col, key); return b
 
 func refresh() -> void:
-	var c: Dictionary = main.save["creature"]; var o := int(main.save["carriedOz"])
+	var o := int(main.save["carriedOz"])
+	if main.descent: o = main.descent.oz_at_risk()
 	purse.text = ("Yaralı   " if EdinCamp.wounded(main.save) else "") + "%d şekel" % int(main.save["sekel"]) + ("   Taşınan öz %d" % o if o > 0 else "")
 	_quest_refresh()
 
@@ -394,15 +403,20 @@ func close_window() -> void:
 	main.sfx("tik")
 
 func open_map() -> void:
-	if main.field_ctl.busy_fighting(): return
+	if main.descent != null or main.field_ctl.busy_fighting(): return
 	var v := open_window(main.world.V["baslik"], Vector2(690, 700)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
 	var m := Control.new(); m.set_script(load("res://scripts/world/minimap.gd")); m.custom_minimum_size = Vector2(540, 540); h.add_child(m); m.setup(main, true)
 
 func open_menu() -> void:
 	if main.battle != null: return
 	var v := open_window("DURAKLAT", Vector2(620, 700)); settings_rows(v)
+	if main.descent: _descent_menu(v); return
 	var tabs := int(main.save["bag"].get("donus_tableti", 0)); var r := EdinUi.button("Kapıya dön" + ("  (dönüş tableti: %d)" % tabs if tabs > 0 else "  (%d sn büyü)" % int(R["constants"]["returnSpellSeconds"])), Vector2(520, 54), 22); r.pressed.connect(_start_return); r.disabled = main.field_ctl.in_fight(); v.add_child(r)
 	var s := EdinUi.button("Kaydet ve açılışa dön", Vector2(520, 54), 22); s.pressed.connect(main.to_title); s.disabled = main.field_ctl.in_fight(); v.add_child(s)
+
+func _descent_menu(v: VBoxContainer) -> void:
+	var a := EdinUi.button("İnişi bırak  (özün yarısı kalır)", Vector2(520, 54), 22); a.pressed.connect(func(): close_window(); main.descent.give_up()); v.add_child(a)
+	var s := EdinUi.button("Kaydet ve açılışa dön  (kat baştan başlar)", Vector2(520, 54), 22); s.pressed.connect(main.to_title); v.add_child(s)
 
 func settings_rows(v: VBoxContainer) -> void:
 	var row := func(name: String, vals: Array, names: Array, key: String) -> void:
@@ -417,6 +431,7 @@ func settings_rows(v: VBoxContainer) -> void:
 	row.call("Kamera hızı", [0.6, 1.0, 1.5], ["Yavaş", "Normal", "Hızlı"], "kamera"); row.call("Titreşim", [true, false], ["Açık", "Kapalı"], "titresim"); row.call("Kamera sarsıntısı", [true, false], ["Açık", "Kapalı"], "sarsinti"); row.call("FPS göster", [false, true], ["Kapalı", "Açık"], "fps")
 
 func _start_return() -> void:
+	if main.descent: return
 	close_window(); var bag: Dictionary = main.save["bag"]
 	if player.locked or main.field_ctl.busy_fighting(): say("Canavar çok yakın. Önce onu yen ya da biraz uzaklaş.", Color(1, 0.7, 0.5)); return
 	if returning >= 0.0: returning = -1.0; say("Dönüş büyüsü durduruldu.", EdinUi.KREM); return

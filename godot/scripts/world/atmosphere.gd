@@ -20,12 +20,19 @@ var _good := 0
 var scale3d := 1.0
 
 func setup(we: WorldEnvironment, s: DirectionalLight3D, v: Dictionary) -> void:
-	V = v; sun = s; var c := func(a) -> Color: return Color(a[0], a[1], a[2])
+	V = v; sun = s
+	fill = DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-32, 140, 0); fill.light_specular = 0.6; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
+	env = Environment.new(); we.environment = env; sky_mat = EdinMaterials.shader_mat("gok", {"gurultu": EdinMaterials.tex("gurultu")})
+	apply_view(v)
+	apply_setting()
+
+## Bölgenin (ya da iniş katının) ışığı, göğü ve sisi; sahne açıkken de değiştirilebilir
+func apply_view(v: Dictionary) -> void:
+	V = v; var c := func(a) -> Color: return Color(a[0], a[1], a[2])
 	sun.rotation_degrees = Vector3(v["gunes"][0], v["gunes"][1], 0); sun.light_color = c.call(v["gunes"][2]); sun.light_energy = v["gunes"][3]; sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48.0; sun.shadow_bias = 0.05; sun.shadow_normal_bias = 1.4; sun.shadow_opacity = 0.88; sun.directional_shadow_fade_start = 0.75
-	fill = DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-32, 140, 0); fill.light_color = c.call(v["dolgu"][0]); fill.light_energy = v["dolgu"][1]; fill.light_specular = 0.6; fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(fill)
-	env = Environment.new(); we.environment = env
-	sky_mat = EdinMaterials.shader_mat("gok", {"gurultu": EdinMaterials.tex("gurultu")}); for k in v["gok"]: sky_mat.set_shader_parameter(k, c.call(v["gok"][k]) if v["gok"][k] is Array else v["gok"][k])
+	fill.light_color = c.call(v["dolgu"][0]); fill.light_energy = v["dolgu"][1]
+	for k in v["gok"]: sky_mat.set_shader_parameter(k, c.call(v["gok"][k]) if v["gok"][k] is Array else v["gok"][k])
 	var sky := Sky.new(); sky.sky_material = sky_mat; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = c.call(v["ortam"][0]); env.ambient_light_energy = v["ortam"][1]
@@ -34,7 +41,6 @@ func setup(we: WorldEnvironment, s: DirectionalLight3D, v: Dictionary) -> void:
 	env.fog_enabled = true; env.fog_light_color = c.call(v["sis"][0]); env.fog_density = v["sis"][1]; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.25; env.fog_aerial_perspective = 0.35
 	env.glow_enabled = true; env.glow_intensity = v["parlama"]; env.glow_strength = 0.95; env.glow_bloom = 0.04; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT; env.glow_hdr_threshold = 1.0
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.07; env.adjustment_saturation = v["doygun"]
-	apply_setting()
 
 func apply_setting() -> void:
 	var k: String = EdinSettings.g("kalite")

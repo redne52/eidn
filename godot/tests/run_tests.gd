@@ -1,5 +1,5 @@
-# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne|bolge]
-# Bölüm verilmezse hepsi çalışır; tools/test.sh üç bölümü aynı anda çalıştırır.
+# Edin — Godot başsız testleri:  godot --headless --path godot -s res://tests/run_tests.gd [-- kural|sahne|bolge|inis]
+# Bölüm verilmezse hepsi çalışır; tools/test.sh dört bölümü aynı anda çalıştırır.
 extends SceneTree
 
 var fails := 0
@@ -18,6 +18,7 @@ func _run() -> void:
 	if part in ["", "kural"]: _run_rules(R)
 	if part in ["", "sahne"]: await _run_scenes(R)
 	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check)
+	if part in ["", "inis"]: await load("res://tests/test_descent.gd").scene_test(self, R.data, check)
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -47,6 +48,8 @@ func _run_rules(R) -> void:
 	load("res://tests/test_field.gd").run(R.data, check)
 	# 1e) ekipman ve ganimet (Adım 4)
 	load("res://tests/test_gear.gd").run(R.data, check)
+	# 1f) Yedi Kat ve Me Levhaları
+	load("res://tests/test_descent.gd").run(R.data, check)
 	# 2) oynanabilir ejderhalar
 	check(R.playable_ids() == R.data.start.creatureChoice, "oynanabilir id = start.creatureChoice")
 	# 3) kayıt gidiş-dönüş

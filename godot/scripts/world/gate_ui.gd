@@ -27,13 +27,50 @@ func _scroll(v: Container) -> VBoxContainer:
 
 # ---------------------------------------------------------------- ana menü
 func open_gate() -> void:
-	var s: Dictionary = main.save; var v: VBoxContainer = ex.open_window("RUH KAPISI", Vector2(640, 490))
+	var s: Dictionary = main.save; var v: VBoxContainer = ex.open_window("RUH KAPISI", Vector2(760, 500))
 	v.add_child(_wrap("Burada güvendesin. Taşıdığın öz yatırıldı, canın dolu.", 19, EdinUi.SOLUK))
 	var n: int = cores.bag_total(s) + cores.depot_total(s); var p: int = cores.pending(s).size()
-	_btn(v, "Ruh çekirdekleri  (%d)%s" % [n, "  ·  %d sonuç bekliyor" % p if p > 0 else ""], 560, open_cores, true, 66, 24)
-	_btn(v, "Kan bağları  (%d / %d)" % [s["roster"].size(), int(R["soulCores"]["rosterMax"])], 560, open_roster, true, 66, 24)
-	_btn(v, "Yolculuk", 560, open_travel, true, 66, 24)
-	_btn(v, "Canavar defteri", 560, open_book, true, 66, 24)
+	var deep := EdinDescent.unlocked(R, s); var rec := EdinDescent.record(s)
+	_btn(v, "Yedi Kat'a in" + ("   Rekor: %d. kat" % rec if rec > 0 else "") if deep else "Yedi Kat   (önce Laḫmu'yu yen)", 690, open_descent, deep, 76, 27)
+	for pair in [[["Me Levhaları", open_me, deep], ["Ruh çekirdekleri (%d)" % n + (" ·  %d sonuç" % p if p > 0 else ""), open_cores, true]], [["Kan bağları (%d / %d)" % [s["roster"].size(), int(R["soulCores"]["rosterMax"])], open_roster, true], ["Yolculuk", open_travel, true]]]:
+		var h := _row(v, 14); for x in pair: _btn(h, x[0], 338, x[1], x[2], 72, 22)
+	_btn(v, "Canavar defteri", 338, open_book, true, 58, 20).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+# ---------------------------------------------------------------- Yedi Kat ve Me Levhaları
+func open_descent() -> void:
+	var s: Dictionary = main.save; var d := EdinDescent.ensure(s); var v: VBoxContainer = ex.open_window("YEDİ KAT", Vector2(720, 480))
+	v.add_child(_wrap("Her kapıda bir kut alır, bir şey bırakırsın. İstediğin kapıdan özünle yukarı çıkabilirsin; düşersen özün yarısı kalır. Bıraktıkların iniş bitince geri gelir.", 21, EdinUi.KREM))
+	v.add_child(EdinUi.label("Rekorun: %d. kat" % int(d["rekor"]) if int(d["rekor"]) > 0 else "Henüz hiç inmedin.", 21, EdinUi.ALTIN))
+	var steps: Array = d["basamak"].map(func(x): return int(x)); steps.sort(); var c := _scroll(v); steps.reverse()
+	for k in steps: var b := _btn(c, "%d. kattan başla%s" % [k, "" if k == 1 else "  (%d kut seçerek)" % int(R["inis"]["baslangicKut"])], 560, _descend.bind(k), true, 62, 23); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var f := _row(v); f.alignment = BoxContainer.ALIGNMENT_CENTER; _btn(f, "Geri", 160, open_gate)
+
+func _descend(k: int) -> void: ex.close_window(); main.start_descent(k)
+
+func open_me() -> void:
+	var s: Dictionary = main.save; var m := EdinMe.ensure(s); var v: VBoxContainer = ex.open_window("ME LEVHALARI", Vector2(1120, 650)); var n := EdinMe.slots(R, s); var nx := EdinMe.next_slot(R, s)
+	var top := _row(v, 26); top.add_child(EdinUi.label("Öz: %d" % int(m["oz"]), 24, EdinUi.RUH)); top.add_child(EdinUi.label("Takılı: %d / %d" % [m["takili"].size(), n], 24, EdinUi.ALTIN))
+	if nx > 0: top.add_child(EdinUi.label("Sonraki yuva: Yedi Kat'ta %d. katı geç" % nx, 19, EdinUi.SOLUK))
+	if int(s["creature"]["level"]) < int(R["meta"]["maxLevel"]): v.add_child(_wrap("%d. seviyeye ulaşınca yatırdığın öz levhalara akar." % int(R["meta"]["maxLevel"]), 19, EdinUi.SOLUK))
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 10); _scroll(v).add_child(g)
+	for id in R["me"]["levhalar"]: _tablet(g, id)
+	var f := _row(v); f.alignment = BoxContainer.ALIGNMENT_CENTER; _btn(f, "Geri", 160, open_gate)
+
+func _tablet(g: Container, id: String) -> void:
+	var s: Dictionary = main.save; var L: Dictionary = R["me"]["levhalar"][id]; var lv := EdinMe.level(s, id); var on: bool = id in s["me"]["takili"]; var col := Color(L["color"]); var why := EdinMe.why_not(R, s, id); var top := lv >= int(R["me"]["maxLevel"])
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", EdinUi.panel("panel_ince", 0.95 if on else 0.7, 12)); p.custom_minimum_size = Vector2(516, 0); g.add_child(p); var h := _row(p, 10)
+	h.add_child(_gem(col, 40, lv > 0)); var t := VBoxContainer.new(); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t)
+	t.add_child(EdinUi.label(L["name"] + ("   Sv %d" % lv if lv > 0 else "") + ("   ✓" if on else ""), 21, col.lightened(0.3) if lv > 0 else EdinUi.KREM)); t.add_child(_wrap(EdinMe.text(R, id, lv), 17, EdinUi.KREM if lv > 0 else EdinUi.SOLUK))
+	var b := VBoxContainer.new(); b.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(b)
+	if not top: _btn(b, "%s  %d öz" % ["Yükselt" if lv > 0 else "Aç", EdinMe.cost(R, s, id)], 158, _buy_me.bind(id), why == "", 48, 17)
+	if lv > 0: _btn(b, "Çıkar" if on else "Tak", 158, _wear_me.bind(id), on or s["me"]["takili"].size() < EdinMe.slots(R, s), 48, 18)
+
+func _buy_me(id: String) -> void:
+	if EdinMe.buy(R, main.save, id): _saved(); main.sfx("seviye"); open_me()
+func _wear_me(id: String) -> void:
+	if id in main.save["me"]["takili"]: EdinMe.unequip(main.save, id)
+	else: EdinMe.equip(R, main.save, id)
+	main.save["creature"]["hp"] = minf(float(main.save["creature"]["hp"]), main.fr.max_hp(main.save)); _saved(); main.sfx("tik"); open_me()
 
 # ---------------------------------------------------------------- çekirdekler
 func open_cores() -> void:

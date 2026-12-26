@@ -75,11 +75,11 @@ static func has_power(it) -> bool: return it != null and String(it.get("guc", ""
 static func active_powers(R: Dictionary, save: Dictionary) -> Array:
 	var out := []
 	if not save.has("gear"): return out
-	var eq: Dictionary = save["gear"]["equipped"]
+	var eq: Dictionary = save["gear"]["equipped"]; var asleep := EdinDescent.asleep(save, "guc")   # inişte bırakılan güçler uyur
 	for slot in G(R)["slots"]:
 		if out.size() >= int(G(R)["maxPowers"]): break
 		var it = find(save, eq[slot]) if eq.has(slot) else null
-		if has_power(it) and int(it["dur"]) > 0 and G(R)["powers"].has(it["guc"]) and not it["guc"] in out: out.append(it["guc"])
+		if has_power(it) and int(it["dur"]) > 0 and G(R)["powers"].has(it["guc"]) and not it["guc"] in out and not it["guc"] in asleep: out.append(it["guc"])
 	return out
 
 ## slot dışında takılı güçlü eşyalar

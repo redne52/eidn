@@ -71,3 +71,11 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - Eşya alanı `guc`. Eski kayıtlardaki Efsanevi eşyalara açılışta güç verilir (`EdinGear.upgrade_saved`, idempotent).
 - Düzeltme: eşyanın verdiği can artık savaşa giriyor (dövüşçü çıplak canla kurulup kırpılıyordu). Bu yüzden patronların `telegraphAtkMult` / `finisherAtkMult` / `mercyStep` sayıları yeniden ayarlandı.
 - Kanıt: `tests/test_gear.gd` → `powers()` (güç çiftleri patron savaşını Sıradan takıma göre en az %35 kısaltır) ve `tools/campaign_sim.gd`.
+
+## Aşama 3 (0.6): Yedi Kat ve Me Levhaları
+- **Yedi Kat** (`rules.json` → `inis`): Laḫmu yenilince Ruh Kapısı'nda açılan sonsuz iniş. Saf kurallar `core/descent.gd`; kat planı tohumdan üretilir (dalga, dayan, elit, 7'nin katlarında patron) ve altı kuraldan birini alabilir. Kapıda üç karttan biri seçilir: bir kut alınır, bir şey bırakılır. Bırakılan güç, levha ve iksirler kayıttan silinmez, iniş bitene kadar uyur.
+- **Me Levhaları** (`rules.json` → `me`, `core/me.gd`): 13. seviyeden sonra kapıya yatırılan öz levhalara akar. 12 levha, 5 seviye; takma yuvaları iniş rekoruyla açılır.
+- **Etkiler** `core/etki.gd`'de tek sözlükte toplanır; `powers.gd` ve `field_combat.gd` okur. Levha ve iniş yoksa savaş eskisiyle aynıdır; `combat.gd` / `combat.js` değişmedi.
+- **Sahne:** `world/inis.gd`; harita `tools/art/bake_kat.py` (tek haritada beş arena), yedi renk `bolgeler.json` → `kat.katlar`. Katlar arasında sahne yeniden yüklenmez.
+- **Kayıt:** `save.inis = {rekor, giris, basamak, run}` ve `save.me = {oz, sahip, takili}`; eski kayıtta yoksa boş kurulur. İniş sürerken `location` "gate" kalır, Three.js sürümü kaydı yine açar. Kat ortasında kapanan oyun o katı baştan başlatır.
+- Kanıt: `tools/inis_sim.gd` ve `tests/test_descent.gd` (`run_tests.gd -- inis` sahne bölümü).
