@@ -27,7 +27,7 @@ static func panel(tex := "panel", alpha := 1.0, pad := 18.0) -> StyleBoxTexture:
 static func title_text(t: String) -> String: return t.replace("ḫ", "h").replace("Ḫ", "H").replace("i\u0307", "i").replace("i", "i\u0307")   # başlık yazısının küçük harfleri küçük büyük harftir: i → noktalı İ
 
 ## Kurallardaki sade adların ekrandaki yazımı
-static func monster_name(n: String) -> String: return n.replace(" (bekci)", "").replace("Lahmu", "Laḫmu").replace("Anzu", "Anzû").replace("Usumgallu", "Ušumgallu").replace("Mushussu", "Mušḫuššu").replace("Basmu", "Başmu").replace("Bašmu", "Başmu")
+static func monster_name(n: String) -> String: return n.replace(" (bekci)", "").replace("Lahmu", "Laḫmu").replace("Anzu", "Anzû").replace("Usumgallu", "Ušumgallu").replace("Mushussu", "Mušḫuššu").replace("Basmu", "Başmu").replace("Bašmu", "Başmu").replace("Kiyi", "Kıyı").replace("Bozkir", "Bozkır")
 
 static func label(text: String, size := 20, col := KREM, title := false) -> Label:
 	var l := Label.new(); l.text = title_text(text) if title else text; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col)

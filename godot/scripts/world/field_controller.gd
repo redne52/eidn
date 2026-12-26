@@ -107,6 +107,9 @@ func _watch_fight() -> void:
 	if near_foe: contact_t = now()
 	if in_fight() and (in_safe_ring() or now() - contact_t > patience): break_off()
 	if not in_fight() and not dying: _toast("Savaştan uzaklaştın.", Color(0.75, 0.95, 0.8))
+	if in_fight() and (target == null or not target.alive or target.state == "dying"):   # hedef düştü ya da vazgeçti: dövüşülen en yakın canavar hedef olur
+		var bd := INF
+		for k in field.engaged_keys(): var o = main.enemy_by_key(k); if o != null and o.global_position.distance_to(player.global_position) < bd: bd = o.global_position.distance_to(player.global_position); target = o
 
 # ---------------------------------------------------------------- çatışma
 func can_engage() -> bool: return active() and not in_safe_ring()
@@ -120,7 +123,7 @@ func engage(e) -> void:
 	e.next_attack = now() + float(e.MP["firstAttackDelay"]) + field.rng.range_f(0.0, float(e.MP["attackInterval"]) * 0.5)
 	if target == null or not target.alive: target = e
 	for o in main.enemies:   # sürü: yakındaki boştaki canavarlar da katılır
-		if o != e and not o.boss and not e.boss and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]):
+		if o != e and not o.boss and not e.boss and o.kan.is_empty() and e.kan.is_empty() and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]):
 			engage(o)
 
 func disengage(e) -> void:
@@ -142,6 +145,7 @@ func _on_boss_engage(e) -> void:
 	if main.explore: main.explore.show_place(e.display_name(), ("Bölge bekçisi" if e.guardian else "Ara patron") + " · Seviye %d" % e.level, true)
 
 func on_rage(e) -> void:
+	if e.haftalik != null and e.haftalik["kural"] == "suru": main.call_pack(e, int(Rules.data["liste"]["haftalik"]["kurallar"]["suru"]["cagir"]))
 	if e.model: e.model.act("roar"); e.model.flash(Color(1.0, 0.2, 0.05), 0.35, 1.2, 1.8)
 	main.sfx("kukreme", 0.7); main.cam.shake(float(FEEL["shakeCrit"]) * 1.5); EdinFx.ring(main, e.global_position, Color(1.0, 0.25, 0.08), 1.0, 12.0, 0.8); _popup("%s öfkelendi!" % e.display_name(), Color(1.0, 0.3, 0.15))
 
@@ -156,7 +160,7 @@ func on_strike(e, p: Dictionary) -> void:
 func reach(tg) -> float: return float(P["attackRange"]) + tg.body
 
 func on_counter_window(e) -> void:
-	target = e
+	target = e; main.scribe("kacin")
 	main.sfx("karsi"); EdinFx.ring(main, player.global_position, Color(1.0, 0.85, 0.3, 0.9), 1.0, 5.0, 0.45)
 	_popup("KARŞI SALDIRI!", Color(1.0, 0.85, 0.2))
 
@@ -331,7 +335,7 @@ func _breath(tg) -> void:
 	_fire_fx(fwd)
 	for k in keys:
 		var en = main.enemy_by_key(k); if en: EdinFx.burst(main, en.global_position + Vector3(0, 0.8, 0), "alev", 14, 0.7, [Color(elem().lightened(0.5), 0.9), Color(elem(), 0.6), Color(elem().darkened(0.7), 0)], 1.0, 0.5, 2.5, 2.0)
-	on_events(field.player_breath(tg.key, keys))
+	main.scribe("nefes"); on_events(field.player_breath(tg.key, keys))
 
 # ---------------------------------------------------------------- olaylar → görüntü
 func on_events(events: Array, _src = null) -> void:
@@ -362,7 +366,7 @@ func on_events(events: Array, _src = null) -> void:
 					_model().flash(Color(1.0, 0.2, 0.12), 0.55, 0.22); EdinFx.impact(main, player.global_position + Vector3(0, 1.1, 0), "normal"); main.sfx("yaralan"); main.buzz(45); main.hud_hurt()
 					_model().act("hit_heavy" if ev["move"] in ["heavy", "finisher"] or ev["result"] == "crit" else "hit")
 					main.cam.shake(float(FEEL["shakeHeavy"]) * (1.5 if ev["move"] != "quick" else 0.6))
-			"combo": if ev["by"] == "player": main.sfx("zincir"); _popup(ev["name"] + "!", Color(1.0, 0.6, 0.2))
+			"combo": if ev["by"] == "player": main.scribe("zincir"); main.sfx("zincir"); _popup(ev["name"] + "!", Color(1.0, 0.6, 0.2))
 			"finisher": _popup(("Ejder Nefesi: " if ev["by"] == "player" else "") + str(ev["name"]), Color(1.0, 0.35, 0.15))
 			"counter": _popup("Karşı saldırı!", Color(1.0, 0.85, 0.2))
 			"status":
@@ -423,11 +427,20 @@ func _on_result(res: Dictionary) -> void:
 		var extra := 0
 		if e and not deep: extra = EdinCamp.on_win(Rules.data, main.save, main.ZONE, e.info())
 		if extra > 0: _toast(msg.replace("+%d şekel" % int(res["sekel"]), "+%d şekel" % (int(res["sekel"]) + extra)), Color(0.6, 0.9, 1.0))
-		_core_news(res, e)
+		_core_news(res, e); _feud_news(res, e)
 		if not field.in_fight() and (main.descent == null or main.descent.last_wave()): _model().act("victory"); _slowmo(int(FEEL["lastKillSlowMs"]), float(FEEL["lastKillSlowScale"]))
 		main.persist(); main._refresh_hud()
 	elif res["winner"] == "enemy":
 		_die(res)
+
+## Kan davası, haftanın patronu ve Kâtibin Listesi'ne işlenen zafer
+func _feud_news(res: Dictionary, e) -> void:
+	var k = res.get("kan"); var h = res.get("hafta")
+	if k != null: main.news("İntikam alındı", "%s öldü   +%d öz%s" % [EdinUi.monster_name(k["ad"]), int(k["geri"] + k["oz"]), "  (%d senindi)" % int(k["geri"]) if k["geri"] > 0 else ""], Color(1.0, 0.5, 0.42)); main.sfx("gorev")
+	if h != null: main.news("Haftanın patronu yenildi", "+%d öz   +%d şekel" % [h["oz"], h["sekel"]], EdinUi.ALTIN); main.sfx("gorev")
+	if e == null: return
+	if e.boss: main.scribe("patron")
+	else: main.scribe("av", e.type_id)
 
 ## Çekirdek düşmesi, çatlayan eski yumurta, açılan bölge: ekranda haber verilir
 func _core_news(res: Dictionary, e) -> void:
@@ -465,9 +478,13 @@ func _die(res: Dictionary) -> void:
 		if e.alive and e.state in ["chase", "windup", "recover"]: e.state = "return"; e._show_decal(false)
 	var by = main.enemy_by_key(res.get("key", "")); var broken := EdinGear.equipped_items(main.save).any(func(x): return int(x["dur"]) <= 0)
 	if main.explore and (broken or (by and by.boss)): main.explore.news("Yenildin", "Takımın kırıldı: Çanta'dan tamir et" if broken else "Yerdeki kırmızı alan dolmadan Kaçın ile dışına çık", Color(1.0, 0.55, 0.4))
+	var kn = res.get("kan"); if kn != null:
+		var ad := EdinUi.monster_name(EdinFeud.title(Rules.data, kn["dava"])); var oz := int(kn["dava"]["oz"]); var tail := "Özünden %d taşıyor. Bul ve geri al" % oz if oz > 0 else "Bölgede dolaşıyor. Bul ve intikamını al"
+		main.news({"dogdu": "Kan davası", "buyudu": "Düşmanın büyüdü" if kn.get("kademe", false) else "Yine kazandı", "topladi": "Özünü o topladı"}[kn["tur"]], ad + ": " + tail, Color(1.0, 0.4, 0.35))
 	_model().act("die"); main.sfx("yenilgi")
 	_toast("Yenildin… Kapıya döndün. Kaybedilen öz: %d%s" % [int(res.get("lost", 0)), _lost_cores(res)], Color(1.0, 0.5, 0.45))
 	if not main.fast: await get_tree().create_timer(1.6).timeout
+	if kn != null: main.feud_changed(res.get("key", ""), kn["tur"])
 	player.global_position = main.spawn_point(); main.cam.snap()
 	_model().revive()
 	main.save["inRun"] = true
@@ -702,7 +719,7 @@ func _update_hud() -> void:
 		if not e.model or not e.model.visible: continue
 		var close: bool = e.alive and e.state != "dying" and _flat(e.global_position - player.global_position).length() < 26.0
 		var hot: bool = show_ring and e == target and in_fight()
-		e.model.outline(Color(0, 0, 0, 0) if not close else (foe_line if hot else line), hot); e.bar_on_top = hot
+		e.model.outline(Color(0, 0, 0, 0) if not close else (Color(1.0, 0.16, 0.14) if not e.kan.is_empty() else (foe_line if hot else line)), hot); e.bar_on_top = hot
 	if show_ring:
 		_seat_ring(target.global_position); ring.scale = Vector3.ONE * (1.0 + target.body * 0.9 + sin(t * 5.0) * 0.04)
 		if in_fight(): vit.boss = target.boss; vit.rage = target.boss and field.raged(target.key); vit.foe_name = target.label.text; vit.foe_col = target.label.modulate; vit.foe = target.hp_frac; vit.foe_warn = target.state == "windup" and target.pending.get("tele", false)

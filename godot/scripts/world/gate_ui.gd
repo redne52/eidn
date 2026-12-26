@@ -34,7 +34,35 @@ func open_gate() -> void:
 	_btn(v, "Yedi Kat'a in" + ("   Rekor: %d. kat" % rec if rec > 0 else "") if deep else "Yedi Kat   (önce Laḫmu'yu yen)", 690, open_descent, deep, 76, 27)
 	for pair in [[["Me Levhaları", open_me, deep], ["Ruh çekirdekleri (%d)" % n + (" ·  %d sonuç" % p if p > 0 else ""), open_cores, true]], [["Kan bağları (%d / %d)" % [s["roster"].size(), int(R["soulCores"]["rosterMax"])], open_roster, true], ["Yolculuk", open_travel, true]]]:
 		var h := _row(v, 14); for x in pair: _btn(h, x[0], 338, x[1], x[2], 72, 22)
-	_btn(v, "Canavar defteri", 338, open_book, true, 58, 20).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var ls := EdinScribe.ensure(s); var lo := EdinScribe.unlocked(R, s); var lr := _row(v, 14)
+	_btn(lr, "Kâtibin Listesi" + ("   sandık hazır" if ls["sandik"] > 0 else "   %d / %d" % [EdinScribe.done_count(s), ls["avlar"].size()]) if lo else "Kâtibin Listesi   (Seviye %d)" % int(R["liste"]["minSeviye"]), 338, open_list, lo, 72, 22); _btn(lr, "Canavar defteri", 338, open_book, true, 72, 22)
+
+# ---------------------------------------------------------------- Kâtibin Listesi ve kan davaları
+func open_list() -> void:
+	main.today(); var s: Dictionary = main.save; var l := EdinScribe.ensure(s); var v: VBoxContainer = ex.open_window("KÂTİBİN LİSTESİ", Vector2(900, 640)); var c := _scroll(v); var r := EdinScribe.reward(R, s)
+	c.add_child(EdinUi.label("Bugün", 24, EdinUi.ALTIN, true))
+	for a in l["avlar"]:
+		var d := EdinScribe.done(a); _line(c, EdinUi.monster_name(EdinScribe.text(R, a)), "Bitti ✓" if d else "%d / %d" % [int(a["n"]), int(a["sayi"])], EdinUi.SOLUK if d else EdinUi.KREM, Color(0.6, 0.95, 0.55) if d else EdinUi.RUH)
+	c.add_child(_wrap("Her av +%d öz, +%d şekel. Üçü bitince Destansı ya da Efsanevi bir eşya sandığı." % [r["oz"], r["sekel"]], 18, EdinUi.SOLUK))
+	if l["sandik"] > 0: _btn(c, "Sandığı aç" + (" (%d)" % l["sandik"] if l["sandik"] > 1 else ""), 300, _open_list_chest, true, 60, 22).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.add_child(EdinUi.label("Bu hafta", 24, EdinUi.ALTIN, true)); var h = l["haftalik"]; var H: Dictionary = R["liste"]["haftalik"]
+	if h == null: c.add_child(_wrap("İlk patronunu yenince burada her hafta güçlenmiş bir patron çıkar.", 20, EdinUi.SOLUK))
+	else:
+		_line(c, "%s, %s" % [ex.weekly_name(h), EdinKiyiWorld.zone_view(h["yer"])["ad"]], "Bitti ✓" if h["bitti"] else ("Seni bekliyor" if EdinCamp.boss_left(s, h["id"], h["mini"]) <= 0.0 else "%d dk sonra döner" % ceili(EdinCamp.boss_left(s, h["id"], h["mini"]) / 60.0)), EdinUi.SOLUK if h["bitti"] else EdinUi.KREM, Color(0.6, 0.95, 0.55) if h["bitti"] else EdinUi.RUH)
+		c.add_child(_wrap("%s Yenince en az Efsanevi eşya, +%d öz, +%d şekel." % [H["kurallar"][h["kural"]]["text"], r["oz"] * int(H["ozKat"]), r["sekel"] * int(H["sekelKat"])], 18, EdinUi.SOLUK))
+	c.add_child(EdinUi.label("Kan davaları", 24, Color(1.0, 0.45, 0.38), true)); var any := false
+	for z in R["zones"]:
+		var f = EdinFeud.of(s, z["id"]); if f == null: continue
+		any = true; _line(c, "%s, %s" % [EdinUi.monster_name(EdinFeud.title(R, f)), EdinKiyiWorld.zone_view(z["id"])["ad"]], "%d özün onda" % int(f["oz"]) if f["oz"] > 0 else "Seni arıyor", EdinUi.KREM, Color(1.0, 0.55, 0.48))
+	if not any: c.add_child(_wrap("Şu an seni yenip kaçan bir canavar yok." + (" Alınan intikam: %d" % EdinFeud.ensure(s)["alinan"] if EdinFeud.ensure(s)["alinan"] > 0 else ""), 20, EdinUi.SOLUK))
+	var b := _row(v); b.alignment = BoxContainer.ALIGNMENT_CENTER; _btn(b, "Geri", 160, open_gate)
+
+func _line(c: Container, a: String, b: String, ca: Color, cb: Color) -> void: var h := _row(c, 12); h.add_child(_wrap(a, 21, ca)); h.add_child(EdinUi.label(b, 20, cb))
+
+func _open_list_chest() -> void:
+	var r := EdinScribe.open_chest(R, main.save, main.rng)
+	if r.has("why"): ex.say(r["why"], Color(1, 0.7, 0.5)); return
+	_saved(); main.sfx("seviye"); main.buzz(50); open_list(); ex.say("%s, +%d bronz" % [EdinGear.display_name(r["item"]), r["bronz"]], Color(R["gear"]["qualities"][r["item"]["quality"]]["color"]).lightened(0.2), 4.0)
 
 # ---------------------------------------------------------------- Yedi Kat ve Me Levhaları
 func open_descent() -> void:

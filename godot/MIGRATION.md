@@ -79,3 +79,10 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Sahne:** `world/inis.gd`; harita `tools/art/bake_kat.py` (tek haritada beş arena), yedi renk `bolgeler.json` → `kat.katlar`. Katlar arasında sahne yeniden yüklenmez.
 - **Kayıt:** `save.inis = {rekor, giris, basamak, run}` ve `save.me = {oz, sahip, takili}`; eski kayıtta yoksa boş kurulur. İniş sürerken `location` "gate" kalır, Three.js sürümü kaydı yine açar. Kat ortasında kapanan oyun o katı baştan başlatır.
 - Kanıt: `tools/inis_sim.gd` ve `tests/test_descent.gd` (`run_tests.gd -- inis` sahne bölümü).
+
+## Aşama 4 (0.7): Kan Davası ve Kâtibin Listesi
+- **Kan Davası** (`rules.json` → `kan`, `core/feud.gd`): sahada seni yenen sıradan canavar ad alır, kaybettiğin özü taşır, seni her yenişinde kademe atlar (en çok 4). Bölge başına bir dava. `EdinField.tier` = "kan": uyarılı ağır vuruşu ve öfkesi vardır. Yeri haritada bellidir; gözden uzakken yer değiştirir. Kayıt `save.kan`.
+- **Kâtibin Listesi** (`rules.json` → `liste`, `core/scribe.gd`): yerel takvime göre günde üç av, haftada bir güçlenmiş patron (öfkeli, sürü başı, yankılı). Ödül av bittiği an yazılır; günün sandığı Ruh Kapısı'nda açılır ve silinmez. Gün numarasını sahne verir (`main.day_number`; testlerde sabit). Kayıt `save.liste`.
+- **Olaylar:** sahne `main.scribe(tur, hedef)` ile bildirir (av, kacin, zincir, nefes, topla, kat, patron).
+- Düzeltme: hedefteki canavar savaştan çıkınca dövüşülen en yakın canavar hedef olur.
+- `combat.gd` / `combat.js`, öz kaybı ve düşme kuralları değişmedi. Kanıt: `tools/kan_sim.gd`, `tests/test_feud.gd`.

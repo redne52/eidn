@@ -60,20 +60,37 @@ func setup(rng: EdinRng, max_level := 99) -> void:
 
 ## Yedi Kat canavarı (EdinDescent.monster): yuvası yoktur, doğar doğmaz saldırır, kaçmaz, yeniden doğmaz
 var deep := {}
+var boy := 1.0                # görüntü büyüklüğü
 func setup_deep(cb: EdinCombat, m: Dictionary) -> void:
 	deep = m; type_id = m["typeId"]; mini_id = m.get("miniId", ""); guardian = m["isGuardian"]; boss = guardian or mini_id != ""; level = int(m["level"])
 	def = cb.find_monster_def(type_id)["def"]; if m.has("name"): def = def.duplicate(); def["name"] = m["name"]
 	MP = EdinField.tier_params(Rules.data, EdinField.tier(m)).duplicate(); body = float(MP.get("body", 0.0)) + (float(m["boy"]) - 1.0) * 0.9
 	for k in ["aggroRadius", "leashRadius", "giveUpDistance", "giveUpSec"]: MP[k] = 9999.0
+	boy = float(m["boy"]); home = position; wander_to = home; left_fn = func() -> float: return 999.0
+
+## Kan davalı (EdinFeud.monster): sürüsüz gezer, uzağa kadar kovalar, yenilince geri gelmez
+var kan := {}
+var _gez := 0.0
+func setup_feud(m: Dictionary) -> void:
+	kan = m; type_id = m["typeId"]; level = int(m["level"]); boy = float(m["boy"])
+	for z in Rules.data["zones"]: for x in z["monsters"]: if x["id"] == type_id: def = x.duplicate()
+	def["name"] = m["name"]; MP = EdinField.tier_params(Rules.data, "kan"); body = (boy - 1.0) * 0.9
 	home = position; wander_to = home; left_fn = func() -> float: return 999.0
 
-func display_name() -> String: return EdinUi.monster_name(String(def.get("name", type_id)))
+## Haftanın patronu (Kâtibin Listesi): bu haftaki kuralı; yenilince boşalır
+var haftalik = null
+func set_weekly(h, player_level: int) -> void:
+	haftalik = h; var own := int(Rules.data["field"]["minibosses"][mini_id]["level"] if mini_id != "" else def["level"]); level = maxi(own, player_level) if h != null else own
+var _yanki := false
+var cagrili: Node3D = null    # sürü başının çağırdığı canavar: patron savaşmıyorsa dağılır
+
+func display_name() -> String: return ("" if haftalik == null else Rules.data["liste"]["haftalik"]["kurallar"][haftalik["kural"]]["ad"] + " ") + EdinUi.monster_name(String(def.get("name", type_id)))
 
 func _ready() -> void:
 	model = Node3D.new(); model.set_script(load("res://scripts/world/dragon_model.gd"))
 	model.creature_id = mini_id if mini_id != "" else type_id; model.target_height = 1.2; model.fallback_color = Color(0.35, 0.55, 0.3)
-	add_child(model); if deep.get("boy", 1.0) != 1.0: model.scale = Vector3.ONE * float(deep["boy"])
-	top = float(model.target_height) * float(deep.get("boy", 1.0)) + 0.35
+	add_child(model); if boy != 1.0: model.scale = Vector3.ONE * boy
+	top = float(model.target_height) * boy + 0.35
 	label = Label3D.new(); label.position.y = top + 0.28; label.pixel_size = 0.0042; label.font = load("res://assets/fonts/baslik.ttf") if ResourceLoader.exists("res://assets/fonts/baslik.ttf") else null; label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 44; label.outline_size = 8; label.no_depth_test = true; add_child(label)
 	_build_bar()
@@ -81,10 +98,11 @@ func _ready() -> void:
 
 func info() -> Dictionary:
 	if not deep.is_empty(): return deep.duplicate(true)
+	if not kan.is_empty(): var k := kan.duplicate(true); k["pos"] = {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}; return k
 	var o := {"typeId": type_id, "level": level, "rare": def.get("rare", false) or mini_id != "", "isGuardian": guardian,
 		"pos": {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}}
 	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; o.merge({"miniId": mini_id, "name": d["name"], "mods": d["mods"], "minQuality": d["minQuality"]})
-	return o
+	return EdinScribe.apply_weekly(Rules.data, get_parent().save, o, haftalik) if haftalik != null else o
 
 func refresh_label(player_level: int) -> void:
 	var colors := {"kirmizi": Color(1.0, 0.36, 0.28), "turuncu": Color(1.0, 0.65, 0.3), "sari": Color(1.0, 0.88, 0.5), "yesil": Color(0.72, 0.92, 0.55), "gri": Color(0.75, 0.72, 0.66)}
@@ -93,7 +111,7 @@ func refresh_label(player_level: int) -> void:
 	for row in Rules.data["levelDiff"]:
 		if diff >= row["minDiff"]: col = row["color"]; break
 	label.text = "%s  Sv %d" % [display_name(), level]
-	label.modulate = colors.get(col, Color.WHITE)
+	label.modulate = Color(1.0, 0.25, 0.3) if not kan.is_empty() else (Color(1.0, 0.8, 0.35) if haftalik != null else colors.get(col, Color.WHITE))
 
 ## Şu an oyuncuyla dövüşüyor mu
 func fighting() -> bool: return alive and state in ["chase", "windup", "recover"]
@@ -104,7 +122,7 @@ func give_up(ctl, now: float) -> void:
 	if fighting(): state = "return"; pending = {}; _show_decal(false)
 
 func kill() -> void:
-	alive = false
+	alive = false; haftalik = null
 	state = "idle"; pending = {}; _show_decal(false)
 	respawn_left = float(Rules.c()["monsterRespawnSeconds"]); enraged = false
 	visible = false
@@ -123,7 +141,10 @@ func M() -> Dictionary: return MP
 
 ## Her kare: ctl = field_controller. now = saha saati (EdinField.time).
 func field_update(dt: float, ctl, now: float) -> void:
-	if not alive: return
+	if not alive or state == "dying": return
+	if cagrili != null and (not is_instance_valid(cagrili) or not cagrili.fighting()):
+		ctl.disengage(self); if visible: EdinFx.dust(get_parent(), global_position, 10, 1.4)
+		kill(); return
 	if decal.visible:
 		var fill := clampf((now - pending.get("start", now)) / maxf(0.01, pending.get("at", now) - pending.get("start", now)), 0.0, 1.0); _tele_mat.set_shader_parameter("dolum", fill)
 	var pp: Vector3 = ctl.player.global_position
@@ -131,7 +152,9 @@ func field_update(dt: float, ctl, now: float) -> void:
 	var d := to_p.length()
 	var near := d < (95.0 if boss else 62.0) or state != "idle"      # uzaktakiler çizilmez ve canlandırılmaz
 	if model: model.visible = near
-	label.visible = d < (32.0 if boss else 20.0) and state != "dying" and not engaged_hide
+	label.visible = d < (32.0 if boss or not kan.is_empty() else 20.0) and state != "dying" and not engaged_hide
+	if not kan.is_empty() and not near:   # gözden uzakken başka yere geçer
+		_gez += dt; if _gez > float(Rules.data["kan"]["gezSaniye"]): _gez = 0.0; ctl.main.feud_wander(self)
 	if not near: return
 	match state:
 		"idle":
@@ -142,7 +165,7 @@ func field_update(dt: float, ctl, now: float) -> void:
 		"chase":
 			if global_position.distance_to(home) > float(M()["leashRadius"]) or not ctl.engaged(self):
 				ctl.disengage(self); state = "return"; pending = {}; _show_decal(false); return
-			if boss and not enraged and ctl.field.raged(key):   # öfke: kükrer, kısa duraklar, sonra hızlanır
+			if (boss or not kan.is_empty()) and not enraged and ctl.field.raged(key):   # öfke: kükrer, kısa duraklar, sonra hızlanır
 				enraged = true; state = "recover"; recover_until = now + 1.3; ctl.on_rage(self); return
 			if ctl.field.frozen(key):   # sersem ya da donmuş: kımıldamaz
 				if model: model.walk(0.0)
@@ -214,9 +237,20 @@ func _resolve(ctl, now: float) -> void:
 	ctl.on_events(events, self)
 	pending = {}
 	if not ctl.field.foes.has(key): return    # oyuncu bu vuruşta yenildi
+	if p["tele"] and haftalik != null and haftalik["kural"] == "yanki" and not _yanki and p["p"].get("tekrar", true):   # yankı: aynı saldırı oyuncunun yeni yerine bir kez daha
+		_yanki = true; _echo(ctl, now, p); return
+	_yanki = false
 	next_attack = now + ctl.field.attack_interval(key) * ctl.field.rng.range_f(0.8, 1.2)
 	recover_until = now + (0.55 if boss else 0.35)
 	state = "recover"
+
+func _echo(ctl, now: float, p: Dictionary) -> void:
+	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var sure: float = maxf(0.6, float(p["p"]["sure"]) * float(Rules.data["liste"]["haftalik"]["kurallar"]["yanki"]["yankiSure"]))
+	pending = {"intent": p["intent"], "tele": true, "dir": to.normalized() if to.length() > 0.1 else p["dir"], "start": now, "origin": global_position, "at": now + sure, "p": p["p"], "pts": [global_position]}
+	if p["p"]["sekil"] == "hedef": var off: Vector3 = ctl.player.global_position - p["pts"][0]; pending["pts"] = p["pts"].map(func(q): return q + off)
+	state = "windup"; _face(to, 1.0); _place_decal(); _show_decal(true)
+	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari", 1.2)
+	if model: model.act(p["p"].get("eylem", "heavy"))
 
 ## Oyuncu uyarı alanının içinde mi
 func in_telegraph(p: Dictionary, point: Vector3) -> bool:

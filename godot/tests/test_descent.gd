@@ -84,7 +84,7 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 	var path := "user://inis_test.json"; var s := _save(R); s["guardians"]["lahmu"] = {"defeated": true, "respawnLeft": 0}; EdinMe.ensure(s); SaveStore.save(s, path)
 	var m = await _open(tree, path); check.call(m.descent == null and m.enemies.size() > 0, "inişsiz: bölge açılır"); m.explore.gate_ui.open_gate(); m.explore.gate_ui.open_descent(); m.explore.gate_ui.open_me(); await tree.process_frame; m.explore.close_window()
 	m.start_descent(1); check.call(EdinDescent.active(SaveStore.load_save(path)) and SaveStore.load_save(path)["location"] is String, "iniş kayda yazıldı, konum kapı"); await _close(tree, m)
-	m = await _open(tree, path); var d = m.descent; check.call(d != null and m.world.zone == "kat" and m.enemies.is_empty(), "iniş haritası"); check.call(m.world.walkable(m.player.global_position) if m.world.has_method("walkable") else true, "başlangıç yürünebilir")
+	m = await _open(tree, path); var d = m.descent; m.save["liste"] = {"gun": 20000, "avlar": []}; check.call(d != null and m.world.zone == "kat" and m.enemies.is_empty(), "iniş haritası"); check.call(m.world.walkable(m.player.global_position) if m.world.has_method("walkable") else true, "başlangıç yürünebilir")
 	for a in m.world.layout["arenas"]: for k in ["giris", "kapi", "pos"]: var q: Vector3 = m.world.on_ground(a[k]); check.call(m.world.resolve(q, 0.6).distance_to(q) < 0.7, "arena %s %s açık" % [a["id"], k])
 	await _clear(tree, m, d); check.call(d.open and d.run["hal"] == "kapi" and int(d.run["oz"]) > 0, "kat temizlendi, kapı açıldı"); check.call(m.enemies.size() == d.mine.size(), "ölüler sahneden kalkar")
 	m.player.global_position = d.portal; for i in 3: await tree.process_frame

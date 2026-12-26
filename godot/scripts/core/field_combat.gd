@@ -52,7 +52,7 @@ func engage(key: String, monster: Dictionary) -> Dictionary:
 	if player == null: player = _make_player(); dead = false; pw.refresh()
 	var tutorial: bool = not save["flags"].get("firstFightDone", false)
 	var mods := {"hp": float(params(monster)["hpMult"])}
-	if tier(monster) != "monster" or monster.get("inis", false):   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
+	if tier(monster) != "monster" or monster.get("inis", false) or monster.has("mods"):   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
 		var own: Dictionary = cb.find_monster_def(monster["typeId"])["def"].get("mods", {}); var ex: Dictionary = monster.get("mods", {})
 		for k in ["hp", "atk", "def", "cev", "krit", "blok"]:
 			var v: float = float(own.get(k, 1.0)) * float(ex.get(k, 1.0)) * (mods["hp"] if k == "hp" else 1.0)
@@ -65,17 +65,18 @@ func engage(key: String, monster: Dictionary) -> Dictionary:
 	foes[key] = {"b": b, "e": enemy, "t0": time, "counter_until": -1.0, "stunned_until": -1.0, "done": false}
 	return b
 
-## Canavarın sınıfı: "monster", "miniboss" ya da "guardian"; saha değerleri field.monster üstüne o sınıfınki yazılarak bulunur
-static func tier(m: Dictionary) -> String: return "guardian" if m.get("isGuardian", false) else ("miniboss" if m.has("miniId") else "monster")
+## Canavarın sınıfı: "monster", "miniboss", "guardian" ya da "kan" (kan davalı: rules.kan.saha); saha değerleri field.monster üstüne o sınıfınki yazılarak bulunur
+static func tier(m: Dictionary) -> String: return "kan" if m.get("kan", false) else "guardian" if m.get("isGuardian", false) else ("miniboss" if m.has("miniId") else "monster")
 func params(m: Dictionary) -> Dictionary: return tier_params(R, tier(m))
 static func tier_params(rules: Dictionary, t: String) -> Dictionary:
 	var d: Dictionary = rules["field"]["monster"]
-	if t != "monster": d = d.duplicate(); d.merge(rules["field"][t], true)
+	if t != "monster": d = d.duplicate(); d.merge(rules["kan"]["saha"] if t == "kan" else rules["field"][t], true)
 	return d
 
 ## Bekçi ya da ara patron öfkeli mi (canı ai.guardianRageBelowHp altında)
 func raged(key: String) -> bool:
 	if not foes.has(key) or tier(foes[key]["b"]["monster"]) == "monster": return false
+	if foes[key]["b"]["monster"].get("haftalik", "") == "ofke": return true   # Kâtibin Listesi: öfkeli başlayan patron
 	var e: Dictionary = foes[key]["e"]; return e["hp"] < e["maxHp"] * float(R["ai"]["guardianRageBelowHp"])
 
 func attack_interval(key: String) -> float:
@@ -318,6 +319,7 @@ func _after(key: String, events: Array) -> void:
 		var deep: bool = b["monster"].get("inis", false)
 		var res := EdinDescent.kill(R, save, b, inis_rule) if deep else fr.finish(save, b, zone_id, rng)
 		res["key"] = key
+		if not deep: res["kan"] = EdinFeud.on_win(R, save, zone_id, b["monster"]); res["hafta"] = EdinScribe.weekly_win(R, save, b["monster"])
 		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") and not (deep and b["monster"]["sinif"] == "") else null   # Adım 4: ganimet (kayda sahne ekler)
 		results.append(res)
 		_maybe_close()
@@ -332,5 +334,6 @@ func _check_player(key: String, events: Array) -> void:
 	b["over"] = true; b["winner"] = "enemy"; _count_loss(b["monster"], true)
 	var res := EdinDescent.fail(R, save) if b["monster"].get("inis", false) else fr.finish(save, b, zone_id, rng)   # yenilgi bir kez işlenir (öz kaybı, kapıya dönüş)
 	res["key"] = key
+	if not b["monster"].get("inis", false): res["kan"] = EdinFeud.on_loss(R, save, zone_id, b["monster"], float(res.get("lost", 0)))
 	results.append(res)
 	player = null; foes.clear(); last_hit_t = -99.0
