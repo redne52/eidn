@@ -189,6 +189,8 @@
  },
  "ipuclari": [
   "Seni yenen canavar ad alır ve özünü taşır. Haritada kızıl pençe onun yeridir.",
+  "Son Kapı'da tufan yeni bir çağ başlatır. Ejderhan, eşyaların ve şehrin seninle gelir.",
+  "Kapı avlusundaki harabeleri onar: ocak, bahçe, avlu ve kâtip evi sana güç verir.",
   "Kâtibin Listesi her gün yenilenir. Kaçırdığın günün cezası yoktur.",
   "Kırmızı alan dolmadan kaçın: karşı saldırı penceresi açılır.",
   "Kısa, kısa, ağır… Zincirler Kan Ateşi doldurur.",
@@ -210,7 +212,7 @@
   },
   "derin": {
    "ad": "Kapı Açık",
-   "metin": "Yol burada bitmiyor: Ruh Kapısı'nın altında Yedi Kat var. Kaç kat inebilirsin?"
+   "metin": "Yol burada bitmiyor: Son Kapı'da tufanı başlat, dünya yeni bir çağla uyansın."
   }
  },
  "baslangic": {

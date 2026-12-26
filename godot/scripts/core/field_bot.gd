@@ -88,14 +88,15 @@ func fight_list(save: Dictionary, monsters: Array, skill: float, seed: int, zone
 				if not fd.enemy_ready(k): s["next"] = t + 0.5; continue
 				var intent := fd.enemy_intent(k)
 				var tele := intent != "quick"
-				s["pending"] = {"intent": intent, "at": t + (float(fd.pick_pattern(k, intent)["sure"]) if tele else float(fd.params(fd.foes[k]["b"]["monster"])["biteWindup"])), "tele": tele,
+				var pt: Dictionary = fd.pick_pattern(k, intent) if tele else {}
+				s["pending"] = {"intent": intent, "devam": pt.get("devam"), "at": t + (float(pt["sure"]) if tele else float(fd.params(fd.foes[k]["b"]["monster"])["biteWindup"])), "tele": tele,
 					"dodge": tele and rng.chance(skill)}
 			elif s["pending"] != null and t >= s["pending"]["at"]:
 				var p: Dictionary = s["pending"]
 				var hit := t > iframe_until
 				fd.enemy_strike(k, p["intent"], hit)
 				if not hit and p["tele"]: fd.dodged_telegraph(k)
-				s["pending"] = null
+				s["pending"] = {"intent": p["intent"], "devam": null, "at": t + float(p["devam"]["sure"]), "tele": true, "dodge": rng.chance(skill)} if p["devam"] != null and fd.foes.has(k) else null   # çağ saldırısı: hemen ikincisi
 				if fd.foes.has(k): s["next"] = t + fd.attack_interval(k) * rng.range_f(0.8, 1.2)
 		if fd.player == null: continue
 		# oyuncu: önce telgraftan kaçınma

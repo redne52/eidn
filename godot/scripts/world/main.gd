@@ -27,12 +27,14 @@ var field_ctl: Node = null
 var world: EdinKiyiWorld
 var atmos: EdinAtmosphere
 var explore: Node = null
+var city: Node = null             # Kapı Şehri (yalnız Kıyı; sehir.gd)
 var descent: Node = null          # Yedi Kat denetleyicisi (yalnız iniş sürerken; inis.gd)
 static var arrival := []          # inişten dönüşte gösterilecek haber: [başlık, alt yazı]
 var audio: Node = null
 var title: Control = null
 var touch := false
 var vignette: TextureRect
+var flooding := false             # tufan sürüyor: konum artık Kıyı'nın kapısıdır
 var _foot := 0.0
 var loc_scale := 0.25    # kayıttaki konum rules.json bölge ölçüsündedir (60×60); Three.js sürümü de açabilsin diye çevrilir
 
@@ -53,7 +55,10 @@ func _ready() -> void:
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
 	var deep: bool = field_enabled and EdinDescent.active(save)
 	if deep: ZONE = EdinDescent.run_of(save).get("bolge", "kiyi"); EdinDescent.resume(save)
-	world = $Ground; world.zone = "kat" if deep else ZONE; world.build()
+	world = $Ground; world.zone = "kat" if deep else ZONE
+	if field_enabled and not deep and EdinAge.n(save) > 0:   # çağ: görünüş ve kuruyan nehir
+		var ck := EdinAge.kind_id(Rules.data, save); world.dry = ck == "kurak"; world.tint = EdinCagView.data()["gorunum"][ck]; world.tint["ad"] = ck; world.tint["alt"] = EdinAge.title(Rules.data, save)
+	world.build()
 	if "bolge-yaz" in OS.get_cmdline_user_args(): print("BOLGE=", world.zone)   # tools/paket_dene.sh
 	loc_scale = float(EdinFightResult.new(Rules.data).zone(ZONE)["size"][0]) / float(world.layout["size"][0])
 	if deep: gate_pos = Vector3(9999, 0, 9999); smith_pos = gate_pos; portal_pos = gate_pos   # inişte Ruh Kapısı yok
@@ -77,6 +82,8 @@ func _ready() -> void:
 	if field_enabled:
 		explore = Node.new(); explore.set_script(load("res://scripts/world/explore.gd")); add_child(explore); explore.setup(self)
 	if descent: descent.setup()
+	if explore and descent == null and ZONE == "kiyi": city = Node.new(); city.set_script(load("res://scripts/world/sehir.gd")); add_child(city); city.setup(self)
+	if explore and descent == null and EdinAge.n(save) > 0: var cg := Node.new(); cg.set_script(load("res://scripts/world/cag.gd")); add_child(cg); cg.setup(self)
 	_refresh_hud()
 	refresh_gear_visuals.call_deferred()
 	cam.snap()
@@ -132,6 +139,16 @@ func end_descent(kat: int) -> void:
 	arrival = ["Seviye %d" % int(save["creature"]["level"]) if up else "%d. kattan döndün" % kat, "%d öz %s" % [oz, "Me Levhaları'na aktı" if me > 0 else "yatırıldı"]]
 	if not fast: _reload()
 
+# ---------------------------------------------------------------- Tufan: yeni çağ (kurallar EdinAge'de, sahnesi cag.gd'de)
+func start_age() -> void:
+	if not EdinAge.can_advance(Rules.data, save): return
+	fr.arrive_at_gate(save); EdinMe.collect(Rules.data, save); var r := EdinAge.advance(Rules.data, save, rng)
+	save["camps"] = {}; save["inRun"] = true; var s := float(fr.zone("kiyi")["size"][0]) / 240.0; save["location"] = {"zoneId": "kiyi", "x": snappedf(120.0 * s, 0.001), "z": snappedf(222.0 * s, 0.001)}
+	SaveStore.save(save, save_path)
+	arrival = [EdinAge.title(Rules.data, save), "%s\n\nÜç bekçi yeni saldırılarla uyandı. Üçünü de yen, Son Kapı yeniden açılsın.\n\nTufandan sana kalan: %s, %d şekel, %d bronz" % [EdinAge.kind(Rules.data, save)["text"], EdinGear.display_name(r["item"]), r["sekel"], r["bronz"]], "Yürü"]
+	if fast: return
+	_tip = EdinCagView.data()["tufan"]; flooding = true; load("res://scripts/world/cag.gd").flood(self, _reload)
+
 func _veil(a: float) -> ColorRect:
 	var v := ColorRect.new(); v.color = Color(0, 0, 0, a); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; $HUD.add_child(v)
 	if _tip == "": var T: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/kesif.json"))["ipuclari"]; _tip = T[randi() % T.size()]
@@ -145,6 +162,7 @@ func _arrive_zone() -> void:
 	if descent: player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var dv := _veil(1.0); var dt := dv.create_tween(); dt.tween_interval(0.9); dt.tween_property(dv, "color:a", 0.0, 0.8); dt.tween_callback(dv.queue_free); return
 	player.global_position = spawn_point(); player.rotation.y = PI; cam.look_from_behind(); cam.snap(); var v := _veil(1.0); var tw := v.create_tween(); tw.tween_interval(1.1); tw.tween_property(v, "color:a", 0.0, 1.0); tw.tween_callback(v.queue_free)
 	if arrival.is_empty(): explore.show_place(world.V["ad"], world.V["alt"])
+	elif arrival.size() == 3: explore.story({"ad": arrival[0], "metin": arrival[1]}, arrival[2]); arrival = []; sfx("seviye")   # yeni çağ
 	else: explore.news(arrival[0], arrival[1], EdinUi.ALTIN); arrival = []; sfx("oz")
 	persist()
 	if int(save["stats"].get("fights", 0)) == 0 and float(save.get("clock", 0)) < 1.0: explore.story(explore.T["baslangic"], "Yürü")
@@ -236,15 +254,17 @@ func _store_location() -> void:
 func _spawn_enemies() -> void:
 	var ids := []
 	for m in fr.zone(ZONE)["monsters"]: ids.append(m["id"])
-	for sp in world.layout["minor"]:
-		if sp["kind"] != "canavar": continue
-		var n := int(sp.get("count", 1)); var c := world.on_ground(sp["pos"])
+	var camps: Array = world.layout["minor"].filter(func(sp): return sp["kind"] == "canavar"); if world.dry: var mz: Array = EdinCagView.data()["mezar"][ZONE]; camps.append({"type": ids[-1], "pos": [mz[0] - 3.5, mz[1] + 5.0], "count": 2})   # batık mezarın bekçileri
+	var more := int(EdinAge.kind(Rules.data, save).get("kalabalik", 0)) if field_enabled else 0
+	for sp in camps:
+		var n := int(sp.get("count", 1)) + more; var c := world.on_ground(sp["pos"])
 		for i in n:
 			var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd"))
 			e.type_id = sp["type"] if sp["type"] in ids else ids[-1]; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
 			var a := TAU * i / n + 0.6; e.position = world.resolve(c + (Vector3(cos(a), 0, sin(a)) * (2.6 if n == 2 else 3.2) if n > 1 else Vector3.ZERO), 0.8)
 			var lo := int(fr.zone(ZONE)["levels"][0]) if fr.zone(ZONE).has("levels") else (1 if ZONE == "kiyi" else 0)
-			e.setup(rng, (1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)) if ZONE == "kiyi" else (lo + 1 if c.distance_to(gate_pos) < 95.0 else 99)); add_child(e); enemies.append(e)
+			e.setup(rng, (1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)) if ZONE == "kiyi" else (lo + 1 if c.distance_to(gate_pos) < 95.0 else 99)); if field_enabled: e.set_age(Rules.data, save)
+			add_child(e); enemies.append(e)
 	if not field_enabled: return   # patronlar yalnız saha savaşında
 	var B: Dictionary = Rules.data["field"]["minibosses"]
 	today()
@@ -310,14 +330,14 @@ func call_pack(b: Node3D, n: int) -> void:
 	for i in n:
 		var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.type_id = ms[i % ms.size()]["id"]; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
 		var a := TAU * i / n + randf(); e.position = world.resolve(b.global_position + Vector3(cos(a), 0, sin(a)) * 5.0, 0.9); e.left_fn = func() -> float: return 999.0
-		e.setup(rng); e.cagrili = b; e.key = "cag%d" % _called; _called += 1; add_child(e); enemies.append(e); e.refresh_label(int(save["creature"]["level"]))
+		e.setup(rng); e.set_age(Rules.data, save); e.cagrili = b; e.key = "cag%d" % _called; _called += 1; add_child(e); enemies.append(e); e.refresh_label(int(save["creature"]["level"]))
 		if not fast: EdinFx.ring(self, e.position, Color(1.0, 0.4, 0.15, 0.9), 0.6, 4.0, 0.6)
 		field_ctl.engage(e)
 
 func _spawn_boss(type: String, mini: String, at: Vector3) -> void:
 	var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.type_id = type; e.mini_id = mini; e.guardian = mini == ""; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
 	e.position = world.resolve(at, 1.4); e.left_fn = func() -> float: return EdinCamp.boss_left(save, mini if mini != "" else type, mini != "")
-	e.setup(rng); e.set_weekly(EdinScribe.weekly_for(save, mini if mini != "" else type), int(save["creature"]["level"])); add_child(e); enemies.append(e)
+	e.setup(rng); e.set_age(Rules.data, save); e.set_weekly(EdinScribe.weekly_for(save, mini if mini != "" else type), int(save["creature"]["level"])); add_child(e); enemies.append(e)
 	if e.left_fn.call() > 0.0: e.kill()
 
 func nearest_enemy() -> Node3D:
@@ -410,7 +430,7 @@ func _refresh_hud() -> void:
 			save["stats"].get("wins", 0), save["stats"].get("losses", 0), save["stats"].get("flees", 0), help]
 
 func persist() -> void:
-	if not battle: _store_location()
+	if not battle and not flooding: _store_location()
 	save["fight"] = {"hp": max(1, int(EdinCombat.jround(battle["player"]["hp"])))} if battle and not battle["over"] else null
 	SaveStore.save(save, save_path)
 

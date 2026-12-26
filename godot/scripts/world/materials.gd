@@ -19,9 +19,10 @@ static var zone := "kiyi"
 static var look := {}
 
 ## Bölge değişince malzemeler o bölgenin tonlarıyla yeniden kurulur (sahne yüklenmeden önce çağrılır)
-static func set_zone(id: String, v: Dictionary) -> void:
-	if id != zone: _cache.clear()
-	zone = id; look = v
+static var _age := ""
+static func set_zone(id: String, v: Dictionary, age := "") -> void:
+	if id != zone or age != _age: _cache.clear()
+	zone = id; _age = age; look = v
 
 static func arr(a) -> Color: return Color(a[0], a[1], a[2])
 

@@ -1912,6 +1912,7 @@
      "sekel": 220,
      "key": "derin"
     },
+    "mezar": {"quality": "altin", "sekel": 250, "noKey": true},
     "derin_muhurlu": {
      "quality": "altin",
      "sekel": 400,
@@ -2038,7 +2039,10 @@
     {"sekil": "daire", "r": 5.2, "sure": 1.15, "atil": 0, "agirlik": 3, "tur": "toprak", "eylem": "slam"},
     {"sekil": "koni", "r": 6.5, "aci": 110, "sure": 0.95, "atil": 1, "agirlik": 2, "eylem": "spin"},
     {"sekil": "halka", "ic": 3.4, "r": 8.5, "sure": 1.35, "atil": 0, "agirlik": 2, "tur": "su", "ofke": true, "eylem": "slam"},
-    {"sekil": "daire", "r": 7.5, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "toprak", "bitirici": true, "eylem": "slam"}
+    {"sekil": "daire", "r": 7.5, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "toprak", "bitirici": true, "eylem": "slam"},
+    {"sekil": "kollar", "kol": 4, "boy": 10, "en": 2.6, "sure": 1.2, "atil": 0, "agirlik": 4, "tur": "su", "eylem": "slam", "cag": 1},
+    {"sekil": "daire", "r": 5, "sure": 1.1, "atil": 0, "agirlik": 4, "tur": "toprak", "eylem": "slam", "cag": 2, "devam": {"sekil": "halka", "ic": 3.6, "r": 10, "sure": 0.95, "atil": 0, "tur": "su", "eylem": "spin"}},
+    {"sekil": "hedef", "r": 2.2, "adet": 6, "yay": 4.6, "sure": 1.2, "atil": 0, "agirlik": 4, "tur": "toprak", "eylem": "slam", "cag": 3}
    ],
    "ugallu_yabani": [
     {"sekil": "cizgi", "boy": 6, "en": 2.2, "sure": 0.85, "atil": 4, "agirlik": 3},
@@ -2063,7 +2067,10 @@
     {"sekil": "koni", "r": 9, "aci": 80, "sure": 1.05, "atil": 0, "agirlik": 2, "tur": "ruzgar", "eylem": "spin"},
     {"sekil": "cizgi", "boy": 12, "en": 3.4, "sure": 1.05, "atil": 9, "agirlik": 3, "eylem": "charge"},
     {"sekil": "halka", "ic": 3.6, "r": 10, "sure": 1.4, "atil": 0, "agirlik": 2, "tur": "yildirim", "ofke": true, "eylem": "slam"},
-    {"sekil": "halka", "ic": 3.2, "r": 12, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "yildirim", "bitirici": true, "eylem": "slam"}
+    {"sekil": "halka", "ic": 3.2, "r": 12, "sure": 1.7, "atil": 0, "agirlik": 1, "tur": "yildirim", "bitirici": true, "eylem": "slam"},
+    {"sekil": "kollar", "kol": 6, "boy": 12, "en": 2.2, "sure": 1.2, "atil": 0, "agirlik": 4, "tur": "yildirim", "eylem": "slam", "cag": 1},
+    {"sekil": "cizgi", "boy": 12, "en": 3.2, "sure": 1.0, "atil": 10, "agirlik": 4, "eylem": "charge", "cag": 2, "devam": {"sekil": "cizgi", "boy": 12, "en": 3.2, "sure": 0.85, "atil": 10, "eylem": "charge"}},
+    {"sekil": "halka", "ic": 3.4, "r": 11, "sure": 1.2, "atil": 0, "agirlik": 4, "tur": "yildirim", "eylem": "slam", "cag": 3, "devam": {"sekil": "daire", "r": 4.6, "sure": 0.9, "atil": 0, "tur": "ruzgar", "eylem": "spin"}}
    ],
    "girtablullu_yabani": [
     {"sekil": "cizgi", "boy": 6, "en": 1.9, "sure": 0.8, "atil": 0.5, "agirlik": 3, "tur": "zehir"},
@@ -2086,7 +2093,10 @@
     {"sekil": "cizgi", "boy": 12, "en": 3.8, "sure": 1.05, "atil": 8, "agirlik": 2, "eylem": "charge"},
     {"sekil": "hedef", "r": 2.4, "adet": 6, "yay": 6.5, "sure": 1.25, "atil": 0, "agirlik": 3, "tur": "ates", "eylem": "roar"},
     {"sekil": "halka", "ic": 3.8, "r": 10, "sure": 1.4, "atil": 0, "agirlik": 2, "tur": "ates", "ofke": true, "eylem": "slam"},
-    {"sekil": "daire", "r": 9, "sure": 1.95, "atil": 0, "agirlik": 1, "tur": "ates", "bitirici": true, "eylem": "slam"}
+    {"sekil": "daire", "r": 9, "sure": 1.95, "atil": 0, "agirlik": 1, "tur": "ates", "bitirici": true, "eylem": "slam"},
+    {"sekil": "koni", "r": 11, "aci": 60, "sure": 1.15, "atil": 0, "agirlik": 4, "tur": "ates", "eylem": "breath", "cag": 1, "devam": {"sekil": "koni", "r": 11, "aci": 60, "sure": 0.9, "atil": 0, "tur": "ates", "eylem": "breath"}},
+    {"sekil": "kollar", "kol": 5, "boy": 14, "en": 2.8, "sure": 1.3, "atil": 0, "agirlik": 4, "tur": "ates", "eylem": "slam", "cag": 2},
+    {"sekil": "hedef", "r": 2.4, "adet": 8, "yay": 6.5, "sure": 1.25, "atil": 0, "agirlik": 4, "tur": "ates", "eylem": "roar", "cag": 3, "devam": {"sekil": "daire", "r": 6.5, "sure": 1.0, "atil": 0, "tur": "toprak", "eylem": "slam"}}
    ]
   },
   "guardian": {
@@ -3500,6 +3510,199 @@
      },
      "yankiSure": 0.75
     }
+   }
+  }
+ },
+ "cag": {
+  "note": "Tufan ve Çağlar (yalnız Godot): Son Kapı dünyayı tufanla yeniler. n. çağın türü sira[(n-1) % boy]. guc: çağ başına eklenen can, saldırı, öz ve eşya şansı (doğrusal; enCokCag. çağdan sonra artmaz). patron: son seviyeye yükselen eski patronların kendi çarpanları. Canavarlar 1. çağdan sonra ejderhanın seviyesindedir. Yedi Kat çağlardan etkilenmez.",
+  "kapi": "usumgallu",
+  "sira": [
+   "kurak",
+   "kan_ayi",
+   "firtina",
+   "karanlik"
+  ],
+  "guc": {
+   "can": 0.12,
+   "atk": 0.05,
+   "oz": 0.15,
+   "sans": 0.04,
+   "sansEnCok": 0.32,
+   "enCokCag": 8
+  },
+  "patron": {
+   "basmu_ana": {
+    "hp": 1.45,
+    "atk": 1.08
+   },
+   "lahmu": {
+    "hp": 1.15,
+    "atk": 1.12
+   },
+   "uridimmu_reisi": {
+    "hp": 1.4,
+    "atk": 1.0
+   },
+   "anzu": {
+    "hp": 1.05,
+    "atk": 1.0
+   },
+   "mushussu_kralice": {
+    "hp": 1.1,
+    "atk": 1.0
+   },
+   "usumgallu": {
+    "hp": 1.0,
+    "atk": 1.0
+   }
+  },
+  "odul": {
+   "sekel": [
+    300,
+    100
+   ],
+   "bronz": 20
+  },
+  "turler": {
+   "kurak": {
+    "ad": "Kuraklık Çağı",
+    "text": "Nehirler çekildi, yataklarındaki batık mezarlar açıldı. Canavarlar daha sık saldırır.",
+    "aralik": 0.88
+   },
+   "kan_ayi": {
+    "ad": "Kan Ayı Çağı",
+    "text": "Canavarlar sürü hâlinde gezer ve hep birlikte saldırır. Hepsi %30 daha çok öz taşır.",
+    "oz": 0.3,
+    "kalabalik": 1,
+    "suruYaricap": 2.0
+   },
+   "firtina": {
+    "ad": "Fırtına Çağı",
+    "text": "Savaşırken gökten yıldırım düşer. Canavarları da çarpar.",
+    "yildirim": {
+     "r": 2.6,
+     "uyari": 1.3,
+     "aralik": 6.0,
+     "hasar": 0.12,
+     "dusman": 0.22,
+     "patron": 0.04
+    }
+   },
+   "karanlik": {
+    "ad": "Karanlık Çağı",
+    "text": "Canavarlar seni ancak yakından görür. Canı dolu düşmana hasarın %50 artar.",
+    "gorus": 0.55,
+    "etki": {
+     "ilk_vurus": 0.5
+    }
+   }
+  }
+ },
+ "sehir": {
+  "note": "Kapı Şehri (yalnız Godot): Kıyı'daki kapı avlusunun dört harabesi. Seviye s için en az cag[s-1]. çağ gerekir. deger: seviyeye göre etki.",
+  "acan": "lahmu",
+  "cag": [
+   0,
+   1,
+   2
+  ],
+  "bedel": [
+   {
+    "sekel": 250,
+    "bronz": 8
+   },
+   {
+    "sekel": 800,
+    "bronz": 25
+   },
+   {
+    "sekel": 1800,
+    "bronz": 50
+   }
+  ],
+  "unvan": [
+   [
+    0,
+    "Harabe"
+   ],
+   [
+    1,
+    "Köy"
+   ],
+   [
+    5,
+    "Kasaba"
+   ],
+   [
+    9,
+    "Şehir"
+   ],
+   [
+    12,
+    "Edin"
+   ]
+  ],
+  "yapilar": {
+   "ocak": {
+    "ad": "Demirci Ocağı",
+    "hasar": [
+     0.03,
+     0.06,
+     0.1
+    ],
+    "text": "Hasarın %{hasar%} artar. Efsanevi eşyanın gücü burada değiştirilir.",
+    "degistir": {
+     "sekel": 150,
+     "bronz": 8
+    }
+   },
+   "bahce": {
+    "ad": "Ot Bahçesi",
+    "urun": [
+     1,
+     2,
+     3
+    ],
+    "iksir": [
+     0,
+     1,
+     1
+    ],
+    "text": [
+     "Her {dk} dakikada 1 şifalı ot ve 1 meyve verir.",
+     "Her {dk} dakikada 2 ot, 2 meyve ve 1 can iksiri verir.",
+     "Her {dk} dakikada 3 ot, 3 meyve, 1 ruh mantarı ve 1 can iksiri verir."
+    ],
+    "sure": 300,
+    "birikim": 3
+   },
+   "avlu": {
+    "ad": "Yaratık Avlusu",
+    "kisi": [
+     2,
+     4,
+     6
+    ],
+    "can": 0.02,
+    "text": "Kan bağındaki her başka yaratık canını %{can%} artırır (en çok {kisi} yaratık)."
+   },
+   "katip": {
+    "ad": "Kâtip Evi",
+    "text": [
+     "Günde bir avı başkasıyla değiştirebilirsin.",
+     "Bir av değiştirme ve av ödülleri 1,5 kat.",
+     "Bir av değiştirme, av ödülleri 1,5 kat, liste sandığı en az Efsanevi."
+    ],
+    "odul": [
+     1.0,
+     1.5,
+     1.5
+    ],
+    "nitelik": [
+     "mor",
+     "mor",
+     "altin"
+    ]
    }
   }
  }

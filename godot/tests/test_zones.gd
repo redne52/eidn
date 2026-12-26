@@ -13,7 +13,7 @@ static func rules_test(R: Dictionary, check: Callable) -> void:
 	for id in ids:
 		var base: String = F["minibosses"][id]["type"] if F["minibosses"].get(id) is Dictionary else id
 		check.call(F["patterns"].has(id) and not F["patterns"][id].is_empty(), "saldırı kalıbı: " + id); check.call(not R["gear"]["monsterItems"].get(base, []).is_empty(), "ganimet listesi: " + id); check.call(T["defter"].has(id) and models.has(id), "defter yazısı ve model: " + id)
-		for p in F["patterns"].get(id, []): check.call(p["sekil"] in ["cizgi", "koni", "daire", "halka", "hedef"] and float(p["sure"]) >= 0.75 and float(p["agirlik"]) > 0, "kalıp geçerli, kaçmaya süre var: " + id)
+		for p in F["patterns"].get(id, []): check.call(p["sekil"] in ["cizgi", "koni", "daire", "halka", "hedef", "kollar"] and float(p["sure"]) >= 0.75 and float(p["agirlik"]) > 0, "kalıp geçerli, kaçmaya süre var: " + id)
 	for b in R["gear"]["monsterItems"]: for k in R["gear"]["monsterItems"][b]: check.call(R["gear"]["bases"].has(k), "eşya tanımlı: " + k)
 	# bekçi: v2 türü, saha canı, öfke, kalıp seçimi
 	var s := _new(); s["creature"]["level"] = 5; var f := EdinField.new(R, s, "kiyi", EdinRng.new(5)); var bot := EdinFieldBot.new(R, s)

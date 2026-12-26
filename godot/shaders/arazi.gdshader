@@ -22,7 +22,13 @@ uniform vec3 ton_patika = vec3(1.0);
 uniform vec3 ton_kaya = vec3(1.0);
 uniform float gri = 0.0;
 uniform vec3 isilti = vec3(0.0);     // Derin Edin: yosun damarlarının ışığı
+uniform float kuru = 0.0;            // Kuraklık Çağı: nehir yatağında çatlak çamur
 varying vec3 wp;
+float catlak(vec2 p) {                // hücre sınırına uzaklık (ucuz Voronoi)
+	vec2 g = floor(p); vec2 f = fract(p); float a = 8.0; float b = 8.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); vec2 h = fract(sin(vec2(dot(g + o, vec2(127.1, 311.7)), dot(g + o, vec2(269.5, 183.3)))) * 43758.5); float d = length(o + h - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+	return b - a;
+}
 void vertex() { wp = VERTEX; }
 void fragment() {
 	vec2 uv = (wp.xz - bas) / alan;
@@ -49,6 +55,7 @@ void fragment() {
 	c = mix(c, cc * mix(vec3(0.88, 0.94, 0.80), vec3(1.25, 1.10, 0.82), g.g), mc);
 	c = mix(c, cp, mp);
 	c = mix(c, cr * mix(vec3(0.9), vec3(1.08, 1.0, 0.94), g.b), mr);
+	if (kuru > 0.5 && wp.y < -0.5) { float y = smoothstep(-0.5, -1.1, wp.y); float q = smoothstep(0.02, 0.13, catlak(wp.xz * 0.62 + g2.rg * 0.35)); c = mix(c, vec3(0.50, 0.39, 0.28) * mix(0.8, 1.15, g.r) * mix(0.42, 1.0, q), y); }
 	float islak = smoothstep(su_y + 0.42, su_y + 0.05, wp.y);
 	c *= mix(1.0, 0.52, islak);
 	float dip = clamp((su_y - wp.y) * 1.2, 0.0, 1.0);

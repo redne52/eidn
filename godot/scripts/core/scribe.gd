@@ -25,9 +25,10 @@ static func refresh(R: Dictionary, save: Dictionary, day: int) -> bool:
 		var h = _weekly(R, save, w + seed); if h != null: l["haftalik"] = h; l["hafta"] = w
 	if l["gun"] == day and not l["avlar"].is_empty(): return false
 	l["gun"] = day; l["avlar"] = [_hunt(R, save, day + seed), _simple(R, L(R)["beceri"][(day + seed) % L(R)["beceri"].size()])]
-	var pool: Array = L(R)["kesif"].filter(func(x): return (x != "kat" or EdinDescent.unlocked(R, save)) and (x != "patron" or not beaten(R, save).is_empty()))
+	var pool: Array = L(R)["kesif"].filter(func(x): return possible(R, save, x))
 	l["avlar"].append(_simple(R, pool[(day + seed) % pool.size()])); return true
 
+static func possible(R: Dictionary, save: Dictionary, t: String) -> bool: return (t != "kat" or EdinDescent.unlocked(R, save)) and (t != "patron" or not beaten(R, save).is_empty())
 static func _simple(R: Dictionary, t: String) -> Dictionary: return {"tur": t, "hedef": "", "yer": "", "sayi": int(L(R)["turler"][t]["sayi"]), "n": 0}
 
 ## Açık son iki bölgeden, ejderhanın seviyesine en uygun canavarlardan biri
@@ -77,7 +78,7 @@ static func text(R: Dictionary, a: Dictionary) -> String:
 ## Bir avın ödülü: {sekel, oz}. Son seviyede öz levhalara gider, bu yüzden sabittir.
 static func reward(R: Dictionary, save: Dictionary) -> Dictionary:
 	var lv := int(save["creature"]["level"]); var top := lv >= int(R["meta"]["maxLevel"])
-	return {"sekel": int(L(R)["sekel"][0]) + int(L(R)["sekel"][1]) * lv, "oz": int(L(R)["ozSon"]) if top else int(EdinCombat.jround(EdinFightResult.oz_to_next(lv) * float(L(R)["ozPay"])))}
+	var k := EdinCity.reward_mult(R, save); return {"sekel": int((int(L(R)["sekel"][0]) + int(L(R)["sekel"][1]) * lv) * k), "oz": int((int(L(R)["ozSon"]) if top else int(EdinCombat.jround(EdinFightResult.oz_to_next(lv) * float(L(R)["ozPay"])))) * k)}
 
 static func _pay(save: Dictionary, r: Dictionary, k := 1) -> Dictionary:
 	save["sekel"] = int(save["sekel"]) + r["sekel"] * k; save["carriedOz"] = float(save["carriedOz"]) + r["oz"] * k; return {"sekel": r["sekel"] * k, "oz": r["oz"] * k}
@@ -104,6 +105,6 @@ static func open_chest(R: Dictionary, save: Dictionary, rng: EdinRng) -> Diction
 	var l := ensure(save); if l["sandik"] <= 0: return {"why": "Açılacak sandık yok."}
 	if EdinGear.bag_full(R, save): return {"why": "Çantan dolu."}
 	var bases := []; for z in R["zones"]: if z["id"] in save["unlockedZones"]: for m in z["monsters"]: bases.append_array(R["gear"]["monsterItems"].get(m["id"], []))
-	var C: Dictionary = L(R)["sandik"]; var it := EdinGear.make_item(R, save, bases[rng.int_range(0, bases.size() - 1)], int(save["creature"]["level"]), "altin" if rng.chance(float(C["efsanevi"])) else "mor", rng)
+	var C: Dictionary = L(R)["sandik"]; var it := EdinGear.make_item(R, save, bases[rng.int_range(0, bases.size() - 1)], int(save["creature"]["level"]), "altin" if rng.chance(float(C["efsanevi"])) else EdinCity.chest_quality(R, save), rng)
 	EdinGear.add_item(R, save, it); var mt: Dictionary = EdinGear.ensure(save)["materials"]; mt["bronz"] = int(mt.get("bronz", 0)) + int(C["bronz"]); l["sandik"] -= 1
 	return {"item": it, "bronz": int(C["bronz"])}

@@ -23,8 +23,11 @@ var lights := []               # titreşen ateş ışıkları
 var cam_boxes := []            # kameranın içine girmemesi gereken yapılar: [merkez, yarım genişlik (x, z), yükseklik]
 const SLAB := {"ruh_kapisi": 1.7, "mavi_duvar": 1.5, "son_kapi": 1.8, "raf": 0.9}   # ince uzun yapılar: yarım derinlik
 var visual := true
+var tint := {}                 # çağın görünüşü (data/caglar.json → gorunum), build öncesi verilir
+var dry := false               # Kuraklık Çağı: nehir yatağı yürünür (data/<bölge>/kurak.bin)
 var _t := 0.0
-const TALL := {"zigurat": [23.5, 24.0], "ev": [3.9, 4.2], "harabe_a": [4.0, 3.0], "harabe_c": [4.0, 3.4], "ruh_kapisi": [6.6, 13.0], "lamassu": [3.8, 10.0], "magara": [3.6, 5.0], "kule": [4.2, 13.0], "yurt": [3.2, 3.8], "yuva": [5.6, 3.0], "istar_kapisi": [9.0, 15.0], "mavi_duvar": [4.1, 5.5], "kiskanu": [2.0, 9.0], "son_kapi": [6.0, 12.0], "raf": [2.0, 3.6]}
+var su_y := -0.42
+const TALL := {"arsa": [3.9, 4.2], "zigurat": [23.5, 24.0], "ev": [3.9, 4.2], "harabe_a": [4.0, 3.0], "harabe_c": [4.0, 3.4], "ruh_kapisi": [6.6, 13.0], "lamassu": [3.8, 10.0], "magara": [3.6, 5.0], "kule": [4.2, 13.0], "yurt": [3.2, 3.8], "yuva": [5.6, 3.0], "istar_kapisi": [9.0, 15.0], "mavi_duvar": [4.1, 5.5], "kiskanu": [2.0, 9.0], "son_kapi": [6.0, 12.0], "raf": [2.0, 3.6]}
 const BIG := ["zigurat", "ruh_kapisi", "lamassu", "kule", "istar_kapisi", "kiskanu", "son_kapi", "yuva"]
 
 func line_color(foe := false) -> Color: var c: Array = V["kontur_hedef" if foe else "kontur"]; return Color(c[0], c[1], c[2])
@@ -41,6 +44,10 @@ func load_data() -> void:
 	var raw := FileAccess.get_file_as_bytes(DIR + "arazi.bin")
 	heights = raw.slice(0, grid * grid * 4).to_float32_array()
 	walk_n = int(bake["walk"]); walk = raw.slice(grid * grid * 4)
+	if dry: walk = FileAccess.get_file_as_bytes(DIR + "kurak.bin"); su_y = -99.0
+	else: su_y = float(bake["water"])
+	if zone == "kiyi":   # Kapı Şehri'nin arsaları: evlerin yerini sehir.gd doldurur
+		for p in props: if p["k"] == "ev" and absf(float(p["x"]) - 120.0) < 25.0 and float(p["z"]) > 198.0: p["k"] = "arsa"
 
 func build(with_visuals := true) -> void:
 	visual = with_visuals
@@ -49,7 +56,8 @@ func build(with_visuals := true) -> void:
 		if TALL.has(p["k"]): _add_cam_box(p)
 	if not visual: return
 	if zone == "kat": V = V.duplicate(); V.merge(V["katlar"][0], true)
-	EdinMaterials.set_zone(zone, V); _build_ground(); _build_water(); _build_props(); _build_scatter()
+	if not tint.is_empty(): V = EdinCagView.tinted(V, tint, zone)
+	EdinMaterials.set_zone(zone, V, tint.get("ad", "")); _build_ground(); _build_water(); _build_props(); _build_scatter()
 
 # ---------------------------------------------------------------- zemin bilgisi (oynanış)
 func height_at(x: float, z: float) -> float:
@@ -115,7 +123,7 @@ func _build_ground() -> void:
 	var pad := float(bake["pad"])
 	ground_mat = T.shader_mat("arazi", {"karisim": load("res://assets/%s/karisim.png" % zone), "arazi_n": load("res://assets/%s/arazi_n.png" % zone),
 		"kum": T.tex("kum"), "patika": T.tex("patika"), "cimen": T.tex("cimen"), "kaya": T.tex("kaya"), "kum_n": T.tex("kum_n"), "patika_n": T.tex("patika_n"),
-		"kaya_n": T.tex("kaya_n"), "gurultu": T.tex("gurultu"), "su": T.tex("su"), "alan": HALF * 2 + pad * 2, "bas": -HALF - pad, "su_y": float(bake["water"])})
+		"kaya_n": T.tex("kaya_n"), "gurultu": T.tex("gurultu"), "su": T.tex("su"), "alan": HALF * 2 + pad * 2, "bas": -HALF - pad, "su_y": su_y, "kuru": 1.0 if dry else 0.0})
 	ground_mat.set_shader_parameter("gri", float(V.get("gri", 0.0)))
 	apply_view(V)
 	var C := 20; var n := int(ceil(float(grid - 1) / C))
@@ -137,9 +145,9 @@ func apply_view(v: Dictionary) -> void:
 	V = v; for k in V["arazi"]: ground_mat.set_shader_parameter(k, _v3(V["arazi"][k]))
 
 func _build_water() -> void:
-	if float(bake["water"]) < -20.0: return   # susuz harita (Yedi Kat)
+	if float(bake["water"]) < -20.0 or dry: return   # susuz harita (Yedi Kat) ya da Kuraklık Çağı
 	var pm := PlaneMesh.new(); pm.size = Vector2(360, 360)
-	var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position.y = float(bake["water"]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position.y = su_y; mi.name = "Su"; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = EdinMaterials.shader_mat("su", {"arazi_n": load("res://assets/%s/arazi_n.png" % zone), "su": EdinMaterials.tex("su")}); add_child(mi)
 	for k in V["su"]: mi.material_override.set_shader_parameter(k, _v3(V["su"][k]))
 
@@ -196,7 +204,7 @@ func fade_occluders(eye: Vector3, points: Array, dt: float) -> void:
 func _build_props() -> void:
 	var groups := {}
 	for p in props:
-		if p["k"] in ["sandik", "tablet"]: continue    # etkileşimli: explore.gd kurar
+		if p["k"] in ["sandik", "tablet", "arsa"]: continue    # etkileşimli: explore.gd kurar
 		var key: String = p["k"] + ("" if p["k"] in BIG else "|%d|%d" % [int(p["x"] / 48.0), int(p["z"] / 48.0)])
 		if not groups.has(key): groups[key] = []
 		groups[key].append(p)
