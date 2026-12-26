@@ -44,7 +44,12 @@ func _paint() -> void:
 			elif it["kind"] == "pass": ic.call(it["pos"], "kapi", EdinUi.ALTIN, 15 * k)
 			elif it["kind"] == "camp": ic.call(it["pos"], "alev", Color(1.0, 0.6, 0.2), 15 * k)
 			elif it["kind"] == "chest" and not (it["id"] in main.save["kesif"]["sandik"]) and (it["pos"] as Vector3).distance_to(main.player.global_position) < 40: ic.call(it["pos"], "canta", EdinUi.ALTIN, 13 * k)
+	var kd = main.feud_enemy()   # kan davalı: nerede olduğu hep bellidir, kenarda da durur
+	if kd != null:
+		var kp := _at(kd.global_position); var kc := size * 0.5; if not big and kp.distance_to(kc) > R - 11: kp = kc + (kp - kc).normalized() * (R - 11)
+		over.draw_circle(kp, 9.5 * k, Color(0.12, 0.0, 0.0, 0.9)); over.draw_texture_rect(EdinUi.icon("pence"), Rect2(kp - Vector2.ONE * 7.5 * k, Vector2.ONE * 15 * k), false, Color(1.0, 0.25, 0.22))
 	for e in main.enemies:
+		if not e.kan.is_empty(): continue
 		if e.alive and e.state != "dying" and (not big or main.player.global_position.distance_to(e.global_position) < 60): dot.call(e.global_position, Color(1.0, 0.25, 0.15), (5.4 if e.boss else 3.2) * k)
 	if ex and ex.quest_pos != Vector3.INF:
 		var q := _at(ex.quest_pos); var c := size * 0.5

@@ -176,6 +176,7 @@ func new_game(id := "ejder_ates") -> void:
 
 func _notification(what: int) -> void:
 	if save == null or save.is_empty() or fast or player == null: return
+	if what == NOTIFICATION_APPLICATION_RESUMED and descent == null: today()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and not (field_ctl and field_ctl.dying): persist()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and explore:   # Android geri tuşu
 		if field_ctl.gear_ui.visible: field_ctl.gear_ui.close()
@@ -246,13 +247,77 @@ func _spawn_enemies() -> void:
 			e.setup(rng, (1 if n == 1 else (2 if c.distance_to(gate_pos) < 75.0 else 99)) if ZONE == "kiyi" else (lo + 1 if c.distance_to(gate_pos) < 95.0 else 99)); add_child(e); enemies.append(e)
 	if not field_enabled: return   # patronlar yalnız saha savaşında
 	var B: Dictionary = Rules.data["field"]["minibosses"]
+	today()
 	for id in B: if B[id] is Dictionary and B[id]["zone"] == ZONE: _spawn_boss(B[id]["type"], id, world.poi(B[id]["poi"]))
 	for p in world.layout["pois"]: if p["kind"] == "bekci": _spawn_boss(fr.zone(ZONE)["guardian"]["id"], "", world.on_ground(p["pos"]))
+	_spawn_feud()
+
+# ---------------------------------------------------------------- Kan Davası ve Kâtibin Listesi (kurallar EdinFeud ve EdinScribe'da)
+func day_number() -> int: return 20000 if fast else int(floor((Time.get_unix_time_from_system() + Time.get_time_zone_from_system()["bias"] * 60.0) / 86400.0))
+## Günün listesi: gün değiştiyse yenilenir (bölge açılışı, kapı, oyuna dönüş)
+func today() -> void:
+	var fresh := EdinScribe.refresh(Rules.data, save, day_number())
+	for e in enemies: if e.boss and not e.fighting() and e.state != "dying": e.set_weekly(EdinScribe.weekly_for(save, e.mini_id if e.mini_id != "" else e.type_id), int(save["creature"]["level"]))
+	if fresh and explore: explore.refresh()
+
+func scribe(tur: String, hedef := "", n := 1) -> void:
+	var l := EdinScribe.note(Rules.data, save, tur, hedef, n)
+	for x in l: news("Kâtibin Listesi  %d / %d" % [EdinScribe.done_count(save), save["liste"]["avlar"].size()], ("Üçü de bitti: sandığın Ruh Kapısı'nda" if x["sandik"] else "+%d öz   +%d şekel" % [x["oz"], x["sekel"]]), EdinUi.ALTIN); sfx("gorev")
+	if not l.is_empty(): persist(); _refresh_hud()
+
+## Kan davalının duracağı yer: sürülerden ve kapıdan uzak, oyuncunun görmediği bir nokta
+func _feud_spot(i: int) -> Vector3:
+	var far := float(Rules.data["kan"]["kapidanUzak"]); var spots := []
+	for sp in world.layout["minor"]: if sp["kind"] == "canavar" and world.on_ground(sp["pos"]).distance_to(gate_pos) > far: spots.append(world.on_ground(sp["pos"]))
+	var best := Vector3.INF; var score := -INF
+	for j in spots.size():   # sıradaki yer; oyuncuya yakınsa bir sonraki
+		var c: Vector3 = spots[(i + j) % spots.size()]
+		for a in 12:
+			var p: Vector3 = world.resolve(c + Vector3(cos(TAU * a / 12), 0, sin(TAU * a / 12)) * 13.0, 1.2); var d := 99.0
+			for e in enemies: if e.kan.is_empty(): d = minf(d, e.home.distance_to(p) - (12.0 if e.boss else 0.0))
+			for s in world.layout["pois"]: if s["kind"] == "guvenli": d = minf(d, world.on_ground(s["pos"]).distance_to(p) - 16.0)
+			if d > score: score = d; best = p
+		if score > 10.0 and (best.distance_to(player.global_position) > 65.0 or fast): return best
+	return best
+
+func _spawn_feud() -> void:
+	var f = EdinFeud.of(save, ZONE); if f == null or not field_enabled: return
+	f["yer"] = int(f["yer"]) + 1; var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
+	e.position = _feud_spot(f["yer"]); e.setup_feud(EdinFeud.monster(Rules.data, save, ZONE)); e.key = "kan%d" % f["yer"]; add_child(e); enemies.append(e); e.refresh_label(int(save["creature"]["level"]))
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.18, 0.12); l.light_energy = 2.2; l.omni_range = 5.5; l.position.y = 1.4; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; e.add_child(l)
+
+func feud_enemy():
+	for e in enemies: if e.alive and not e.kan.is_empty(): return e
+	return null
+func feud_wander(e: Node3D) -> void:
+	var f = EdinFeud.of(save, ZONE); if f == null: return
+	f["yer"] = int(f["yer"]) + 1; var p := _feud_spot(f["yer"]); if p.distance_to(player.global_position) > 65.0: e.position = p; e.home = p; e.wander_to = p
+
+## Yenilgiden sonra: yeni kan davalı sahneye girer ya da eskisi yeni kademesiyle yeniden kurulur; yenen canavarın yeri boşalır
+func feud_changed(key: String, tur: String) -> void:
+	if tur == "topladi": return
+	var old = feud_enemy(); if old != null: old.kill()
+	elif enemy_by_key(key) != null: enemy_by_key(key).kill()
+	enemies = enemies.filter(func(e): return e.alive or e.kan.is_empty()); if old != null: old.queue_free()
+	_spawn_feud()
+
+## Sürü başı patron: çevresine bölgenin canavarlarını çağırır (yenilince geri gelmezler)
+var _called := 0
+func call_pack(b: Node3D, n: int) -> void:
+	var ms: Array = fr.zone(ZONE)["monsters"]
+	for e in enemies: if e.cagrili != null and not e.alive: e.queue_free()
+	enemies = enemies.filter(func(e): return e.cagrili == null or e.alive)
+	for i in n:
+		var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.type_id = ms[i % ms.size()]["id"]; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
+		var a := TAU * i / n + randf(); e.position = world.resolve(b.global_position + Vector3(cos(a), 0, sin(a)) * 5.0, 0.9); e.left_fn = func() -> float: return 999.0
+		e.setup(rng); e.cagrili = b; e.key = "cag%d" % _called; _called += 1; add_child(e); enemies.append(e); e.refresh_label(int(save["creature"]["level"]))
+		if not fast: EdinFx.ring(self, e.position, Color(1.0, 0.4, 0.15, 0.9), 0.6, 4.0, 0.6)
+		field_ctl.engage(e)
 
 func _spawn_boss(type: String, mini: String, at: Vector3) -> void:
 	var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.type_id = type; e.mini_id = mini; e.guardian = mini == ""; e.zone_id = ZONE; e.world = world; e.loc_scale = loc_scale
 	e.position = world.resolve(at, 1.4); e.left_fn = func() -> float: return EdinCamp.boss_left(save, mini if mini != "" else type, mini != "")
-	e.setup(rng); add_child(e); enemies.append(e)
+	e.setup(rng); e.set_weekly(EdinScribe.weekly_for(save, mini if mini != "" else type), int(save["creature"]["level"])); add_child(e); enemies.append(e)
 	if e.left_fn.call() > 0.0: e.kill()
 
 func nearest_enemy() -> Node3D:
@@ -352,7 +417,7 @@ func persist() -> void:
 func bank_at_gate() -> void:
 	if field_ctl and field_enabled: field_ctl.break_off()   # süren kovalamacanın eski canı, kapıda dolan canın üstüne yazılmasın
 	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
-	fr.arrive_at_gate(save); save["camps"] = {}; var me := EdinMe.collect(Rules.data, save)
+	fr.arrive_at_gate(save); save["camps"] = {}; var me := EdinMe.collect(Rules.data, save); today()
 	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true
 	if not fast:
 		sfx("oz"); EdinFx.ring(self, player.global_position, Color(0.4, 0.8, 1.0, 0.9), 0.5, 6.0, 0.9)

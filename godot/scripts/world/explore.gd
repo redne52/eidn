@@ -229,6 +229,7 @@ func _step_action(dt: float, fighting: bool) -> void:
 	if a["type"] == "gather":
 		var n := EdinCamp.gather(R, main.save, a["it"]["id"], a["it"]["type"])
 		if n > 0:
+			main.scribe("topla")
 			main.sfx("al"); say("+%d %s" % [n, R["resources"]["types"][a["it"]["type"]]["name"]], Color(0.7, 1.0, 0.6)); EdinFx.burst(main, a["it"]["pos"] + Vector3(0, 0.5, 0), "yaprak", 12, 0.8, [Color(0.6, 0.8, 0.3), Color(0.8, 0.7, 0.3, 0.8), Color(0.8, 0.7, 0.3, 0)], 0.25, 1.0, 3.0, -4.0, false)
 	elif a["type"] == "eat":
 		var r := EdinCamp.eat(R, main.save, a["it"], main.fr.max_hp(main.save))
@@ -334,6 +335,7 @@ func _quest_check() -> void:
 func _quest_refresh() -> void:
 	if main.descent: quest_pos = main.descent.goal(); q_title.text = EdinUi.title_text(main.descent.title()); return
 	var id := EdinCamp.current_quest(main.save, main.ZONE); var q: Dictionary = T["gorevler"][id] if id != "" else T["bittiler"][main.ZONE]
+	if id == "" and _list_track(): return
 	quest_pos = Vector3.INF; q_title.text = EdinUi.title_text(q["ad"])
 	if id != "":
 		var h = q["hedef"]; var best := INF
@@ -354,6 +356,28 @@ func _quest_refresh() -> void:
 		if id == "ilk_ekipman" and "normal" in main.save["kesif"]["sandik"]: quest_pos = Vector3.INF
 		if id == "muhur" and not main.save["kesif"]["anahtar"]: quest_pos = main.world.on_ground(T["gorevler"]["ilk_ekipman"]["hedef"])
 	_quest_text(q, id)
+
+## Bütün bölgelerin görevleri bittiyse izleyicide günün işi durur: sıradaki av, sonra haftanın patronu, sonra kan davalı
+func _list_track() -> bool:
+	if ["kiyi", "bozkir", "derin"].any(func(z): return EdinCamp.current_quest(main.save, z) != ""): return false
+	var a = EdinScribe.next_hunt(main.save); var h = main.save["liste"].get("haftalik"); var t := ""; quest_pos = Vector3.INF
+	if a != null:
+		t = EdinUi.monster_name(EdinScribe.text(R, a)) + ("  %d / %d" % [int(a["n"]), int(a["sayi"])] if int(a["sayi"]) > 1 else ""); var best := INF
+		if a["tur"] == "av" and a["yer"] == main.ZONE:
+			for e in main.enemies: if e.alive and not e.boss and e.kan.is_empty() and e.type_id == a["hedef"] and e.home.distance_to(player.global_position) < best: best = e.home.distance_to(player.global_position); quest_pos = e.home
+	elif h is Dictionary and not h["bitti"]:
+		t = "Haftanın patronu: " + weekly_name(h) + ("" if h["yer"] == main.ZONE else "\n" + EdinKiyiWorld.zone_view(h["yer"])["ad"])
+		for e in main.enemies: if e.haftalik != null: quest_pos = e.home
+	elif main.feud_enemy() != null: t = "Kan davan: " + main.feud_enemy().display_name(); quest_pos = main.feud_enemy().global_position
+	else: return false
+	q_title.text = EdinUi.title_text("Kâtibin Listesi"); if quest_pos != Vector3.INF: t += "\n%d m" % int(player.global_position.distance_to(quest_pos))
+	if q_text.text != t: q_text.text = t
+	return true
+
+func weekly_name(h: Dictionary) -> String:
+	var n := ""; if h["mini"]: n = R["field"]["minibosses"][h["id"]]["name"]
+	else: for z in R["zones"]: if z["guardian"]["id"] == h["id"]: n = z["guardian"]["name"]
+	return "%s %s" % [R["liste"]["haftalik"]["kurallar"][h["kural"]]["ad"], EdinUi.monster_name(n)]
 
 func _quest_text(q: Dictionary, id: String) -> void:
 	var t: String = q["metin"]

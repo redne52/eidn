@@ -116,7 +116,7 @@ func _clear() -> void:
 	f.foes.clear(); ctl.target = null
 	var res := EdinDescent.clear_floor(R, main.save, main.rng, main.fr.max_hp(main.save), plan["kural"]); if res.is_empty(): return
 	if EdinGear.add_item(R, main.save, res["item"]): ctl.spawn_loot(_at(arena["pos"]), res["item"], true)
-	_open_gate(); main.persist(); main._refresh_hud(); main.sfx("gorev"); main.buzz(40)
+	main.scribe("kat"); _open_gate(); main.persist(); main._refresh_hud(); main.sfx("gorev"); main.buzz(40)
 	var sub := "%d öz güvende · +%d şekel" % [int(run["oz"]), int(res["sekel"])]
 	if res["rekor"]: sub += " · Yeni rekor"
 	main.explore.news("Kat temizlendi", sub, EdinUi.ALTIN)

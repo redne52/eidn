@@ -18,7 +18,7 @@ func _run() -> void:
 	if part in ["", "kural"]: _run_rules(R)
 	if part in ["", "sahne"]: await _run_scenes(R)
 	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check)
-	if part in ["", "inis"]: await load("res://tests/test_descent.gd").scene_test(self, R.data, check)
+	if part in ["", "inis"]: await load("res://tests/test_descent.gd").scene_test(self, R.data, check); await load("res://tests/test_feud.gd").scene_test(self, R.data, check)
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -50,6 +50,8 @@ func _run_rules(R) -> void:
 	load("res://tests/test_gear.gd").run(R.data, check)
 	# 1f) Yedi Kat ve Me Levhaları
 	load("res://tests/test_descent.gd").run(R.data, check)
+	# 1g) Kan Davası ve Kâtibin Listesi
+	load("res://tests/test_feud.gd").run(R.data, check)
 	# 2) oynanabilir ejderhalar
 	check(R.playable_ids() == R.data.start.creatureChoice, "oynanabilir id = start.creatureChoice")
 	# 3) kayıt gidiş-dönüş

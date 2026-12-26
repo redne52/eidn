@@ -3341,5 +3341,166 @@
    "oz": -0.7,
    "alinan": -0.6
   }
+ },
+ "kan": {
+  "note": "Kan Davası (yalnız Godot): seni yenen sıradan canavar ad alır, büyür, kaybettiğin özü taşır. Her bölgede en çok bir tane yaşar. can/atk: [1. kademe, kademe başına ek] çarpanı, türün değerleriyle çarpılır.",
+  "minSeviye": 3,
+  "enCokKademe": 4,
+  "can": [
+   2.6,
+   0.8
+  ],
+  "atk": [
+   1.15,
+   0.08
+  ],
+  "boy": [
+   1.25,
+   0.08
+  ],
+  "seviyeUstu": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "nitelik": [
+   "mavi",
+   "mor",
+   "mor",
+   "altin"
+  ],
+  "ozOdul": 4,
+  "sekelOdul": 15,
+  "saha": {
+   "note": "Kan davalının saha değerleri (yazılmayan alan field.monster'dan).",
+   "telegraphAtkMult": 2.4,
+   "finisherAtkMult": 1.6,
+   "telegraphChance": 0.45,
+   "rageIntervalMult": 0.8,
+   "mercyAfterLosses": 4,
+   "mercyStep": 0.3,
+   "attackInterval": 2.1,
+   "firstAttackDelay": 1.2,
+   "aggroRadius": 10,
+   "packRadius": 0,
+   "leashRadius": 42,
+   "giveUpDistance": 24,
+   "giveUpSec": 10,
+   "chaseSpeed": 3.7
+  },
+  "gezSaniye": 120,
+  "kapidanUzak": 45,
+  "adlar": [
+   "Asakku",
+   "Namtar",
+   "Rabisu",
+   "Gallu",
+   "Alû",
+   "Utukku",
+   "Etemmu",
+   "Šulak",
+   "Mimma",
+   "Muttabriqu",
+   "Šarabda",
+   "Idiptu"
+  ],
+  "unvanlar": [
+   "Kan Döken",
+   "Kemik Kıran",
+   "Ruh Yiyen",
+   "Ejder Avcısı"
+  ]
+ },
+ "liste": {
+  "note": "Kâtibin Listesi (yalnız Godot): her gün üç av, her hafta bir patron. Kaçırılan günün cezası yoktur; kazanılmış sandık silinmez.",
+  "minSeviye": 3,
+  "sekel": [
+   15,
+   6
+  ],
+  "ozPay": 0.08,
+  "ozSon": 350,
+  "turler": {
+   "av": {
+    "sayi": {
+     "kiyi": 6,
+     "bozkir": 6,
+     "derin": 5
+    },
+    "text": "{yer}: {n} {ad} avla"
+   },
+   "kacin": {
+    "sayi": 8,
+    "text": "{n} saldırıdan tam zamanında kaçın"
+   },
+   "zincir": {
+    "sayi": 6,
+    "text": "{n} zincir tamamla"
+   },
+   "nefes": {
+    "sayi": 5,
+    "text": "Ejder Nefesi'ni {n} kez kullan"
+   },
+   "topla": {
+    "sayi": 5,
+    "text": "{n} bitki ya da et topla"
+   },
+   "kat": {
+    "sayi": 3,
+    "text": "Yedi Kat'ta {n} kat temizle"
+   },
+   "patron": {
+    "sayi": 1,
+    "text": "Bir patronu yen"
+   }
+  },
+  "beceri": [
+   "kacin",
+   "zincir",
+   "nefes"
+  ],
+  "kesif": [
+   "topla",
+   "kat",
+   "patron"
+  ],
+  "sandik": {
+   "efsanevi": 0.2,
+   "bronz": 4
+  },
+  "haftalik": {
+   "nitelik": "altin",
+   "ozKat": 4,
+   "sekelKat": 4,
+   "kurallar": {
+    "ofke": {
+     "ad": "Öfkeli",
+     "text": "Savaşa öfkeli başlar.",
+     "mods": {
+      "hp": 1.15,
+      "atk": 1.0
+     }
+    },
+    "suru": {
+     "ad": "Sürü Başı",
+     "text": "Öfkelenince yardıma üç canavar çağırır.",
+     "mods": {
+      "hp": 1.0,
+      "atk": 1.05
+     },
+     "cagir": 3
+    },
+    "yanki": {
+     "ad": "Yankılı",
+     "text": "Her büyük saldırısı bir kez daha vurur.",
+     "mods": {
+      "hp": 1.1,
+      "atk": 0.9
+     },
+     "yankiSure": 0.75
+    }
+   }
+  }
  }
 }
