@@ -19,10 +19,14 @@ func new_save(lv: int, gear_q := "") -> Dictionary:
 	var s: Dictionary = tpl.duplicate(true)
 	s["creature"]["level"] = lv
 	s["flags"]["firstFightDone"] = true
-	if gear_q != "":
+	if gear_q != "":   # "kizil:anzu_kanat+basmu_dis": tam Mistik takım, yalnız bu güçlerle
+		var want := Array(gear_q.get_slice(":", 1).split("+", false)) if ":" in gear_q else []; gear_q = gear_q.get_slice(":", 0)
 		var grng := EdinRng.new(777 + lv)
 		for b in ["basmu_boynuz_migfer", "basmu_pul_gogus", "basmu_zehir_pence", "basmu_deri_bacak", "kulullu_yuzgec_kanat", "kulullu_pul_boyun", "kulullu_kilcik_kuyruk", "kulullu_inci_tilsim"]:
 			var it := EdinGear.make_item(R, s, b, lv, gear_q, grng)
+			it["guc"] = ""; var P: Dictionary = R["gear"]["powers"]
+			for w in want:
+				if it["slot"] == (R["gear"]["bases"][P[w]["base"]]["slot"] if P[w].has("base") else P[w]["slots"][0]): it["guc"] = w; want.erase(w); break
 			EdinGear.add_item(R, s, it); EdinGear.equip(R, s, it["uid"])
 	var cb := EdinCombat.new(R)
 	s["creature"]["hp"] = EdinFightResult.new(R).max_hp(s)

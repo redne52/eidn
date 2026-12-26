@@ -2094,10 +2094,10 @@
    "hpMult": 9.0,
    "aggroRadius": 11.0,
    "leashRadius": 27.0,
-   "telegraphAtkMult": 1.45,
-   "finisherAtkMult": 1.25,
+   "telegraphAtkMult": 1.8,
+   "finisherAtkMult": 1.5,
    "mercyAfterLosses": 3,
-   "mercyStep": 0.12,
+   "mercyStep": 0.16,
    "giveUpDistance": 26.0,
    "giveUpSec": 12.0,
    "chaseSpeed": 3.7,
@@ -2115,10 +2115,10 @@
    "hpMult": 8.0,
    "aggroRadius": 9.0,
    "leashRadius": 24.0,
-   "telegraphAtkMult": 3.0,
-   "finisherAtkMult": 1.6,
+   "telegraphAtkMult": 3.6,
+   "finisherAtkMult": 1.9,
    "mercyAfterLosses": 3,
-   "mercyStep": 0.12,
+   "mercyStep": 0.3,
    "giveUpDistance": 24.0,
    "giveUpSec": 12.0,
    "chaseSpeed": 3.7,
@@ -2294,7 +2294,7 @@
     "affixes": 0,
     "mainMult": 1.0,
     "normal": 0.7,
-    "guardian": 0.0
+    "guardian": 0
    },
    "yesil": {
     "name": "Kaliteli",
@@ -2302,7 +2302,7 @@
     "affixes": 1,
     "mainMult": 1.12,
     "normal": 0.22,
-    "guardian": 0.3
+    "guardian": 0.25
    },
    "mavi": {
     "name": "Nadir",
@@ -2310,14 +2310,14 @@
     "affixes": 2,
     "mainMult": 1.25,
     "normal": 0.06,
-    "guardian": 0.45
+    "guardian": 0.42
    },
    "mor": {
     "name": "Destansı",
     "color": "#a35ce0",
     "affixes": 3,
     "mainMult": 1.4,
-    "normal": 0.018,
+    "normal": 0.014,
     "guardian": 0.2
    },
    "altin": {
@@ -2325,17 +2325,16 @@
     "color": "#e8b030",
     "affixes": 4,
     "mainMult": 1.6,
-    "normal": 0.002,
-    "guardian": 0.045
+    "normal": 0.006,
+    "guardian": 0.13
    },
    "kizil": {
-    "name": "Mitik",
+    "name": "Mistik",
     "color": "#d0302c",
     "affixes": 4,
     "mainMult": 1.8,
     "normal": 0.0,
-    "guardian": 0.005,
-    "specialPower": "7. adımda (bekçi) eklenecek"
+    "guardian": 0.0
    }
   },
   "affixStats": {
@@ -2514,6 +2513,18 @@
    "usumgallu_goz_tilsim": {
     "name": "Ejder Gözü Tılsımı",
     "slot": "tilsim"
+   },
+   "basmu_zehir_dis_kuyruk": {
+    "name": "Zehir Dişi Kuyruk Bıçağı",
+    "slot": "kuyruk"
+   },
+   "uridimmu_hilal_boyun": {
+    "name": "Hilal Boyunluk",
+    "slot": "boyun"
+   },
+   "mushussu_kralice_gogus": {
+    "name": "Kraliçe Pulu Göğüslük",
+    "slot": "gogus"
    }
   },
   "monsterItems": {
@@ -2707,6 +2718,145 @@
    "lossOnDeath": 5,
    "repairSekelPerPointPerTier": 0.5
   },
-  "bagSlots": 24
+  "bagSlots": 24,
+  "powers": {
+   "note": "Efsanevi (altin) eşya yuvasına uyan ortak güçlerden birini, Mistik (kizil) eşya patronuna özgü gücü taşır. En çok maxPowers güç aynı anda çalışır. Güçler scripts/core/powers.gd'de v2 vuruşunun ÜSTÜNE eklenir; combat.gd değişmez. text içindeki {alan} yandaki sayıyla, {alan%} yüzdesiyle doldurulur.",
+   "anzu_kanat": {
+    "name": "Anzû'nun Kanadı",
+    "boss": "anzu",
+    "base": "anzu_kanat",
+    "color": "#9fd0ff",
+    "mult": 4.0,
+    "text": "Tam zamanında kaçınca saldırana yıldırım düşer: saldırının {mult} katı hasar."
+   },
+   "lahmu_kapi": {
+    "name": "Laḫmu'nun Kapı Pençesi",
+    "boss": "lahmu",
+    "base": "lahmu_kapi_pence",
+    "color": "#e0a860",
+    "every": 2,
+    "radius": 5.0,
+    "mult": 3.5,
+    "text": "Her {every}. ağır vuruş yeri yarar: çevredeki bütün düşmanlara saldırının {mult} katı hasar."
+   },
+   "basmu_dis": {
+    "name": "Başmu'nun Zehir Dişi",
+    "boss": "basmu_ana",
+    "base": "basmu_zehir_dis_kuyruk",
+    "color": "#8fe04a",
+    "turns": 4,
+    "perTurn": 0.8,
+    "radius": 6.0,
+    "text": "Ağır vuruş {turns} tur zehirler. Zehirli düşman ölünce zehri yanındakilere sıçrar."
+   },
+   "uridimmu_hilal": {
+    "name": "Uridimmu'nun Hilali",
+    "boss": "uridimmu_reisi",
+    "base": "uridimmu_hilal_boyun",
+    "color": "#ffe9a0",
+    "sec": 5.0,
+    "bonus": 0.8,
+    "text": "Bir vuruşu bloklayınca {sec} saniye boyunca hasarın %{bonus%} artar."
+   },
+   "kralice_pul": {
+    "name": "Kraliçe'nin Pulları",
+    "boss": "mushussu_kralice",
+    "base": "mushussu_kralice_gogus",
+    "color": "#6fe0c8",
+    "below": 0.5,
+    "taken": 0.4,
+    "sec": 8.0,
+    "cooldown": 25.0,
+    "bonus": 0.7,
+    "text": "Canın %{below%} altına inince {sec} saniye boyunca %{taken%} hasar alırsın ve hasarın %{bonus%} artar. {cooldown} saniyede bir."
+   },
+   "usumgallu_tac": {
+    "name": "Ušumgallu'nun Tacı",
+    "boss": "usumgallu",
+    "base": "usumgallu_tac",
+    "color": "#ff7a3c",
+    "bonus": 0.9,
+    "range": 2.0,
+    "cost": 0.1,
+    "text": "Ejder Nefesi {range} kat uzağa gider ve %{bonus%} daha sert vurur, ama canının %{cost%} kadarını yakar."
+   },
+   "inanna": {
+    "name": "İnanna'nın Dönüşü",
+    "slots": [
+     "tilsim"
+    ],
+    "color": "#ff9ad0",
+    "hp": 0.5,
+    "text": "Yenileceğin an canının %{hp%} kadarıyla ayağa kalkarsın. Ruh Kapısı'na dönünce yenilenir."
+   },
+   "avci": {
+    "name": "Avcının Son Hamlesi",
+    "slots": [
+     "pence",
+     "kuyruk"
+    ],
+    "color": "#ff5a4a",
+    "below": 0.5,
+    "bonus": 0.8,
+    "text": "Canı %{below%} altındaki düşmana hasarın %{bonus%} artar."
+   },
+   "kan_tasi": {
+    "name": "Kan Taşı",
+    "slots": [
+     "tilsim",
+     "migfer",
+     "boyun"
+    ],
+    "color": "#e0304a",
+    "heal": 0.06,
+    "text": "Kritik vuruş canının %{heal%} kadarını geri verir."
+   },
+   "kor_zinciri": {
+    "name": "Kor Zinciri",
+    "slots": [
+     "pence",
+     "bacak",
+     "migfer"
+    ],
+    "color": "#ffb040",
+    "points": 1,
+    "bonus": 0.8,
+    "text": "Zincir tamamlanınca fazladan {points} nefes puanı kazanırsın."
+   },
+   "firtina_adimi": {
+    "name": "Fırtına Adımı",
+    "slots": [
+     "kanat",
+     "bacak"
+    ],
+    "color": "#b8f0ff",
+    "sec": 3.5,
+    "bonus": 0.8,
+    "text": "Tam zamanında kaçınca {sec} saniye boyunca hasarın %{bonus%} artar."
+   },
+   "diken": {
+    "name": "Dikenli Zırh",
+    "slots": [
+     "gogus",
+     "boyun",
+     "kuyruk"
+    ],
+    "color": "#c8a070",
+    "reflect": 1.2,
+    "text": "Aldığın hasarın %{reflect%} kadarı vurana geri döner."
+   }
+  },
+  "maxPowers": 2,
+  "mythic": {
+   "note": "Patronun Mistik eşyası: ilk yenişte chance, sonraki her boş yenişte step artar, guarantee. yenişte kesin düşer. Sayaç kayıtta gear.mistik.",
+   "chance": 0.15,
+   "step": 0.1,
+   "guarantee": 6
+  },
+  "raise": {
+   "note": "Güçlü eşyanın seviyesi demircide ejderhanın seviyesine kadar yükseltilir; bronz, sıradan eşyaları parçalayarak gelir.",
+   "bronz": 3,
+   "sekelPerTier": 15
+  }
  }
 }

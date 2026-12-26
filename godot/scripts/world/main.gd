@@ -46,7 +46,7 @@ func _ready() -> void:
 	EdinSettings.load_all()
 	var disk = SaveStore.load_save(save_path); var had_save: bool = disk != null
 	if disk == null: disk = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[player.creature_id]
-	save = disk; EdinGear.ensure(save); EdinCamp.ensure(save)   # eski kayda yeni alanlar (tekrar zararsız)
+	save = disk; EdinGear.upgrade_saved(Rules.data, save); EdinCamp.ensure(save)   # eski kayda yeni alanlar (tekrar zararsız)
 	var lz = save["location"].get("zoneId") if save.get("location") is Dictionary else null
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
 	world = $Ground; world.zone = ZONE; world.build()
@@ -92,7 +92,7 @@ func leave_title() -> void:
 
 ## Seçilen ejderhayla yeni kayıt (açılış ekranı; henüz kayıt yokken)
 func start_as(id: String) -> void:
-	save = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[id]; EdinGear.ensure(save); EdinCamp.ensure(save)
+	save = JSON.parse_string(FileAccess.get_file_as_string("res://data/new_game.json"))[id]; EdinGear.upgrade_saved(Rules.data, save); EdinCamp.ensure(save)
 	save["seed"] = randi() % 2147483647; SaveStore.save(save, save_path); travelling = true; get_tree().reload_current_scene()
 
 # ---------------------------------------------------------------- bölge geçişi

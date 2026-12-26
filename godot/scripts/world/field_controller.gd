@@ -54,7 +54,7 @@ const NAMES := {"quick": "Saldır", "heavy": "Ağır", "dodge": "Kaçın", "brea
 func setup(m) -> void:
 	main = m; player = m.player
 	P = Rules.data["field"]["player"]; MF = Rules.data["field"]["monster"]; FEEL = Rules.data["field"]["feel"]
-	field = EdinField.new(Rules.data, m.save, m.ZONE, m.rng)
+	field = EdinField.new(Rules.data, m.save, m.ZONE, m.rng); field.near = _is_near
 	touch = DisplayServer.is_touchscreen_available()
 	for i in m.enemies.size(): m.enemies[i].key = "e%d" % i
 	_build_hud()
@@ -323,7 +323,7 @@ func _breath(tg) -> void:
 	for e in main.enemies:
 		if e == tg or not e.alive or not engaged(e): continue
 		var to := _flat(e.global_position - player.global_position)
-		if to.length() <= float(P["breathRange"]) + e.body and fwd.angle_to(to.normalized()) <= half: keys.append(e.key)
+		if to.length() <= field.breath_range() + e.body and fwd.angle_to(to.normalized()) <= half: keys.append(e.key)
 	_fire_fx(fwd)
 	for k in keys:
 		var en = main.enemy_by_key(k); if en: EdinFx.burst(main, en.global_position + Vector3(0, 0.8, 0), "alev", 14, 0.7, [Color(elem().lightened(0.5), 0.9), Color(elem(), 0.6), Color(elem().darkened(0.7), 0)], 1.0, 0.5, 2.5, 2.0)
@@ -364,6 +364,7 @@ func on_events(events: Array, _src = null) -> void:
 			"status":
 				var pos: Vector3 = player.global_position if ev["on"] == "player" else (e.global_position if e else player.global_position)
 				_num(pos + Vector3(0, 0.4, 0), EdinCombat.STATUS_NAMES.get(ev["status"], ev["status"]), Color(0.8, 0.6, 1.0), 40)
+			"power": _power_fx(ev, e)
 			"dot":
 				var pos2: Vector3 = player.global_position if ev["on"] == "player" else (e.global_position if e else player.global_position)
 				_num(pos2, "-%d" % int(ev["dmg"]), Color(0.7, 0.4, 1.0), 48)
@@ -371,13 +372,37 @@ func on_events(events: Array, _src = null) -> void:
 			"heal":
 				_num(player.global_position, "+%d" % int(ev["amount"]), Color(0.4, 1.0, 0.5), 48)
 
+## İki canavar yakın mı (güçlerin çevre etkisi)
+func _is_near(a: String, b: String, r: float) -> bool:
+	var x = main.enemy_by_key(a); var y = main.enemy_by_key(b)
+	return x != null and y != null and _flat(x.global_position - y.global_position).length() <= r + y.body
+
+func power_color(id: String) -> Color: return Color(Rules.data["gear"]["powers"][id]["color"])
+
+## Eşya gücü tetiklendi: kendi renginde kısa bir iz; hasar sayısı da o renkte
+func _power_fx(ev: Dictionary, e) -> void:
+	var id: String = ev["id"]; var col := power_color(id); var me: bool = ev.get("on", "") == "player" or e == null; var at: Vector3 = player.global_position if me else e.global_position
+	match id:
+		"anzu_kanat": EdinFx.bolt(main, at, col); EdinFx.flash(main, at + Vector3(0, 0.8, 0), "parlama", col, 4.0, 0.25); main.sfx("yildirim", 1.2); main.cam.shake(float(FEEL["shakeHeavy"]))
+		"lahmu_kapi": EdinFx.ring(main, at, Color(col, 0.9), 0.6, 5.0, 0.4); EdinFx.dust(main, at, 12, 1.8); main.sfx("carpma_yer"); main.cam.shake(float(FEEL["shakeHeavy"]))
+		"basmu_dis": EdinFx.burst(main, at + Vector3(0, 0.7, 0), "alev", 9, 0.6, [Color(col, 0.9), Color(col, 0.6), Color(col.darkened(0.6), 0)], 0.7, 1.0, 3.0, 2.0)
+		"diken": EdinFx.burst(main, at + Vector3(0, 0.9, 0), "parlama", 10, 0.35, [Color.WHITE, col, Color(col, 0)], 0.16, 3.0, 6.0, -10.0)
+		"usumgallu_tac": pass
+		"kor_zinciri": EdinFx.burst(main, player.global_position + Vector3(0, 1.0, 0), "parlama", 10, 0.5, [Color.WHITE, col, Color(col, 0)], 0.2, 1.0, 3.0, 2.0)
+		"inanna", "kralice_pul": EdinFx.ring(main, at, Color(col, 0.95), 0.5, 6.0, 0.7); EdinFx.flash(main, at + Vector3(0, 1.0, 0), "parlama", col, 5.0, 0.5); _popup(Rules.data["gear"]["powers"][id]["name"], col); main.sfx("seviye" if id == "inanna" else "karsi")
+		_: EdinFx.ring(main, at, Color(col, 0.8), 0.6, 3.4, 0.4)
+	if ev.has("dmg"): _num(at + Vector3(0, 0.35, 0), "%d" % int(ev["dmg"]), col, 60)
+	if not me: _sync_bar(e)
+
 func _on_result(res: Dictionary) -> void:
 	var e = main.enemy_by_key(res.get("key", ""))
 	if res["winner"] == "player":
 		var msg := "+%d ruh özü   +%d şekel" % [int(res["oz"]), int(res["sekel"])]
 		for d in res["drops"]: msg += "   " + Rules.data["items"][d]["name"]
 		_toast(msg, Color(0.6, 0.9, 1.0))
-		if res.get("gear") != null and e: spawn_loot(e.global_position, res["gear"])
+		if res.get("gear") != null:
+			var own := EdinGear.has_power(res["gear"]) and EdinGear.add_item(Rules.data, main.save, res["gear"])   # güçlü eşya hemen çantaya yazılır: oyun kapansa da kaybolmaz
+			if e: spawn_loot(e.global_position, res["gear"], own)
 		if target == e: target = null
 		if e:
 			e.state = "dying"
@@ -452,7 +477,7 @@ func elem() -> Color:
 	var c: Dictionary = Rules.data["creatures"][main.save["creature"]["id"]]; return ELEM.get(c.get("element"), {"ugallu": Color(0.7, 0.8, 1.0), "girtablullu": Color(0.6, 0.95, 0.3), "kulullu": Color(0.2, 0.75, 0.95), "kusarikku": Color(1.0, 0.6, 0.25)}.get(main.save["creature"]["id"], Color(1.0, 0.45, 0.10)))
 
 # ---------------------------------------------------------------- ganimet (Adım 4)
-func spawn_loot(pos: Vector3, item: Dictionary) -> void:
+func spawn_loot(pos: Vector3, item: Dictionary, own := false) -> void:
 	var q: Dictionary = Rules.data["gear"]["qualities"][item["quality"]]
 	var col := Color(q["color"])
 	var n := Node3D.new(); main.add_child(n)
@@ -466,11 +491,26 @@ func spawn_loot(pos: Vector3, item: Dictionary) -> void:
 	var gem := MeshInstance3D.new(); var pm := PrismMesh.new(); pm.size = Vector3(0.35, 0.45, 0.35); gem.mesh = pm
 	var gm := StandardMaterial3D.new(); gm.albedo_color = col; gm.emission_enabled = true; gm.emission = col; gm.emission_energy_multiplier = 1.5
 	gem.material_override = gm; gem.position.y = 0.6; gem.name = "Gem"; n.add_child(gem)
-	var lbl := Label3D.new(); lbl.text = EdinGear.display_name(item); lbl.modulate = col; lbl.font_size = 46; lbl.outline_size = 12
+	var lbl := Label3D.new(); lbl.text = EdinGear.display_name(item); lbl.modulate = col.lightened(0.35 if item["quality"] == "kizil" else 0.0); lbl.font_size = 46; lbl.outline_size = 12
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lbl.no_depth_test = true; lbl.position.y = min(h, 2.4) + 0.3; n.add_child(lbl)
-	loots.append({"node": n, "item": item, "t0": now(), "warned": false})
+	loots.append({"node": n, "item": item, "t0": now(), "warned": false, "own": own})
+	if own and not main.fast: _power_find(n, item, col)
 	if item["quality"] in ["mor", "altin", "kizil"]:
-		_popup("%s ganimet!" % q["name"], col); main.cam.shake(float(FEEL["shakeHeavy"]))
+		_popup("%s ganimet!" % q["name"], col.lightened(0.35 if item["quality"] == "kizil" else 0.0)); main.cam.shake(float(FEEL["shakeHeavy"]))
+
+## Güçlü eşyanın adı ve ne yaptığı (savaş sürüyorsa haber bitmesini bekler)
+func tell_power(item: Dictionary) -> void:
+	main.news(item["name"], EdinPowers.text(Rules.data, item["guc"]), Color(Rules.data["gear"]["qualities"][item["quality"]]["color"]).lightened(0.25))
+
+## Bulma anı: ışık sütunu, halkalar, özel ses, kısa ağır çekim
+func _power_find(n: Node3D, item: Dictionary, col: Color) -> void:
+	main.sfx("mistik"); main.buzz(120); _slowmo(500, 0.35)
+	var l := OmniLight3D.new(); l.light_color = col; l.omni_range = 12.0; l.light_energy = 6.0; l.position.y = 1.5; n.add_child(l)
+	var c := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.0, 26.0); c.mesh = q; c.position.y = 9.0; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; m.albedo_texture = load("res://assets/tex/fx_parlama.png"); m.albedo_color = Color(col.lightened(0.2), 1.0); m.disable_fog = true; c.material_override = m; n.add_child(c)
+	var p := EdinFx.particles("parlama", 26, 1.1, col.lightened(0.3), 0.2); p.direction = Vector3.UP; p.spread = 12.0; p.initial_velocity_min = 2.0; p.initial_velocity_max = 5.0; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.6; n.add_child(p); p.emitting = true
+	for i in 3:
+		get_tree().create_timer(0.15 + i * 0.35).timeout.connect(func(): if is_instance_valid(n): EdinFx.ring(main, n.global_position, Color(col, 0.9), 0.4, 7.0, 0.8))
 
 func _step_loot(dt: float) -> void:
 	var life := float(Rules.c()["groundItemSeconds"])
@@ -478,6 +518,13 @@ func _step_loot(dt: float) -> void:
 		var n: Node3D = L["node"]
 		var gem := n.get_node("Gem") as Node3D
 		gem.rotation.y += dt * 2.0; gem.position.y = 0.6 + sin(now() * 3.0) * 0.08
+		if L["own"]:   # güçlü eşya: kısa süre parlar, sonra ejderhaya uçar
+			var age: float = now() - L["t0"]
+			if age > 1.8: n.global_position = n.global_position.lerp(player.global_position + Vector3(0, 0.4, 0), minf(1.0, dt * 6.0 * (age - 1.4)))
+			if main.fast or age > 5.0 or (age > 1.8 and n.global_position.distance_to(player.global_position) < 1.3):
+				main.sfx("al"); EdinFx.ring(main, player.global_position, Color(Rules.data["gear"]["qualities"][L["item"]["quality"]]["color"]), 0.5, 5.0, 0.6)
+				n.queue_free(); loots.erase(L); tell_power(L["item"])
+			continue
 		if dying: continue
 		if _flat(n.global_position - player.global_position).length() < 1.7:
 			if EdinGear.add_item(Rules.data, main.save, L["item"]):
@@ -631,7 +678,7 @@ func _update_hud() -> void:
 	ring.visible = show_ring; main.cam.focus_enemy = target if show_ring and in_fight() else null; player.can_run = not in_fight()
 	vit.foe_name = ""; vit.boss = false
 	for e in main.enemies: if e.engaged_hide != in_fight(): e.engaged_hide = in_fight()
-	var line: Color = main.world.line_color(); var foe_line: Color = main.world.line_color(true); _model().outline(line)
+	var line: Color = main.world.line_color(); var foe_line: Color = main.world.line_color(true); _model().outline(_buff_line(line))
 	for e in main.enemies:
 		if not e.model or not e.model.visible: continue
 		var close: bool = e.alive and e.state != "dying" and _flat(e.global_position - player.global_position).length() < 26.0
@@ -648,6 +695,10 @@ func _seat_ring(p: Vector3) -> void:
 	var dx := w.height_at(p.x + r, p.z) - w.height_at(p.x - r, p.z); var dz := w.height_at(p.x, p.z + r) - w.height_at(p.x, p.z - r)
 	var up := Vector3(-dx, 2.0 * r, -dz).normalized(); var x := up.cross(Vector3.BACK).normalized() if absf(up.z) < 0.9 else Vector3.RIGHT
 	ring.global_transform = Transform3D(Basis(x, up, x.cross(up)), Vector3(p.x, w.height_at(p.x, p.z), p.z) + up * 0.14)
+
+## Süreli güç çalışırken ejderhanın çizgisi gücün rengine döner
+func _buff_line(line: Color) -> Color:
+	var id := field.pw.running(); return line if id == "" else power_color(id)
 
 func _build_ring() -> void:
 	ring = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.9, 2.9); ring.mesh = pm; ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -110,6 +110,7 @@ sfx.update({
  'gok_gurultusu': lambda: verb(mix(5.0, *[(.1 + i * .55 + rs.uniform(0, .3), lp(ns(2.2), rs.uniform(90, 240)) * env(2.2, .15, 1.6), rs.uniform(.6, 1.4)) for i in range(5)]), 2.6, .5),
  'cekirdek': lambda: verb(mix(1.8, *[(i * .09, tone(f, 1.2, 2.4, .004, (1, .15, .3)), .7) for i, f in enumerate((587, 740, 880, 1175))], (0, tone(sweep(220, 330, .8), .8, 1.5, .1, (1, .3)), .35)), 1.8, .5),
  'cekirdek_ac': lambda: verb(mix(2.0, *[(i * .085, bp(ns(.06), 900 + i * 160, 5200) * env(.06, .001, 3), .35 + i * .05) for i in range(11)], (0, tone(sweep(110, 440, 1.0) , 1.0, .2, .5, (1, .5, .3, .2)), .45), (.98, hp(ns(.35), 1200) * env(.35, .001, 3), .8), (.98, tone(sweep(150, 45, .6), .6, 3), 1), *[(1.02 + i * .05, pluck(f, .95, 1), .7) for i, f in enumerate((587, 880, 1175))]), 1.6, .4)})
+sfx['mistik'] = lambda: verb(mix(3.2, (0, tone(sweep(55, 110, 1.1), 1.1, .3, .7, (1, .6, .4, .3)), .7), (.0, swoosh(1.05, 200, 2600) * T(1.05), .5), (1.0, drum(48, 1.2, .3), 1.6), *[(1.0 + i * .13, pluck(f, 1.9, .9), .9) for i, f in enumerate((294, 440, 554, 740, 880))], (1.05, ney(587, 1.9), .35)), 2.2, .5)
 def amb2():
     d = 24; n = int(SR * d); t = np.arange(n) / SR; sl = lambda k, p: .5 + .5 * np.sin(2 * np.pi * k * t / d + p)
     w = loopnoise(d, band(160, 700)) * (.3 + .7 * sl(4, 0) * sl(3, 1)) + loopnoise(d, band(700, 1500)) * .7 * sl(5, 2) ** 3; h = sum(np.sin(2 * np.pi * round(f * d) / d * t + 2.2 * np.sin(2 * np.pi * 3 * t / d + f)) * g for f, g in ((311, .05), (466, .035), (622, .02))) * sl(2, 0) ** 2

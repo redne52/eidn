@@ -63,3 +63,11 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - `field.guardian` / `field.miniboss`: `telegraphAtkMult` (uyarılı vuruş) ve `finisherAtkMult` (bitirici) patronun saldırı özelliğini yalnız o vuruş süresince çarpar; v2 formülü ve normal canavarlar aynıdır. `mercyAfterLosses` / `mercyStep`: aynı patrona art arda yenilince çarpan 1'e doğru iner (sayaç `kesif.yenilgi`).
 - Kanıt: `tools/campaign_sim.gd` (kaçınma %0: ~157 dk, 21–32 yenilgi; %60: ~129 dk, 0–4 yenilgi) ve `tests/test_field.gd` bölüm 9.
 - `shaders/kontur.gdshader` + `bolgeler.json` `kontur` / `kontur_hedef`: bölgeye göre siluet çizgisi. Zincir ipucu: `EdinField.chain_hint()`.
+
+## Aşama 2 (0.5): Sıradan ve Mistik eşyalar
+- `rules.json` → `gear.powers`: 12 güç. `boss` alanı olanlar o patronun Mistik eşyasıdır, `slots` olanlar Efsanevi eşyalarda rastgele gelir. Mantık `core/powers.gd` (saf; rastgele sayı kullanmaz). Güç yoksa savaş eskisiyle aynıdır; `combat.gd` / `combat.js` değişmedi.
+- Aynı anda en çok `gear.maxPowers` güç çalışır. Mistik düşme: `gear.mythic` (her boş yenişte artar, `guarantee`. yenişte kesin; sayaç `save.gear.mistik`).
+- Güçlü eşyanın seviyesi `gear.raise` bedeliyle (şekel + bronz) ejderhanın seviyesine kadar yükselir; bronz sıradan eşyaları parçalayarak gelir.
+- Eşya alanı `guc`. Eski kayıtlardaki Efsanevi eşyalara açılışta güç verilir (`EdinGear.upgrade_saved`, idempotent).
+- Düzeltme: eşyanın verdiği can artık savaşa giriyor (dövüşçü çıplak canla kurulup kırpılıyordu). Bu yüzden patronların `telegraphAtkMult` / `finisherAtkMult` / `mercyStep` sayıları yeniden ayarlandı.
+- Kanıt: `tests/test_gear.gd` → `powers()` (güç çiftleri patron savaşını Sıradan takıma göre en az %35 kısaltır) ve `tools/campaign_sim.gd`.

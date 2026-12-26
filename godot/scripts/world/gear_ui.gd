@@ -10,6 +10,7 @@ var slot_btns := {}
 var bag_grid: GridContainer
 var title_lbl: Label
 var body_lbl: Label
+var pow_lbl: Label
 var cmp_lbl: RichTextLabel
 var totals_lbl: Label
 var msg_lbl: Label
@@ -63,6 +64,7 @@ func setup(m) -> void:
 	var scroll := ScrollContainer.new(); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; det.add_child(scroll)
 	var txt := VBoxContainer.new(); txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(txt)
+	pow_lbl = EdinUi.label("", 19); pow_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; txt.add_child(pow_lbl)
 	body_lbl = EdinUi.label("", 18); body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; txt.add_child(body_lbl)
 	cmp_lbl = RichTextLabel.new(); cmp_lbl.bbcode_enabled = true; cmp_lbl.fit_content = true; cmp_lbl.scroll_active = false; cmp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; cmp_lbl.add_theme_font_override("normal_font", EdinUi.bold_font()); cmp_lbl.add_theme_font_size_override("normal_font_size", 18); txt.add_child(cmp_lbl)
 	msg_lbl = EdinUi.label("", 18); msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; det.add_child(msg_lbl)
@@ -95,7 +97,7 @@ func _fill(b: Button, it, slot: String, name_if_empty := "") -> void:
 	b.get_node("L").text = ("Kırık" if int(it["dur"]) <= 0 else "Sv %d" % int(it["level"])) if it != null else name_if_empty; b.get_node("L").modulate.a = 1.0 if it != null else 0.6
 	b.get_node("P").text = "+%d" % int(it["plus"]) if it != null and int(it["plus"]) > 0 else ""; b.get_node("U").visible = it != null and name_if_empty == "" and EdinGear.is_upgrade(R, main.save, it)
 	var st := StyleBoxFlat.new(); st.bg_color = Color(col.r * 0.30, col.g * 0.30, col.b * 0.30, 0.95) if it != null else Color(0.08, 0.055, 0.045, 0.8); st.border_color = Color(1.0, 0.92, 0.7) if on else (col if it != null else Color(col, 0.45)); st.set_border_width_all(4 if on else 2); st.set_corner_radius_all(9)
-	if on: st.shadow_color = Color(col, 0.7); st.shadow_size = 7
+	if on or EdinGear.has_power(it): st.shadow_color = Color(col, 0.7); st.shadow_size = 7   # güçlü eşya hep parlar
 	for n in ["normal", "hover", "pressed", "focus", "disabled"]: b.add_theme_stylebox_override(n, st)
 
 # ---------------------------------------------------------------- aç / kapa
@@ -120,7 +122,7 @@ func at_smith() -> bool:
 
 # ---------------------------------------------------------------- çizim
 func _qcol(it: Dictionary) -> Color:
-	return Color(R["gear"]["qualities"][it["quality"]]["color"])
+	return Color(R["gear"]["qualities"][it["quality"]]["color"]).lightened(0.3 if it["quality"] == "kizil" else 0.0)   # koyu zeminde okunsun
 
 func refresh() -> void:
 	var save: Dictionary = main.save
@@ -131,7 +133,7 @@ func refresh() -> void:
 		var uid = g["equipped"].get(sid); _fill(slot_btns[sid], EdinGear.find(save, uid) if uid else null, sid, String(R["gear"]["slots"][sid]["name"]).split(" ")[0])
 	for c in bag_grid.get_children(): c.queue_free()
 	var bag := EdinGear.bag_items(save); var cap := int(R["gear"]["bagSlots"]); bag_lbl.text = "Çanta  %d / %d" % [bag.size(), cap]
-	for i in cap:
+	for i in maxi(cap, bag.size()):
 		var b := _cell(81); _fill(b, bag[i] if i < bag.size() else null, bag[i]["slot"] if i < bag.size() else "")
 		if i < bag.size(): b.pressed.connect(_pick.bind(bag[i]["uid"]))
 		else: b.disabled = true
@@ -146,17 +148,23 @@ func _refresh_detail() -> void:
 	var it = EdinGear.find(save, sel_uid) if sel_uid != "" else null
 	var smith := at_smith()
 	for b in [b_equip, b_enh, b_rep, b_dis]: b.disabled = true
+	pow_lbl.visible = EdinGear.has_power(it)
 	if it == null:
 		title_lbl.text = "Bir eşya seç"; title_lbl.add_theme_color_override("font_color", Color.WHITE)
 		body_lbl.text = "Yuvaya ya da çantadaki eşyaya dokun. Yeşil ok, takılıdan daha iyi demektir."; cmp_lbl.text = ""; big.texture = null; big.visible = false
 		return
 	title_lbl.text = EdinGear.display_name(it); title_lbl.add_theme_color_override("font_color", _qcol(it))
 	big.visible = true; big.texture = EdinUi.icon(ICONS[it["slot"]]); big.modulate = _qcol(it).lightened(0.3)
+	if pow_lbl.visible:
+		var pd: Dictionary = R["gear"]["powers"][it["guc"]]; pow_lbl.text = ("" if pd["name"] == it["name"] else pd["name"] + ": ") + EdinPowers.text(R, it["guc"]); pow_lbl.add_theme_color_override("font_color", Color(pd["color"]).lightened(0.2))
+		if EdinGear.ensure(save)["equipped"].get(it["slot"]) == it["uid"] and not it["guc"] in EdinGear.active_powers(R, save): pow_lbl.text += "\n(Uykuda: aynı anda en çok %d güç çalışır.)" % int(R["gear"]["maxPowers"])
 	body_lbl.text = "\n".join(EdinGear.describe(R, it))
 	var equipped: bool = it["uid"] in EdinGear.ensure(save)["equipped"].values()
 	b_equip.text = "Çıkar" if equipped else "Kuşan"; b_equip.disabled = false
 	cmp_lbl.text = "" if equipped else _compare(it)
-	if int(it["plus"]) < EdinGear.plus_cap(save):
+	if EdinGear.can_raise(save, it):
+		var rcst := EdinGear.raise_cost(R, it); b_enh.text = "Seviye yükselt  %d → %d\n%d şekel · %d bronz" % [int(it["level"]), int(it["level"]) + 1, rcst["sekel"], rcst["bronz"]]; b_enh.disabled = not smith
+	elif int(it["plus"]) < EdinGear.plus_cap(save):
 		var c := EdinGear.enhance_cost(R, it)
 		b_enh.text = "Güçlendir +%d  (şans %%%d)\n%d şekel · %d bronz%s" % [int(it["plus"]) + 1, int(EdinGear.enhance_chance(R, it) * 100), c["sekel"], c["bronz"], (" · %d lacivert" % c["lacivert"]) if c["lacivert"] > 0 else ""]
 		b_enh.disabled = not smith
@@ -196,7 +204,8 @@ func _refresh_totals() -> void:
 	for sid in ss:
 		sets.append("%s %d parça%s%s" % [R["gear"]["sets"][sid]["name"], ss[sid]["count"], (" (%d'lü bonus)" % ss[sid]["tier"]) if ss[sid]["tier"] > 0 else "", " — karışık, zayıf" if ss[sid]["mult"] < 1.0 else ""])
 	var m: Dictionary = EdinGear.ensure(save)["materials"]
-	totals_lbl.text = "%s%s\n%d bronz parçası  ·  %d lacivert taş  ·  %d şekel" % ["  ·  ".join(parts) if not parts.is_empty() else "Takılı eşya yok", ("   |   Set: " + "; ".join(sets)) if not sets.is_empty() else "", int(m.get("bronz", 0)), int(m.get("lacivert", 0)), int(save["sekel"])]
+	var np := EdinGear.active_powers(R, save).size(); if np > 0: sets.push_front("Güç %d / %d" % [np, int(R["gear"]["maxPowers"])])
+	totals_lbl.text = "%s%s\n%d bronz parçası  ·  %d lacivert taş  ·  %d şekel" % ["  ·  ".join(parts) if not parts.is_empty() else "Takılı eşya yok", ("   |   " + "; ".join(sets)) if not sets.is_empty() else "", int(m.get("bronz", 0)), int(m.get("lacivert", 0)), int(save["sekel"])]
 
 # ---------------------------------------------------------------- eylemler
 func _pick(uid: String) -> void:
@@ -228,6 +237,11 @@ func _equip_toggle() -> void:
 	_after_change()
 
 func _enhance() -> void:
+	var it = EdinGear.find(main.save, sel_uid)
+	if it != null and EdinGear.can_raise(main.save, it):
+		var u := EdinGear.raise(R, main.save, sel_uid); _say("Seviye %d oldu." % u["level"] if u["ok"] else u["error"], u["ok"])
+		if u["ok"]: main.sfx("seviye")
+		_after_change(); return
 	var r := EdinGear.enhance(R, main.save, sel_uid, main.rng)
 	if not r["ok"]: _say(r["error"], false)
 	elif r["success"]: _say("Güçlendirme başarılı: +%d" % int(r["plus"]))

@@ -31,15 +31,12 @@ func _initialize() -> void:
 					for it in EdinGear.equipped_items(s): EdinGear.repair(R, s, it["uid"])
 				_wear(R, s)
 			line += "%s: %4.0f dk, %3d av, %d yenilgi, bekçi denemesi %d, sv %d | " % [z["id"], (t - t0) / 60.0, fights, deaths, boss_try, int(s["creature"]["level"])]
+			line += "güç %s | " % [EdinGear.active_powers(R, s)]
 			if not queue.is_empty(): line += "BİTMEDİ " + str(queue); break
 		tot += t; print("  %d) %s toplam %.0f dk" % [g + 1, line, t / 60.0])
 	print("Ortalama: %.0f dakika" % (tot / n / 60.0)); quit()
 
-func _wear(R: Dictionary, s: Dictionary) -> void:   # her yuvaya en yüksek (kalite, seviye) parça
-	for it in EdinGear.bag_items(s).duplicate():
-		if int(it["level"]) > int(s["creature"]["level"]): continue
-		var old = null
-		for e in EdinGear.equipped_items(s): if R["gear"]["bases"][e["base"]]["slot"] == R["gear"]["bases"][it["base"]]["slot"]: old = e
-		if old == null or _val(it) > _val(old): EdinGear.equip(R, s, it["uid"])
-		if EdinGear.bag_full(R, s) and EdinGear.find(s, it["uid"]) != null and not EdinGear.equipped_items(s).any(func(x): return x["uid"] == it["uid"]): EdinGear.dismantle(R, s, it["uid"])
-func _val(it: Dictionary) -> float: return float(it["level"]) + 1.6 * EdinGear.QUALITY_ORDER.find(it["quality"])
+func _wear(R: Dictionary, s: Dictionary) -> void:   # en iyileri kuşanır, işe yaramayanı parçalar, güçlü eşyanın seviyesini yükseltir
+	EdinGear.equip_best(R, s)
+	for it in EdinGear.bag_items(s).duplicate(): if not EdinGear.has_power(it) and int(it["level"]) <= int(s["creature"]["level"]): EdinGear.dismantle(R, s, it["uid"])
+	for it in EdinGear.equipped_items(s): while EdinGear.can_raise(s, it) and EdinGear.raise(R, s, it["uid"])["ok"]: pass

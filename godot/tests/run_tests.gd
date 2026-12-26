@@ -240,6 +240,12 @@ func _gear_scene_test() -> void:
 	for i in 5: await process_frame
 	check(EdinGear.find(s, it["uid"]) != null and ctl.loots.is_empty(), "yerdeki ganimet üstüne yürüyünce çantaya girdi")
 	check(SaveStore.load_save(sp)["gear"]["items"].size() == 1, "toplanan eşya diske yazıldı")
+	var my := EdinGear.make_item(R, s, "anzu_kanat", 1, "kizil", EdinRng.new(4), "", "anzu_kanat")   # patrondan düşen Mistik: ışık sürerken de çantada
+	EdinGear.add_item(R, s, my); ctl.spawn_loot(m.player.global_position + Vector3(9, 0, 0), my, true); check(EdinGear.find(s, my["uid"]) != null, "Mistik eşya düştüğü an çantada")
+	for i in 5: await process_frame
+	check(ctl.loots.is_empty() and s["gear"]["items"].size() == 2, "Mistik eşya bir kez verilir, ışığı söner")
+	EdinGear.equip(R, s, my["uid"]); m.player.get_node("Model").set_gear(R, s); check(m.player.get_node("Model").trace_nodes.size() > 0, "gücün izi ejderhada görünür")
+	s["gear"]["equipped"].erase("kanat"); s["gear"]["items"].erase(my); m.player.get_node("Model").set_gear(R, s); check(m.player.get_node("Model").trace_nodes.is_empty(), "eşya çıkınca iz kalkar")
 	ctl.open_gear()
 	await process_frame
 	check(ctl.gear_ui.visible and m.player.locked, "ekipman ekranı açıldı (ejderha bekler)")
