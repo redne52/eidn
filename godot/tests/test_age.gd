@@ -67,7 +67,7 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 			check.call(EdinCity.total(m.save) == 4 and SaveStore.load_save(path)["sehir"]["yapi"]["ocak"] == 1.0, "şehir kayda yazılır"); m.city.open_powers(); m.explore.close_window()
 			m.start_age(); check.call(EdinAge.n(m.save) == 2, "mühürsüz tufan yok"); for z in R["zones"]: m.save["guardians"][z["guardian"]["id"]] = {"defeated": true}; m.save["cag"]["muhur"].append(z["guardian"]["id"])
 			m.explore.open_age(); m.explore.close_window(); m.save["carriedOz"] = 77.0; var me0 := float(EdinMe.ensure(m.save)["oz"]); m.start_age(); var d = SaveStore.load_save(path); check.call(EdinAge.n(d) == 3 and EdinAge.remaining(R, d).size() == 3 and EdinCity.total(d) == 4 and d["carriedOz"] == 0.0 and float(d["me"]["oz"]) > me0 and d["location"]["zoneId"] == "kiyi", "tufan kayda yazılır, şehir kalır, öz levhalara yatar")
-			m.arrival = []
-		if q[0] == "derin": print("SAVE_OUT=", ProjectSettings.globalize_path(path))
+			# oyunun tufanda yazdığı kayıt (çağ 3, şehir 4) Three.js'te de açılmalı: tools/test.sh denetler
+			var out := "user://test_cag_tufan.json"; DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(out)); print("SAVE_OUT=", ProjectSettings.globalize_path(out)); m.arrival = []
 		await D._close(tree, m)
 	print("  ✓ çağlar ve şehir sahnede")
