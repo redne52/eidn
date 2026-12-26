@@ -13,6 +13,7 @@ func setup(m, is_big: bool) -> void:
 	main = m; big = is_big; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tex_rect = TextureRect.new(); tex_rect.texture = load("res://assets/%s/mini.png" % main.ZONE); tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/harita.gdshader"); tex_rect.material = mat; tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(tex_rect)
+	mat.set_shader_parameter("kuru", main.world.dry)
 	if big: mat.set_shader_parameter("daire", false); mat.set_shader_parameter("genis", 1.0); span = 240.0
 	else: mat.set_shader_parameter("genis", span / 240.0)
 	over = Control.new(); over.mouse_filter = Control.MOUSE_FILTER_IGNORE; over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(over); over.draw.connect(_paint)

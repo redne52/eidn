@@ -134,7 +134,7 @@ static func open_chest(R: Dictionary, save: Dictionary, id: String, kind: String
 	var base: String = bases[rng.int_range(0, bases.size() - 1)]
 	var it := EdinGear.make_item(R, save, base, int(save["creature"]["level"]), def["quality"], rng)
 	EdinGear.add_item(R, save, it); save["sekel"] = int(save["sekel"]) + int(def["sekel"]); k["sandik"].append(id)
-	var gives_key: bool = not def.get("needsKey", false)
+	var gives_key: bool = not def.get("needsKey", false) and not def.get("noKey", false)
 	if gives_key:
 		if kz == "": k["anahtar"] = true
 		else: k["anahtarlar"].append(kz)

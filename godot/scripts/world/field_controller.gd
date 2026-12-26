@@ -123,7 +123,7 @@ func engage(e) -> void:
 	e.next_attack = now() + float(e.MP["firstAttackDelay"]) + field.rng.range_f(0.0, float(e.MP["attackInterval"]) * 0.5)
 	if target == null or not target.alive: target = e
 	for o in main.enemies:   # sürü: yakındaki boştaki canavarlar da katılır
-		if o != e and not o.boss and not e.boss and o.kan.is_empty() and e.kan.is_empty() and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]):
+		if o != e and not o.boss and not e.boss and o.kan.is_empty() and e.kan.is_empty() and o.alive and o.state == "idle" and o.global_position.distance_to(e.global_position) <= float(MF["packRadius"]) * float(EdinAge.kind(Rules.data, main.save).get("suruYaricap", 1.0) if main.descent == null else 1.0):
 			engage(o)
 
 func disengage(e) -> void:
@@ -385,7 +385,8 @@ func _is_near(a: String, b: String, r: float) -> bool:
 	var x = main.enemy_by_key(a); var y = main.enemy_by_key(b)
 	return x != null and y != null and _flat(x.global_position - y.global_position).length() <= r + y.body
 
-func power_color(id: String) -> Color: return Color(Rules.data["me"]["levhalar"][id.substr(3)]["color"] if id.begins_with("me:") else Rules.data["gear"]["powers"][id]["color"])
+const YILDIRIM := Color(0.62, 0.78, 1.0)
+func power_color(id: String) -> Color: return YILDIRIM if id == "yildirim" else Color(Rules.data["me"]["levhalar"][id.substr(3)]["color"] if id.begins_with("me:") else Rules.data["gear"]["powers"][id]["color"])
 
 ## Eşya gücü tetiklendi: kendi renginde kısa bir iz; hasar sayısı da o renkte
 func _power_fx(ev: Dictionary, e) -> void:
@@ -395,7 +396,7 @@ func _power_fx(ev: Dictionary, e) -> void:
 		"lahmu_kapi": EdinFx.ring(main, at, Color(col, 0.9), 0.6, 5.0, 0.4); EdinFx.dust(main, at, 12, 1.8); main.sfx("carpma_yer"); main.cam.shake(float(FEEL["shakeHeavy"]))
 		"basmu_dis": EdinFx.burst(main, at + Vector3(0, 0.7, 0), "alev", 9, 0.6, [Color(col, 0.9), Color(col, 0.6), Color(col.darkened(0.6), 0)], 0.7, 1.0, 3.0, 2.0)
 		"diken": EdinFx.burst(main, at + Vector3(0, 0.9, 0), "parlama", 10, 0.35, [Color.WHITE, col, Color(col, 0)], 0.16, 3.0, 6.0, -10.0)
-		"usumgallu_tac": pass
+		"usumgallu_tac", "yildirim": pass
 		"me:alev": EdinFx.burst(main, at + Vector3(0, 0.8, 0), "alev", 12, 0.6, [Color(elem().lightened(0.5), 0.9), Color(elem(), 0.6), Color(elem().darkened(0.7), 0)], 0.9, 0.5, 2.5, 2.0)
 		"me:golge": EdinFx.ring(main, at, Color(col, 0.9), 3.4, 0.6, 0.5); if e and e.model: e.model.flash(col, 0.6, 0.6, 1.6)
 		"kor_zinciri": EdinFx.burst(main, player.global_position + Vector3(0, 1.0, 0), "parlama", 10, 0.5, [Color.WHITE, col, Color(col, 0)], 0.2, 1.0, 3.0, 2.0)
@@ -435,6 +436,7 @@ func _on_result(res: Dictionary) -> void:
 
 ## Kan davası, haftanın patronu ve Kâtibin Listesi'ne işlenen zafer
 func _feud_news(res: Dictionary, e) -> void:
+	var mu := int(res.get("muhur", 0)); if mu > 0: main.news("Mühür kırıldı  %d / 3" % mu, "Son Kapı açıldı: Derin Edin'in sonunda seni bekliyor" if mu >= 3 else "Üç bekçi de yenilince Son Kapı yeniden açılır", EdinUi.RUH); main.sfx("seviye")
 	var k = res.get("kan"); var h = res.get("hafta")
 	if k != null: main.news("İntikam alındı", "%s öldü   +%d öz%s" % [EdinUi.monster_name(k["ad"]), int(k["geri"] + k["oz"]), "  (%d senindi)" % int(k["geri"]) if k["geri"] > 0 else ""], Color(1.0, 0.5, 0.42)); main.sfx("gorev")
 	if h != null: main.news("Haftanın patronu yenildi", "+%d öz   +%d şekel" % [h["oz"], h["sekel"]], EdinUi.ALTIN); main.sfx("gorev")
@@ -455,6 +457,7 @@ func _core_news(res: Dictionary, e) -> void:
 		var full: bool = cs.any(func(c): return not c["toBag"])
 		main.news(", ".join(l) + ("  (çekirdek çantan dolu, bir kısmı kayboldu)" if full else ""), "Kapıda aç: yeni ejderha ya da mitolojik yaratık", Color(SC["types"][cs[-1]["type"]]["color"]).lightened(0.35)); main.sfx("cekirdek")
 	if e and e.guardian and e.type_id == Rules.data["inis"]["acan"] and int(EdinDescent.ensure(main.save)["giris"]) == 0 and not res.get("inis", false): main.news("Yedi Kat açıldı", "Ruh Kapısı'nın altına in: her kapıda bir kut al, bir şey bırak", Color(0.72, 0.85, 1.0))
+	if e and e.guardian and e.type_id == Rules.data["sehir"]["acan"] and EdinCity.total(main.save) == 0 and not res.get("inis", false): main.news("Kapı Şehri", "Kapı avlusundaki harabeleri artık onarabilirsin", EdinUi.ALTIN)
 	if res.get("hatched") != null: main.news("Yumurta çatladı", "Sonucu kapıda, Ruh Çekirdekleri ekranında gör", EdinUi.ALTIN)
 	if res.get("unlocked") != null:
 		var z := EdinKiyiWorld.zone_view(res["unlocked"]); main.news("%s açıldı" % z["ad"], "Bekçinin ardındaki geçitten ya da Ruh Kapısı'ndan git", EdinUi.ALTIN); main.sfx("seviye"); if main.explore: main.explore.refresh_pass()

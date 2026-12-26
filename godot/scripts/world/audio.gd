@@ -39,7 +39,7 @@ func _process(dt: float) -> void:
 	if main.fast or main.world == null: return
 	_acc += dt
 	if _acc > 0.4:
-		_acc = 0.0; var q: Vector3 = main.player.global_position; var w: EdinKiyiWorld = main.world; var wet := 0.0; var wl := float(w.bake["water"])
+		_acc = 0.0; var q: Vector3 = main.player.global_position; var w: EdinKiyiWorld = main.world; var wet := 0.0; var wl := float(w.bake["water"]) if not w.dry else -99.0
 		for i in 8: for d in [5.0, 13.0]: if w.height_at(q.x + cos(i * TAU / 8) * d, q.z + sin(i * TAU / 8) * d) < wl: wet += 0.14 if d < 6.0 else 0.09
 		_near["nehir"] = clampf(wet, 0.0, 1.0); var f := 99.0
 		for l in w.lights: f = minf(f, (l[0] as Node3D).global_position.distance_to(q))

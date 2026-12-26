@@ -177,6 +177,9 @@ step = 4; HG = H[::step, ::step]        # 2 m ızgara: köşe örnekleri aynı n
 hgrid = gaussian_filter(H, .8)[::step, ::step].astype('<f4')
 wk = (np.clip(sdf[o0:o0 + M, o0:o0 + M] / 4, -1, 1) * 127).round().astype(np.int8)
 open(ROOT + '/data/kiyi/arazi.bin', 'wb').write(hgrid.tobytes() + wk.tobytes())
+# Kuraklık Çağı (rules.json → cag): derin su yürünür olur; yapı ve kayalıklar kalır
+ks = block | cliff; ks = np.clip(distance_transform_edt(~ks) - distance_transform_edt(ks) + np.where(ks, .5, -.5), -8, 8) * CELL
+open(ROOT + '/data/kiyi/kurak.bin', 'wb').write((np.clip(ks[o0:o0 + M, o0:o0 + M] / 4, -1, 1) * 127).round().astype(np.int8).tobytes())
 
 # ---------------- otlar ve sazlar: [x, z, dönüş, ölçek] düz diziler, 20 m karolar halinde
 def scatter(n, dens, smin, smax, seed):

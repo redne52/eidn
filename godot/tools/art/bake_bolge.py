@@ -109,6 +109,9 @@ Image.fromarray((np.dstack([v[..., 0] * .5 + .5, v[..., 1] * .5 + .5, depth]) * 
 deep = H < WATER - .55; solid = block | deep | cliff; sdf = np.clip(distance_transform_edt(~solid) - distance_transform_edt(solid) + np.where(solid, .5, -.5), -8, 8) * CELL
 o0 = int(PAD / CELL); M = int(SIZE / CELL); step = 4; hgrid = gaussian_filter(H, .8)[::step, ::step].astype('<f4')
 open(f'{ROOT}/data/{ID}/arazi.bin', 'wb').write(hgrid.tobytes() + (np.clip(sdf[o0:o0 + M, o0:o0 + M] / 4, -1, 1) * 127).round().astype(np.int8).tobytes())
+# Kuraklık Çağı (rules.json → cag): derin su yürünür olur; yapı ve kayalıklar kalır
+ks = block | cliff; ks = np.clip(distance_transform_edt(~ks) - distance_transform_edt(ks) + np.where(ks, .5, -.5), -8, 8) * CELL
+open(f'{ROOT}/data/{ID}/kurak.bin', 'wb').write((np.clip(ks[o0:o0 + M, o0:o0 + M] / 4, -1, 1) * 127).round().astype(np.int8).tobytes())
 def scatter(n, dens, a, b, seed):
     r = np.random.default_rng(seed); x = r.uniform(-10, 250, n); z = r.uniform(-10, 250, n); k = r.random(n) < dens[((z + PAD) / CELL).astype(int), ((x + PAD) / CELL).astype(int)]; tiles = {}
     for p, q, c, d in zip(x[k], z[k], r.uniform(0, 6.28, k.sum()), r.uniform(a, b, k.sum())): tiles.setdefault('%d_%d' % (p // 24, q // 24), []).extend([round(float(p), 2), round(float(q), 2), round(float(c), 2), round(float(d), 2)])

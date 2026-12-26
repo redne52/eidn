@@ -23,8 +23,6 @@ var portal := Vector3.INF
 var gate_nodes := []
 var _in_portal := false
 var _n := 0
-var _bolt := {}            # Yıldırım kuralı: {at, pos, node}
-var _bolt_wait := 0.0
 
 func prepare(m) -> void:
 	main = m; R = Rules.data; run = EdinDescent.run_of(m.save); _load_floor()
@@ -46,7 +44,7 @@ func _load_floor() -> void:
 	if main.atmos.sun: main.atmos.apply_view(v)
 
 func _begin() -> void:
-	open = false; wave = 0; wait = 1.4; left = float(plan["sure"]); refill = []; _bolt_wait = 4.0
+	open = false; wave = 0; wait = 1.4; left = float(plan["sure"]); refill = []; _yil.wait = 4.0
 	var f: EdinField = main.field_ctl.field; f.hold = true; f.inis_rule = plan["kural"]
 	main.explore.show_place(title_short(), rule["ad"] + ": " + rule["text"] if rule["ad"] != "" else {"dayan": "%d saniye dayan" % int(plan["sure"]), "elit": "Güçlü bir düşman seni bekliyor", "patron": "Kapının bekçisi"}.get(plan["tur"], "Bütün düşmanları yen"), true)
 	main.explore._quest_refresh()
@@ -196,22 +194,9 @@ func _land() -> void:
 	main.player.locked = false; moving = false; _begin(); main.persist(); main._refresh_hud()
 
 # ---------------------------------------------------------------- Yıldırım kuralı
-func _step_bolt(dt: float) -> void:
-	if not rule.has("hasar"): return
-	if _bolt.is_empty():
-		if main.field_ctl.in_fight(): _bolt_wait -= dt
-		if _bolt_wait > 0.0: return
-		var mi := MeshInstance3D.new(); var q := PlaneMesh.new(); var r := float(rule["r"]); q.size = Vector2.ONE * r * 2.0; mi.mesh = q; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.material_override = EdinMaterials.shader_mat("telgraf", {"sekil": 2, "boyut": Vector2.ONE * r * 2.0, "renk": Color(0.45, 0.65, 1.0)}); main.add_child(mi)
-		_bolt = {"t": 0.0, "pos": main.player.global_position, "node": mi}; mi.global_position = main.player.global_position + Vector3(0, 0.12, 0); return
-	_bolt["t"] += dt; (_bolt["node"].material_override as ShaderMaterial).set_shader_parameter("dolum", clampf(_bolt["t"] / float(rule["uyari"]), 0.0, 1.0))
-	if _bolt["t"] < float(rule["uyari"]): return
-	var at: Vector3 = _bolt["pos"]; _drop_bolt(); _bolt_wait = float(rule["aralik"]); var ctl = main.field_ctl
-	if not main.fast: EdinFx._blast(main, at, "yildirim", Color(0.62, 0.78, 1.0), float(rule["r"])); main.sfx("yildirim")
-	if Vector2(main.player.global_position.x - at.x, main.player.global_position.z - at.z).length() <= float(rule["r"]) and ctl.now() >= ctl.iframe_until: ctl.on_events(ctl.field.hazard(float(rule["hasar"])))
-
-func _drop_bolt() -> void:
-	if not _bolt.is_empty(): _bolt["node"].queue_free(); _bolt = {}
+var _yil := EdinYildirim.new()
+func _step_bolt(dt: float) -> void: if rule.has("hasar"): _yil.main = main; _yil.rule = rule; _yil.step(dt)
+func _drop_bolt() -> void: _yil.drop()
 
 # ---------------------------------------------------------------- yenilgi özeti (field_controller._die_deep)
 func over(res: Dictionary) -> void:

@@ -150,6 +150,7 @@ static func roll_drop(R: Dictionary, save: Dictionary, monster: Dictionary, rng:
 	if not guardian and least == "" and not rng.chance(float(gg["dropChance"])): return null
 	var quality := roll_quality(R, rng, guardian or least != "")
 	if least != "" and QUALITY_ORDER.find(quality) < QUALITY_ORDER.find(least): quality = least
+	if monster.has("cag"): quality = EdinAge.better(R, save, quality, rng)
 	var base_id: String = list[rng.int_range(0, list.size() - 1)]
 	var set_id := ""
 	var slot: String = gg["bases"][base_id]["slot"]

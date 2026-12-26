@@ -55,8 +55,15 @@ func setup(rng: EdinRng, max_level := 99) -> void:
 	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; def = def.duplicate(); def["name"] = d["name"]; level = int(d["level"])
 	elif not guardian: level = mini(rng.int_range(int(def["levels"][0]), int(def["levels"][1])), maxi(max_level, int(def["levels"][0])))
 	boss = guardian or mini_id != ""; MP = EdinField.tier_params(Rules.data, "guardian" if guardian else ("miniboss" if boss else "monster")); body = float(MP.get("body", 0.0))
-	home = position
+	own_level = level; home = position
 	wander_to = home
+
+## Çağlarda canavar ejderhanın seviyesine yükselir ve çağın kuralını taşır (EdinAge)
+var own_level := 1
+var aged := false
+func set_age(R: Dictionary, save: Dictionary) -> void:
+	aged = EdinAge.n(save) > 0; if not aged: return
+	level = EdinAge.level(save, level); var g := float(EdinAge.kind(R, save).get("gorus", 1.0)); if g != 1.0 and not boss: MP = MP.duplicate(); MP["aggroRadius"] = float(MP["aggroRadius"]) * g
 
 ## Yedi Kat canavarı (EdinDescent.monster): yuvası yoktur, doğar doğmaz saldırır, kaçmaz, yeniden doğmaz
 var deep := {}
@@ -80,7 +87,7 @@ func setup_feud(m: Dictionary) -> void:
 ## Haftanın patronu (Kâtibin Listesi): bu haftaki kuralı; yenilince boşalır
 var haftalik = null
 func set_weekly(h, player_level: int) -> void:
-	haftalik = h; var own := int(Rules.data["field"]["minibosses"][mini_id]["level"] if mini_id != "" else def["level"]); level = maxi(own, player_level) if h != null else own
+	haftalik = h; var own := int(Rules.data["field"]["minibosses"][mini_id]["level"] if mini_id != "" else def["level"]); level = maxi(own, player_level) if h != null or aged else own
 var _yanki := false
 var cagrili: Node3D = null    # sürü başının çağırdığı canavar: patron savaşmıyorsa dağılır
 
@@ -98,13 +105,15 @@ func _ready() -> void:
 
 func info() -> Dictionary:
 	if not deep.is_empty(): return deep.duplicate(true)
-	if not kan.is_empty(): var k := kan.duplicate(true); k["pos"] = {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}; return k
+	if not kan.is_empty(): var k := kan.duplicate(true); k["pos"] = {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}; return EdinAge.apply(Rules.data, get_parent().save, k)
 	var o := {"typeId": type_id, "level": level, "rare": def.get("rare", false) or mini_id != "", "isGuardian": guardian,
 		"pos": {"x": (position.x + 120.0) * loc_scale, "z": (position.z + 120.0) * loc_scale}}
 	if mini_id != "": var d: Dictionary = Rules.data["field"]["minibosses"][mini_id]; o.merge({"miniId": mini_id, "name": d["name"], "mods": d["mods"], "minQuality": d["minQuality"]})
-	return EdinScribe.apply_weekly(Rules.data, get_parent().save, o, haftalik) if haftalik != null else o
+	if haftalik != null: EdinScribe.apply_weekly(Rules.data, get_parent().save, o, haftalik)
+	return EdinAge.apply(Rules.data, get_parent().save, o)
 
 func refresh_label(player_level: int) -> void:
+	if aged and level < player_level and not fighting() and deep.is_empty() and kan.is_empty(): level = player_level
 	var colors := {"kirmizi": Color(1.0, 0.36, 0.28), "turuncu": Color(1.0, 0.65, 0.3), "sari": Color(1.0, 0.88, 0.5), "yesil": Color(0.72, 0.92, 0.55), "gri": Color(0.75, 0.72, 0.66)}
 	var diff := level - player_level
 	var col := "gri"
@@ -123,7 +132,7 @@ func give_up(ctl, now: float) -> void:
 
 func kill() -> void:
 	alive = false; haftalik = null
-	state = "idle"; pending = {}; _show_decal(false)
+	state = "idle"; pending = {}; _next = {}; _show_decal(false)
 	respawn_left = float(Rules.c()["monsterRespawnSeconds"]); enraged = false
 	visible = false
 
@@ -187,7 +196,9 @@ func field_update(dt: float, ctl, now: float) -> void:
 			if not pending["tele"]: _face(to_p, dt)
 			if now >= pending["at"]: _resolve(ctl, now)
 		"recover":
-			if now >= recover_until: state = "chase"
+			if now >= recover_until:
+				if _next.is_empty(): state = "chase"
+				else: var nx := _next; _next = {}; _follow(ctl, now, nx)
 		"return":
 			var to_h := Vector3(home.x - global_position.x, 0, home.z - global_position.z)
 			if to_h.length() < 0.5:
@@ -195,7 +206,7 @@ func field_update(dt: float, ctl, now: float) -> void:
 			else:
 				_face(to_h, dt); _move(to_h.normalized() * float(M()["returnSpeed"]) * dt)
 				if model: model.walk(1.0)
-			hp_frac = 1.0; _bar(1.0); enraged = false
+			hp_frac = 1.0; _bar(1.0); enraged = false; _next = {}
 
 func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 	var intent: String = ctl.field.enemy_intent(key)
@@ -203,12 +214,7 @@ func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 	pending = {"intent": intent, "tele": tele, "dir": to_p.normalized(), "start": now, "origin": global_position}
 	var wind := float(M()["biteWindup"])
 	if tele:
-		var pt: Dictionary = ctl.field.pick_pattern(key, intent); wind = float(pt["sure"]); pending["p"] = pt; pending["pts"] = [global_position]
-		if pt["sekil"] == "hedef":   # daireler: biri oyuncunun yerine, kalanı çevresine
-			var pts := [ctl.player.global_position]; var a0 := randf() * TAU
-			for i in int(pt["adet"]) - 1:
-				var a := a0 + TAU * i / maxf(1.0, float(pt["adet"]) - 1.0); pts.append(pts[0] + Vector3(cos(a), 0, sin(a)) * float(pt["yay"]) * randf_range(0.8, 1.1))
-			pending["pts"] = pts
+		var pt: Dictionary = ctl.field.pick_pattern(key, intent); wind = float(pt["sure"]); _aim(ctl, pt)
 	pending["at"] = now + wind; state = "windup"
 	if tele:
 		_place_decal(); _show_decal(true)
@@ -216,6 +222,31 @@ func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 		if intent == "finisher" and boss: ctl.on_boss_finisher(self)
 		if model: model.act(pending["p"].get("eylem", "heavy"))
 	elif model: model.act("quick2" if boss and randf() < 0.5 else "quick")
+
+## Saldırı kalıbını bekleyen vuruşa yerleştirir: hedef noktaları ve kolların yönleri
+func _aim(ctl, pt: Dictionary) -> void:
+	pending["p"] = pt; pending["pts"] = [global_position]
+	if pt["sekil"] == "hedef":   # daireler: biri oyuncunun yerine, kalanı çevresine
+		var pts := [ctl.player.global_position]; var a0 := randf() * TAU
+		for i in int(pt["adet"]) - 1:
+			var a := a0 + TAU * i / maxf(1.0, float(pt["adet"]) - 1.0); pts.append(pts[0] + Vector3(cos(a), 0, sin(a)) * float(pt["yay"]) * randf_range(0.8, 1.1))
+		pending["pts"] = pts
+	elif pt["sekil"] == "kollar":   # ilki oyuncuya bakan, gövdeden yayılan şeritler
+		pending["pts"] = []
+		for i in int(pt["kol"]): pending["pts"].append(global_position)
+
+func _follow(ctl, now: float, p: Dictionary) -> void:
+	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var pt: Dictionary = p["p"]["devam"]
+	pending = {"intent": p["intent"], "tele": true, "dir": to.normalized() if to.length() > 0.1 else p["dir"], "start": now, "origin": global_position, "at": now + float(pt["sure"])}
+	_aim(ctl, pt); state = "windup"; _face(to, 1.0); _place_decal(); _show_decal(true)
+	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari", 1.2)
+	if model: model.act(pt.get("eylem", "heavy"))
+
+var _next := {}   # atılma biterken bekleyen ikinci saldırı
+func _follow_from(ctl, now: float, p: Dictionary) -> void:
+	var dist := float(p["p"].get("atil", 0.0))
+	if dist <= 0.0: _follow(ctl, now, p)
+	else: _next = p; state = "recover"; recover_until = now + maxf(0.12, dist * 0.03) + 0.05
 
 func _resolve(ctl, now: float) -> void:
 	var p: Dictionary = pending
@@ -237,6 +268,7 @@ func _resolve(ctl, now: float) -> void:
 	ctl.on_events(events, self)
 	pending = {}
 	if not ctl.field.foes.has(key): return    # oyuncu bu vuruşta yenildi
+	if p["tele"] and p["p"].has("devam"): _follow_from(ctl, now, p); return
 	if p["tele"] and haftalik != null and haftalik["kural"] == "yanki" and not _yanki and p["p"].get("tekrar", true):   # yankı: aynı saldırı oyuncunun yeni yerine bir kez daha
 		_yanki = true; _echo(ctl, now, p); return
 	_yanki = false
@@ -247,7 +279,8 @@ func _resolve(ctl, now: float) -> void:
 func _echo(ctl, now: float, p: Dictionary) -> void:
 	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var sure: float = maxf(0.6, float(p["p"]["sure"]) * float(Rules.data["liste"]["haftalik"]["kurallar"]["yanki"]["yankiSure"]))
 	pending = {"intent": p["intent"], "tele": true, "dir": to.normalized() if to.length() > 0.1 else p["dir"], "start": now, "origin": global_position, "at": now + sure, "p": p["p"], "pts": [global_position]}
-	if p["p"]["sekil"] == "hedef": var off: Vector3 = ctl.player.global_position - p["pts"][0]; pending["pts"] = p["pts"].map(func(q): return q + off)
+	if p["p"]["sekil"] != "hedef": _aim(ctl, p["p"])
+	else: var off: Vector3 = ctl.player.global_position - p["pts"][0]; pending["pts"] = p["pts"].map(func(q): return q + off)
 	state = "windup"; _face(to, 1.0); _place_decal(); _show_decal(true)
 	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari", 1.2)
 	if model: model.act(p["p"].get("eylem", "heavy"))
@@ -260,6 +293,7 @@ func in_telegraph(p: Dictionary, point: Vector3) -> bool:
 		"koni": return d <= float(s["r"]) and (d < 0.6 or dir.angle_to(rel) <= deg_to_rad(float(s["aci"]) * 0.5))
 		"daire": return d <= float(s["r"])
 		"halka": return d <= float(s["r"]) and d >= float(s["ic"])
+		"kollar": return EdinFx.arms(p).any(func(v): var al: float = rel.dot(v); return al >= -0.5 and al <= float(s["boy"]) and absf(rel.dot(Vector3(-v.z, 0, v.x))) <= float(s["en"]) * 0.5)
 		"hedef": return p["pts"].any(func(c): return Vector2(point.x - c.x, point.z - c.z).length() <= float(s["r"]))
 	var along := rel.dot(dir)
 	var side := absf(rel.dot(Vector3(-dir.z, 0, dir.x)))
@@ -339,12 +373,17 @@ func _drape(c: Vector3, dir: Vector3, w: float, l: float, from: float) -> ArrayM
 
 func _place_decal() -> void:
 	var s: Dictionary = pending["p"]; var dir: Vector3 = pending["dir"]; var kind: String = s["sekil"]; var pts: Array = pending["pts"]
-	_tele_mat.set_shader_parameter("dolum", 0.0); _tele_mat.set_shader_parameter("sekil", {"cizgi": 0, "koni": 1, "daire": 2, "hedef": 2, "halka": 3}[kind])
+	_tele_mat.set_shader_parameter("dolum", 0.0); _tele_mat.set_shader_parameter("sekil", {"cizgi": 0, "kollar": 0, "koni": 1, "daire": 2, "hedef": 2, "halka": 3}[kind])
 	_tele_mat.set_shader_parameter("renk", Color(1.0, 0.05, 0.22) if s.get("bitirici", false) else Color(1.0, 0.16, 0.05))
 	if kind == "cizgi":
 		_tele_mat.set_shader_parameter("boyut", Vector2(s["en"], s["boy"])); decal.mesh = _drape(pts[0], dir, float(s["en"]), float(s["boy"]), 0.0); decal.global_position = pts[0]; return
-	var r := float(s["r"]); _tele_mat.set_shader_parameter("boyut", Vector2(r * 2, r * 2)); _tele_mat.set_shader_parameter("aci", deg_to_rad(float(s.get("aci", 90)) * 0.5)); _tele_mat.set_shader_parameter("ic", float(s.get("ic", 0.0)) / r)
 	while _decals.size() < pts.size() - 1: _decals.append(_new_decal())
+	if kind == "kollar":
+		_tele_mat.set_shader_parameter("boyut", Vector2(s["en"], s["boy"]))
+		var ds := EdinFx.arms(pending)
+		for i in pts.size(): var k: MeshInstance3D = decal if i == 0 else _decals[i - 1]; k.mesh = _drape(pts[i], ds[i], float(s["en"]), float(s["boy"]), 0.0); k.global_position = pts[i] + Vector3(0, 0.004 * i, 0)
+		return
+	var r := float(s["r"]); _tele_mat.set_shader_parameter("boyut", Vector2(r * 2, r * 2)); _tele_mat.set_shader_parameter("aci", deg_to_rad(float(s.get("aci", 90)) * 0.5)); _tele_mat.set_shader_parameter("ic", float(s.get("ic", 0.0)) / r)
 	for i in pts.size():
 		var d: MeshInstance3D = decal if i == 0 else _decals[i - 1]; d.mesh = _drape(pts[i], dir, r * 2, r * 2, -r); d.global_position = pts[i]
 

@@ -146,12 +146,13 @@ func _label(it: Dictionary) -> String:
 		"camp": return "Kamp ateşi"
 		"shop": return "Tezgâh"
 		"smith": return "Demirci"
+		"yapi": return main.city.label(it["id"])
 		"gate":
 			if float(main.save["carriedOz"]) > 0: return "Özü yatır (%d)" % int(main.save["carriedOz"])
 			if not gate_ui.cores.pending(main.save).is_empty(): return "Ruh Kapısı: sonuç bekliyor"
 			return "Dinlen" if float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save) else "Ruh Kapısı"
 		"pass":
-			if it["id"] == "son_kapi": return "Son Kapı"
+			if it["id"] == "son_kapi": return "Tufanı başlat" if main.save["kesif"]["bitti"] and EdinAge.can_advance(R, main.save) else "Son Kapı"
 			var nx := next_zone(); return "%s'%s geç" % [EdinKiyiWorld.zone_view(nx)["ad"], "a" if nx == "bozkir" else "e"] if nx in main.save["unlockedZones"] else "Mühürlü geçit"
 	return ""
 
@@ -162,7 +163,8 @@ func next_zone() -> String:
 func _use_pass(it: Dictionary) -> void:
 	if it["id"] == "son_kapi":
 		if not EdinCamp.guardian_beaten(main.save, "usumgallu"): say("Kapı kıpırdamıyor. Onu Ušumgallu tutuyor.", Color(1, 0.75, 0.5), 3.5); main.sfx("tik")
-		else: open_ending()
+		elif not main.save["kesif"]["bitti"]: open_ending()
+		else: open_age()
 		return
 	var nx := next_zone()
 	if not nx in main.save["unlockedZones"]: say("Geçit mühürlü. Bölge bekçisini yenince açılır.", Color(1, 0.75, 0.5), 3.5); main.sfx("tik")
@@ -183,7 +185,19 @@ func _open_summary() -> void:
 	var s: Dictionary = main.save; var v := open_window("YOLCULUĞUN ÖZETİ", Vector2(680, 520)); var c: Dictionary = s["creature"]; var mn := int(float(s.get("clock", 0)) / 60.0)
 	for r in [["Ejderhan", "%s, %s derece" % [R["creatures"][c["id"]]["name"], c["grade"]]], ["Seviye", str(int(c["level"]))], ["Süre", "%d sa %d dk" % [mn / 60, mn % 60]], ["Galibiyet", str(int(s["stats"].get("wins", 0)))], ["Yenilgi", str(int(s["stats"].get("losses", 0)))], ["Okunan tablet", "%d / 15" % s["kesif"]["tablet"].size()], ["Açılan çekirdek", str(int(s["pulls"]["history"]["opened"]))]]:
 		var h := HBoxContainer.new(); v.add_child(h); var a := EdinUi.label(r[0], 23, EdinUi.SOLUK); a.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(a); h.add_child(EdinUi.label(r[1], 23, EdinUi.KREM))
-	v.add_child(EdinUi.label("Yol burada bitmiyor: Ruh Kapısı'nın altında Yedi Kat seni bekliyor.", 18, EdinUi.ALTIN))
+	var b := EdinUi.button("Yeni çağ", Vector2(260, 58), 23); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; b.pressed.connect(open_age); v.add_child(b)
+
+## Son Kapı: tufanı başlatır ya da kalan mühürleri gösterir
+func open_age() -> void:
+	var rest := EdinAge.remaining(R, main.save); var v := open_window("SON KAPI", Vector2(760, 520)); var line := func(t: String, size: int, col: Color) -> void:
+		var l := EdinUi.label(t, size, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	var sp := func() -> void: var c := Control.new(); c.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(c)
+	if not rest.is_empty():
+		sp.call(); line.call("Kapıyı üç mühür tutuyor", 26, EdinUi.KREM); for g in rest: line.call("%s  ·  %s" % [EdinUi.monster_name(g[1]), EdinKiyiWorld.zone_view(g[2])["ad"]], 23, Color(1.0, 0.62, 0.5))
+		line.call("Bu bekçileri yenince tufan yeniden başlayabilir.", 20, EdinUi.SOLUK); sp.call(); return
+	var k := EdinAge.next_kind(R, main.save); line.call("%d. Çağ: %s" % [EdinAge.n(main.save) + 1, k["ad"]], 32, EdinUi.RUH); line.call(k["text"], 23, EdinUi.KREM); sp.call()
+	line.call("Seninle gelir: ejderhan, eşyaların, levhaların, şehrin.", 20, Color(0.7, 1.0, 0.65)); line.call("Yeniden uyanır: üç bekçi yeni saldırılarla, dolu sandıklar.", 20, Color(1.0, 0.75, 0.55)); line.call("Canavarlar güçlenir, daha çok öz ve daha iyi eşya bırakır.", 20, EdinUi.SOLUK); sp.call()
+	var b := EdinUi.button("Tufanı başlat", Vector2(320, 64), 25); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; b.pressed.connect(func(): close_window(); main.start_age()); v.add_child(b)
 
 ## Etkileşim düğmesi ve [E]/[F] tuşu
 func interact() -> void:
@@ -199,6 +213,7 @@ func interact() -> void:
 		"camp": open_camp()
 		"shop": open_shop()
 		"smith": main.field_ctl.open_gear()
+		"yapi": main.city.use(near["id"])
 		"pass": _use_pass(near)
 		"gate":
 			if float(main.save["carriedOz"]) > 0 or float(main.save["creature"]["hp"]) < main.fr.max_hp(main.save): main.bank_at_gate()
@@ -274,7 +289,7 @@ func _heal_state(fighting: bool, threat: bool) -> void:
 
 # ---------------------------------------------------------------- sandık, tablet, yer keşfi
 func _open_chest(it: Dictionary) -> void:
-	var r := EdinCamp.open_chest(R, main.save, it["id"], it["id"], main.rng, main.ZONE)
+	var r := EdinCamp.open_chest(R, main.save, it["id"], it.get("tur", it["id"]), main.rng, main.ZONE)
 	if r.has("why"): say(r["why"], Color(1, 0.75, 0.5)); main.sfx("tik"); return
 	main.sfx("sandik"); main.buzz(40); var col := Color(R["gear"]["qualities"][r["item"]["quality"]]["color"])
 	if it["lid"]: it["lid"].create_tween().tween_property(it["lid"], "rotation:x", -1.9, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -360,6 +375,7 @@ func _quest_refresh() -> void:
 ## Bütün bölgelerin görevleri bittiyse izleyicide günün işi durur: sıradaki av, sonra haftanın patronu, sonra kan davalı
 func _list_track() -> bool:
 	if ["kiyi", "bozkir", "derin"].any(func(z): return EdinCamp.current_quest(main.save, z) != ""): return false
+	var cag := _age_track()
 	var a = EdinScribe.next_hunt(main.save); var h = main.save["liste"].get("haftalik"); var t := ""; quest_pos = Vector3.INF
 	if a != null:
 		t = EdinUi.monster_name(EdinScribe.text(R, a)) + ("  %d / %d" % [int(a["n"]), int(a["sayi"])] if int(a["sayi"]) > 1 else ""); var best := INF
@@ -369,10 +385,26 @@ func _list_track() -> bool:
 		t = "Haftanın patronu: " + weekly_name(h) + ("" if h["yer"] == main.ZONE else "\n" + EdinKiyiWorld.zone_view(h["yer"])["ad"])
 		for e in main.enemies: if e.haftalik != null: quest_pos = e.home
 	elif main.feud_enemy() != null: t = "Kan davan: " + main.feud_enemy().display_name(); quest_pos = main.feud_enemy().global_position
-	else: return false
-	q_title.text = EdinUi.title_text("Kâtibin Listesi"); if quest_pos != Vector3.INF: t += "\n%d m" % int(player.global_position.distance_to(quest_pos))
+	elif cag.is_empty(): return false
+	var ttl := "Kâtibin Listesi"
+	if not cag.is_empty():   # çağın hedefi üstte, günün işi altında
+		ttl = cag["ad"]; t = cag["t"] + ("\nListe: " + t if t != "" else ""); if cag["pos"] != Vector3.INF: quest_pos = cag["pos"]
+	q_title.text = EdinUi.title_text(ttl); if quest_pos != Vector3.INF: t += "\n%d m" % int(player.global_position.distance_to(quest_pos))
 	if q_text.text != t: q_text.text = t
 	return true
+
+## Çağın hedefi: sıradaki bekçi ya da açılan Son Kapı. {} ise çağ yolculuğu başlamamış
+func _age_track() -> Dictionary:
+	if not main.save["kesif"]["bitti"]: return {}
+	var n := EdinAge.n(main.save); var o := {"ad": EdinAge.title(R, main.save) if n > 0 else "Son Kapı", "t": "Tufanı başlat: yeni bir çağ", "pos": Vector3.INF}
+	if EdinAge.can_advance(R, main.save):
+		if main.ZONE == "derin": for it in items: if it["kind"] == "pass" and it["id"] == "son_kapi": o["pos"] = it["pos"]
+		if n > 0: o["t"] = "Son Kapı açıldı"
+		if main.ZONE != "derin": o["t"] += " (Derin Edin)"
+		return o
+	var rest := EdinAge.remaining(R, main.save); var g: Array = rest[0]
+	for x in rest: if x[2] == main.ZONE: g = x; for e in main.enemies: if e.guardian and e.alive: o["pos"] = e.home
+	o["t"] = "Mühür %d / 3   Sıradaki: %s%s" % [3 - rest.size(), EdinUi.monster_name(g[1]), "" if g[2] == main.ZONE else " (%s)" % EdinKiyiWorld.zone_view(g[2])["ad"]]; return o
 
 func weekly_name(h: Dictionary) -> String:
 	var n := ""; if h["mini"]: n = R["field"]["minibosses"][h["id"]]["name"]
@@ -409,7 +441,7 @@ func refresh() -> void:
 	var o := int(main.save["carriedOz"])
 	if main.descent: o = main.descent.oz_at_risk()
 	purse.text = ("Yaralı   " if EdinCamp.wounded(main.save) else "") + "%d şekel" % int(main.save["sekel"]) + ("   Taşınan öz %d" % o if o > 0 else "")
-	_quest_refresh()
+	_quest_refresh(); if main.city: main.city.refresh()
 
 ## Ortada tunç çerçeveli pencere; içerik kutusunu döndürür. Ejderha bekler.
 func open_window(title: String, sz: Vector2) -> VBoxContainer:

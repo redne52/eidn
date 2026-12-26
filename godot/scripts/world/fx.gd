@@ -85,6 +85,11 @@ static func strike(parent: Node, p: Dictionary, body: float) -> void:
 			var r := float(s["r"]); ring(parent, o, Color(col, 0.95), r * 0.4, r * 2.1, 0.45); ring(parent, o, Color(1, 1, 1, 0.5), r * 0.2, r * 1.7, 0.3); dust(parent, o, 16, 1.0 + r * 0.25)
 			var n := 6 if r < 6.0 else 9
 			for i in n: var a := TAU * i / n; var k := r * (0.62 if s["sekil"] == "daire" else 0.75); _puff(parent, o + Vector3(cos(a), 0, sin(a)) * k, tur, col, 0.9 + r * 0.06)
+		"kollar":
+			ring(parent, o, Color(col, 0.95), 0.6, 5.0, 0.4)
+			for v in arms(p):
+				for k in ([0.35, 0.65, 0.95] if int(s["kol"]) < 6 else [0.45, 0.9]): _puff(parent, o + v * float(s["boy"]) * k, tur, col, 1.1)
+				if tur == "yildirim": bolt(parent, o + v * float(s["boy"]) * 0.8, col)
 		"koni":
 			var tex := "alev" if tur in ["ates", "zehir", "ruh"] else ("parlama" if tur in ["su", "yildirim"] else "duman")
 			burst(parent, o + dir * (0.8 + body) + Vector3(0, 0.9 + body * 0.5, 0), tex, 46, 0.7, [Color(col.lightened(0.5), 0.9), Color(col, 0.75), Color(col.darkened(0.5), 0)], 1.3, float(s["r"]) * 1.3, float(s["r"]) * 2.1, 0.6, tex != "duman", dir, float(s["aci"]) * 0.42)
@@ -112,3 +117,6 @@ static func bolt(parent: Node, at: Vector3, col: Color) -> void:
 	m.surface_end(); var mi := MeshInstance3D.new(); mi.mesh = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi); mi.global_position = at
 	var tw := mi.create_tween(); tw.tween_property(mt, "albedo_color:a", 0.25, 0.06); tw.tween_property(mt, "albedo_color:a", 1.0, 0.04); tw.tween_property(mt, "albedo_color:a", 0.0, 0.22); tw.tween_callback(mi.queue_free)
 	burst(parent, at + Vector3(0, 0.2, 0), "parlama", 14, 0.45, [Color.WHITE, col, Color(col, 0)], 0.25, 4.0, 9.0, -14.0)
+
+## "kollar" saldırısının yönleri: ilki p["dir"], kalanı eşit aralıkla (canavar uyarısı ve efekti ortak kullanır)
+static func arms(p: Dictionary) -> Array: return range(int(p["p"]["kol"])).map(func(i): return (p["dir"] as Vector3).rotated(Vector3.UP, TAU * i / float(p["p"]["kol"])))

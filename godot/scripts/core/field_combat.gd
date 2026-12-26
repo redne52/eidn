@@ -87,7 +87,9 @@ func pick_pattern(key: String, intent: String) -> Dictionary:
 	var m: Dictionary = foes[key]["b"]["monster"]; var F2: Dictionary = F["patterns"]; var M: Dictionary = params(m)
 	var list: Array = F2.get(m.get("miniId", m["typeId"]), F2.get(m["typeId"], [])); var pool := []; var w := 0.0
 	var fin := intent == "finisher" and list.any(func(p): return p.get("bitirici", false))
+	var age := 0 if m.get("inis", false) else EdinAge.n(save)   # bekçilerin çağ saldırıları
 	for p in list:
+		if int(p.get("cag", 0)) > age: continue
 		if bool(p.get("bitirici", false)) != fin or (p.get("ofke", false) and not raged(key)): continue
 		pool.append(p); w += float(p["agirlik"])
 	if pool.is_empty(): return {"sekil": "cizgi", "boy": M["telegraphLength"], "en": M["telegraphWidth"], "sure": M["telegraphTime"], "atil": M["lungeDistance"]}
@@ -268,6 +270,12 @@ func hazard(frac: float) -> Array:
 	var d := maxf(1.0, EdinCombat.jround(player["maxHp"] * frac * maxf(0.2, 1.0 + pw.e("alinan")))); player["hp"] = maxf(0.0, player["hp"] - d)
 	var ev := [{"type": "hit", "by": "enemy", "move": "heavy", "result": "normal", "dmg": d, "key": ks[0], "ortam": true}]; _check_player(ks[0], ev); return ev
 
+## Ortam vuruşu canavara (Fırtına Çağı'nın yıldırımı)
+func hazard_foe(key: String, frac: float) -> Array:
+	if player == null or not foes.has(key) or foes[key]["done"]: return []
+	var e: Dictionary = foes[key]["e"]; var d := maxf(1.0, EdinCombat.jround(float(e["maxHp"]) * frac)); e["hp"] = maxf(0.0, float(e["hp"]) - d)
+	var ev := [{"type": "power", "id": "yildirim", "dmg": d, "key": key}]; _after(key, ev); return ev
+
 func frozen(key: String) -> bool: return foes.has(key) and time < float(foes[key]["stunned_until"])
 
 ## Durum etkileri her secondsPerTurn saniyede bir işler (v2 tur sonu; oyuncu için tek kez).
@@ -319,6 +327,7 @@ func _after(key: String, events: Array) -> void:
 		var deep: bool = b["monster"].get("inis", false)
 		var res := EdinDescent.kill(R, save, b, inis_rule) if deep else fr.finish(save, b, zone_id, rng)
 		res["key"] = key
+		if not deep: res["muhur"] = EdinAge.on_win(R, save, b["monster"], res)
 		if not deep: res["kan"] = EdinFeud.on_win(R, save, zone_id, b["monster"]); res["hafta"] = EdinScribe.weekly_win(R, save, b["monster"])
 		res["gear"] = EdinGear.roll_drop(R, save, b["monster"], rng) if save.has("gear") and not (deep and b["monster"]["sinif"] == "") else null   # Adım 4: ganimet (kayda sahne ekler)
 		results.append(res)

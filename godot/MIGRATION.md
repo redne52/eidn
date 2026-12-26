@@ -86,3 +86,11 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Olaylar:** sahne `main.scribe(tur, hedef)` ile bildirir (av, kacin, zincir, nefes, topla, kat, patron).
 - Düzeltme: hedefteki canavar savaştan çıkınca dövüşülen en yakın canavar hedef olur.
 - `combat.gd` / `combat.js`, öz kaybı ve düşme kuralları değişmedi. Kanıt: `tools/kan_sim.gd`, `tests/test_feud.gd`.
+
+## Aşama 5 (0.8): Tufan ve Çağlar, Kapı Şehri
+- **Çağlar** (`rules.json` → `cag`, `core/age.gd`): Ušumgallu yenilince Son Kapı tufanı başlatır. Ejderha, eşya, levhalar, çekirdekler ve şehir kalır; patronlar uyanır, sandıklar dolar. Dört çağ sırayla döner: Kuraklık (nehir çekilir, batık mezar açılır), Kan Ayı (kalabalık sürüler), Fırtına (yıldırım dostu düşmanı vurur), Karanlık. Üç bekçinin mührü (`save.cag.muhur`) sonraki çağı açar. Güç `guc.enCokCag`'dan sonra artmaz. Yedi Kat çağdan etkilenmez.
+- **Bekçilerin çağ saldırıları:** `field.patterns` içinde `cag` alanı (kaçıncı çağdan sonra), yeni biçim `kollar` (gövdeden yayılan şeritler) ve `devam` (ardından gelen ikinci saldırı). Çağ 0'da hiçbiri seçilmez.
+- **Görünüş:** `data/caglar.json` + `world/cag_view.gd` bölgenin kendi ışığını çağın rengine çeker. Kuru yatağın yürüme ızgarası `data/<bölge>/kurak.bin` (`tools/art/bake_*.py` yazar). Yıldırım `world/yildirim.gd` Yedi Kat ile ortaktır.
+- **Kapı Şehri** (`rules.json` → `sehir`, `core/city.gd`, `world/sehir.gd`): Laḫmu'dan sonra kapı avlusunun dört harabesi üçer seviye kurulur; 2. ve 3. seviye 1. ve 2. çağı ister. Kalıcı hasar ve can `core/etki.gd` üzerinden girer. Modeller `tools/art/make_sehir.py`.
+- **Kayıt:** `save.cag = {n, muhur}` ve `save.sehir = {yapi, hasat, takas}`; eski kayıtta yoksa çağ 0 ve boş şehirdir, savaş eskisiyle aynıdır. `combat.gd` / `combat.js` değişmedi.
+- Kanıt: `tools/cag_sim.gd`, `tests/test_age.gd` (`run_tests.gd -- cag` sahne bölümü).

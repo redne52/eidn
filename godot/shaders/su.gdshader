@@ -8,10 +8,12 @@ uniform float bas = -180.0;
 uniform vec3 sig : source_color = vec3(0.30, 0.56, 0.52);
 uniform vec3 derin : source_color = vec3(0.02, 0.17, 0.27);
 uniform vec3 gok : source_color = vec3(0.98, 0.72, 0.50);
+uniform float alcak = 0.0;     // eksi: yükselen su (tufan), 0..1 = 0..3 m
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	float d = texture(arazi_n, (wp.xz - bas) / alan).b;    // 0..1 = 0..3 m
+	float d = texture(arazi_n, (wp.xz - bas) / alan).b - alcak;    // 0..1 = 0..3 m
+	if (d <= 0.0) discard;
 	vec2 a = wp.xz * 0.055 + vec2(0.004, 0.035) * TIME;
 	vec2 b = wp.xz * 0.12 + vec2(-0.012, 0.05) * TIME;
 	vec3 t1 = texture(su, a).rgb; vec3 t2 = texture(su, b + (t1.rg - 0.5) * 0.12).rgb;
