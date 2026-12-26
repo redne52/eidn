@@ -108,5 +108,32 @@ static func run(R: Dictionary, check: Callable) -> int:
 	check.call(w1 >= 190, "denge: tek Başmu zaferi %d/200 (≥ %%95)" % w1)
 	check.call(w3 >= 120 and w3 <= 184, "denge: 3'lü sürü zaferi %d/200 (%%60–92)" % w3)
 	check.call(dmax < 40.0, "denge: hiçbir savaş takılmaz (en uzun %.1f sn)" % dmax)
+	# 9) patronda kaçınma sonucu belirler (yeşil takım, 3 iksir): hiç kaçınmayan en az yarısında yenilir, %60 kaçınan çoğunu kazanır
+	for id in ["basmu_ana", "lahmu", "uridimmu_reisi", "anzu", "mushussu_kralice", "usumgallu"]:
+		var lv := int(bot.boss(id)["level"]); var w0 := 0; var w6 := 0; var top := 0.0
+		for i in 40:
+			w0 += int(bot.fight_boss(lv, id, 0.0, 6000 + i, "yesil", 3)["win"]); w6 += int(bot.fight_boss(lv, id, 0.6, 7000 + i, "yesil", 3)["win"])
+			for it in ["heavy", "finisher"]:   # dolu candan tek vuruşta ölünmez (kritik ve tam puanlı bitirici dahil)
+				var fx := EdinField.new(R, bot.new_save(lv, "yesil"), "kiyi", EdinRng.new(8000 + i)); fx.engage("b", bot.boss(id)); fx.foes["b"]["e"]["points"] = int(R["combat2"]["enemy"]["finisherAt"]["guardian"])
+				var full: float = fx.player["hp"]; for ev in fx.enemy_strike("b", it, true): if ev["type"] == "hit" and ev["by"] == "enemy": top = maxf(top, float(ev["dmg"]) / full)
+		check.call(w0 <= (20 if bot.boss(id)["isGuardian"] else 26) and w6 >= 26 and w6 - w0 >= 12, "%s: kaçınma sonucu değiştirir (%%0: %d/40, %%60: %d/40)" % [id, w0, w6])
+		check.call(top < 0.8, "%s: dolu candan tek vuruşta öldürmez (en sert %%%d)" % [id, roundi(top * 100)])
+		print("    %s: kaçınma yok %d/40, %%60 %d/40, en sert vuruş canın %%%d'i" % [id, w0, w6, roundi(top * 100)])
+	var fq := EdinField.new(R, bot.new_save(5), "kiyi", EdinRng.new(3)); fq.engage("b", bot.boss("lahmu")); var a0: float = fq.foes["b"]["e"]["stats"]["atk"]
+	fq.enemy_strike("b", "heavy", true); check.call(fq.foes["b"]["e"]["stats"]["atk"] == a0, "uyarılı vuruştan sonra patronun saldırısı eski değerine döner")
+	# merhamet: art arda yenilgide uyarılı vuruş hafifler, patron yenilince sıfırlanır; kayıt JSON'dan dönünce de sayılır
+	var ms := bot.new_save(5); var mb := bot.boss("lahmu"); var fm := EdinField.new(R, ms, "kiyi", EdinRng.new(3)); var g0 := fm._warned_mult(mb, "heavy")
+	for i in 2: fm._count_loss(mb, true)
+	check.call(fm._warned_mult(mb, "heavy") == g0, "ilk iki yenilgide patron değişmez")
+	fm._count_loss(mb, true); check.call(fm._warned_mult(mb, "heavy") < g0, "üçüncü yenilgiden sonra uyarılı vuruş hafifler")
+	fm.save = JSON.parse_string(JSON.stringify(ms)); for i in 30: fm._count_loss(mb, true)
+	check.call(fm._warned_mult(mb, "heavy") == 1.0, "hafifleme eski düzeyin altına inmez"); fm._count_loss(mb, false); check.call(fm._warned_mult(mb, "heavy") == g0, "patron yenilince sayaç sıfırlanır")
+	# 10) zincir ipucu: tamamlayacak hamle tam, ara hamle yarım parlar; pencere kapanınca söner
+	var fh := EdinField.new(R, _save(R, 10), "kiyi", EdinRng.new(4)); check.call(fh.chain_hint().is_empty(), "savaş dışında zincir ipucu yok")
+	fh.engage("m", {"typeId": "basmu", "level": 4, "isGuardian": false, "rare": false}); fh.foes["m"]["e"]["hp"] = 9999.0; fh.player_attack("m", "heavy")
+	check.call(float(fh.chain_hint().get("quick", 0.0)) == 1.0, "ağırdan sonra hızlı parlar (Kor Pençe)")
+	fh.player["history"] = ["quick", "quick"]; check.call(float(fh.chain_hint().get("heavy", 0.0)) == 1.0, "iki hızlıdan sonra ağır parlar (Alev Sağanağı)")
+	fh.player["history"] = ["quick"]; check.call(fh.chain_hint().values().all(func(v): return v < 1.0) and not fh.chain_hint().is_empty(), "zincir ortasında yarım parlar")
+	fh.time += float(R["field"]["player"]["chainWindowSec"]) + 0.1; check.call(fh.chain_hint().is_empty(), "zincir penceresi kapanınca ipucu söner")
 	print("  ✓ saha savaşı: v2 eşitliği (%d vuruş), ödül, ölüm, karşı saldırı, zehir, nefes; bot: tek %d/200, sürü %d/200" % [n, w1, w3])
 	return n

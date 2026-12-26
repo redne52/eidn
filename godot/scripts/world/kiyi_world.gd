@@ -27,6 +27,8 @@ var _t := 0.0
 const TALL := {"zigurat": [23.5, 24.0], "ev": [3.9, 4.2], "harabe_a": [4.0, 3.0], "harabe_c": [4.0, 3.4], "ruh_kapisi": [6.6, 13.0], "lamassu": [3.8, 10.0], "magara": [3.6, 5.0], "kule": [4.2, 13.0], "yurt": [3.2, 3.8], "yuva": [5.6, 3.0], "istar_kapisi": [9.0, 15.0], "mavi_duvar": [4.1, 5.5], "kiskanu": [2.0, 9.0], "son_kapi": [6.0, 12.0], "raf": [2.0, 3.6]}
 const BIG := ["zigurat", "ruh_kapisi", "lamassu", "kule", "istar_kapisi", "kiskanu", "son_kapi", "yuva"]
 
+func line_color(foe := false) -> Color: var c: Array = V["kontur_hedef" if foe else "kontur"]; return Color(c[0], c[1], c[2])
+
 static func zone_view(id: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/bolgeler.json"))[id]
 
 func load_data() -> void:

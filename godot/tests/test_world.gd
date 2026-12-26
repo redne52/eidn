@@ -86,6 +86,7 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 	check.call(pl["hp"] > 1.0 and EdinCamp.belt_count(m.save, "can_iksiri") == 0 and m.field_ctl.field.use_item("can_iksiri").is_empty(), "savaşta iksir can verir, kemerden bir kez düşer")
 	_gate_and_camera(m, R, check)
 	fight_ends(m, R, check)
+	fight_view(m, R, check)
 	print("SAVE_OUT=" + ProjectSettings.globalize_path(sp)); m.queue_free(); await tree.process_frame
 	print("  ✓ Kıyı dünyası: yürünebilirlik, toplama, kamp, dükkân, sandık, tablet, görev, dönüş")
 
@@ -158,4 +159,22 @@ static func fight_ends(m, R: Dictionary, check: Callable) -> void:
 	check.call(not c.in_fight() and float(m.save["creature"]["hp"]) >= m.fr.max_hp(m.save), "kapıda savaş kapanır ve can dolu kalır")
 	reset.call(); c.engage(e); pl.global_position = m.spawn_point(); e.global_position = m.spawn_point() + Vector3(4, 0, 0); c._process(dt); check.call(not c.in_fight(), "kapının çevresi güvenlidir")
 	reset.call(); for x in m.enemies: x.kill()
+	m.save.merge(disk, true); m.persist()
+
+## Savaş ekranı: görev kartı ve yer haberleri çekilir, hedef ayrı renkte çizgilenir, zincir düğmesi parlar
+static func fight_view(m, _R: Dictionary, check: Callable) -> void:
+	var c = m.field_ctl; var ex = m.explore; var e = null; var disk: Dictionary = m.save.duplicate(true)
+	for x in m.enemies: if not x.boss and e == null: e = x
+	c.break_off(); e.alive = true; e.visible = true; e.state = "idle"; e.global_position = e.home; m.player.global_position = m.world.resolve(e.home + Vector3(1.8, 0, 0), 0.6)
+	if m.title: m.title.queue_free(); m.title = null
+	ex._news.clear(); ex._news_left = 0.0; e.next_attack = INF
+	c.engage(e); e.next_attack = INF; c.target = e; c.field.player_attack(e.key, "heavy"); e.model.visible = true; c._update_hud()
+	check.call(e.model._line_col == m.world.line_color(true) and m.player.get_node("Model")._line_col == m.world.line_color(), "hedef ve ejderha ayrı renkte çizgilenir")
+	check.call(e.bar_on_top and not e.bar_fg.visible, "hedefin canı yalnız ekranın üstünde görünür")
+	check.call(c.btn["quick"].glow > 0.4, "zinciri tamamlayacak düğme parlar")
+	ex.news("Yer", "deneme", Color.WHITE); check.call(ex._news.size() == 1, "yer haberi savaşta bekler")
+	for i in 10: ex._process(0.1)
+	check.call(not ex.q_box.visible, "görev kartı savaşta çekilir")
+	c.break_off(); for i in 10: ex._process(0.1)
+	c._update_hud(); check.call(ex._news.is_empty() and ex.q_box.visible and not e.bar_on_top, "savaş bitince haber gösterilir, görev kartı döner")
 	m.save.merge(disk, true); m.persist()

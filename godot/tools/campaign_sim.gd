@@ -27,6 +27,8 @@ func _initialize() -> void:
 						if it != null: EdinGear.add_item(R, s, it); _wear(R, s)
 				else: deaths += 1; t += 25.0
 				if boss or not r["win"] or fights % 4 == 0 or float(s["creature"]["hp"]) < fr.max_hp(s) * 0.45: fr.arrive_at_gate(s); t += 20.0
+				if not r["win"]:   # yenilgiden sonra parası yettikçe takımını onartır
+					for it in EdinGear.equipped_items(s): EdinGear.repair(R, s, it["uid"])
 				_wear(R, s)
 			line += "%s: %4.0f dk, %3d av, %d yenilgi, bekçi denemesi %d, sv %d | " % [z["id"], (t - t0) / 60.0, fights, deaths, boss_try, int(s["creature"]["level"])]
 			if not queue.is_empty(): line += "BİTMEDİ " + str(queue); break

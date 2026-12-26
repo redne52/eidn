@@ -12,6 +12,7 @@ var items := []              # {kind, id, pos, r, node?, type?}
 var near = null              # en yakın etkileşim
 var action := {}             # süren eylem: {type, left, total, it/id}
 var quest_pos := Vector3.INF
+var q_box: Control
 var last_heal := -99.0
 var returning := -1.0        # kapıya dönüş büyüsü: kalan sn
 var hud: Control
@@ -118,6 +119,8 @@ func _process(dt: float) -> void:
 	marker.visible = quest_pos != Vector3.INF and player.global_position.distance_to(quest_pos) > 5.0 and main.title == null and not fighting
 	if marker.visible: marker.global_position = quest_pos + Vector3(0, 3.6 + sin(Time.get_ticks_msec() * 0.003) * 0.2, 0)
 	_heal_state(fighting, threat)
+	q_box.modulate.a = move_toward(q_box.modulate.a, 0.0 if fighting else 1.0, dt * 4.0); q_box.visible = q_box.modulate.a > 0.01   # savaşta görev kartı çekilir
+	var pa := 0.0 if fighting and not _news_boss else 1.0; place.self_modulate.a = move_toward(place.self_modulate.a, pa, dt * 5.0); place_sub.self_modulate.a = place.self_modulate.a
 
 func _scan(fighting: bool) -> void:
 	near = null
@@ -287,17 +290,21 @@ func _discover() -> void:
 		if Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length() < float(W["discoverRadius"]):
 			k.append(pk); show_place(String(p["name"]).split(" — ")[0].replace(" (gizli)", ""), "Yeni yer keşfedildi"); main.sfx("kesif"); _quest_check()
 
-func show_place(t: String, sub: String) -> void:
-	news(t, sub, EdinUi.ALTIN)
+func show_place(t: String, sub: String, urgent := false) -> void:
+	news(t, sub, EdinUi.ALTIN, urgent)
 
 ## Büyük bildirimler üst üste binmez: sırayla gösterilir
-func news(t: String, sub: String, col: Color) -> void:
-	_news.append([t, sub, col]); if _news_left <= 0.0: _step_news(0.0)
+var _news_boss := false   # ekrandaki haber savaşta da görünür (patronun adı)
+func news(t: String, sub: String, col: Color, urgent := false) -> void:
+	if urgent: _news.push_front([t, sub, col, true]); _news_left = 0.0
+	else: _news.append([t, sub, col, false])
+	if _news_left <= 0.0: _step_news(0.0)
 
 func _step_news(dt: float) -> void:
 	_news_left -= dt
 	if _news_left > 0.0 or _news.is_empty(): return
-	var n: Array = _news.pop_front(); _news_left = 3.4 if _news.size() < 2 else 2.6
+	if not _news[0][3] and main.field_ctl and main.field_ctl.in_fight(): _news_boss = false; return   # yer ve görev haberleri savaşın bitmesini bekler
+	var n: Array = _news.pop_front(); _news_boss = n[3]; _news_left = 3.4 if _news.size() < 2 else 2.6
 	place.text = EdinUi.title_text(n[0]); place.add_theme_color_override("font_color", n[2]); place_sub.text = n[1]
 	for l in [place, place_sub]:
 		l.modulate.a = 0.0; var tw: Tween = l.create_tween(); tw.tween_property(l, "modulate:a", 1.0, 0.5); tw.tween_interval(2.4); tw.tween_property(l, "modulate:a", 0.0, 0.9)
@@ -350,7 +357,7 @@ func _quest_text(q: Dictionary, id: String) -> void:
 func _build_hud() -> void:
 	hud = Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; main.get_node("HUD").add_child(hud)
 	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", EdinUi.panel("panel_ince", 0.72, 12)); box.position = Vector2(18, 128); box.custom_minimum_size = Vector2(296, 0); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(box)
-	tracker = VBoxContainer.new(); tracker.add_theme_constant_override("separation", 1); tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(tracker)
+	q_box = box; tracker = VBoxContainer.new(); tracker.add_theme_constant_override("separation", 1); tracker.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(tracker)
 	q_title = EdinUi.label("", 17, EdinUi.ALTIN, true); tracker.add_child(q_title); q_text = EdinUi.label("", 17); q_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; q_text.custom_minimum_size.x = 272; tracker.add_child(q_text)
 	mini_map = Control.new(); mini_map.set_script(load("res://scripts/world/minimap.gd")); mini_map.anchor_left = 1.0; mini_map.anchor_right = 1.0; mini_map.offset_left = -186; mini_map.offset_right = -22; mini_map.offset_top = 20; mini_map.offset_bottom = 184; hud.add_child(mini_map); mini_map.setup(main, false)
 	purse = EdinUi.label("", 18, EdinUi.KREM); purse.anchor_left = 1.0; purse.anchor_right = 1.0; purse.offset_left = -300; purse.offset_right = -22; purse.offset_top = 192; purse.offset_bottom = 218; purse.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hud.add_child(purse)

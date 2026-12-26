@@ -72,7 +72,21 @@ func flash(col: Color, strength := 0.75, dur := 0.16, rim := 0.6) -> void:
 	if _flash_tw: _flash_tw.kill()
 	_flash_tw = create_tween()
 	_flash_tw.tween_method(func(k: float): _over.set_shader_parameter("guc", strength * k); _over.set_shader_parameter("kenar", rim * k), 1.0, 0.0, dur)
-	_flash_tw.tween_callback(func(): for m in _meshes: if is_instance_valid(m): m.material_overlay = null)
+	_over.next_pass = _line
+	_flash_tw.tween_callback(func(): for m in _meshes: if is_instance_valid(m): m.material_overlay = _line)
+
+## Kontur: siluet zeminden ayrılsın diye bölgeye göre koyu ya da açık çizgi; savaş hedefinde turuncu. Saydam renk kapatır.
+var _line: ShaderMaterial
+var _line_col := Color(0, 0, 0, 0)
+func outline(col: Color, bold := false) -> void:
+	if col == _line_col: return
+	_line_col = col
+	if col.a < 0.01: _line = null
+	else:
+		if _line == null: _line = EdinMaterials.shader_mat("kontur")
+		_line.set_shader_parameter("renk", col); _line.set_shader_parameter("kalin", 0.0026 if bold else 0.0017)
+	if _over: _over.next_pass = _line
+	for m in _meshes: if is_instance_valid(m) and (_over == null or m.material_overlay != _over): m.material_overlay = _line
 
 ## Dönüşte yana yatma (yalnız ejderha; canavar animatörü gövdeyi kendisi taşır)
 func lean(turn: float, dt: float) -> void: _lean = lerpf(_lean, clampf(turn, -0.8, 0.8) * -0.28, minf(1.0, dt * 6.0))
@@ -142,11 +156,13 @@ func act(action: String) -> void:
 	if rig and rig.get("node") == null:   # ejderha: iskelet eylemine gövde hamlesi eklenir
 		match action:
 			"quick": _side = -_side; _thrust(0.6, 0.0, 0.26, 0.10, 0.2, 0.42 * _side)
+			"quick3": _side = -_side; _thrust(1.0, 0.22, 0.38, 0.11, 0.26, 0.75 * _side)
 			"heavy": _thrust(-0.35, 0.35, -0.3, 0.3, 0.12); _body_tw.chain().tween_callback(func(): _thrust(1.0, 0.0, 0.42, 0.09, 0.3))
 			"finisher": _thrust(-0.2, 0.3, -0.3, 0.35, 0.2)
 			"hit": _thrust(-0.2, 0.0, -0.14, 0.05, 0.2)
 			"hit_heavy": _thrust(-0.45, 0.0, -0.3, 0.06, 0.32)
 			"dodge": _thrust(0.0, 0.35, 0.3, 0.1, 0.16)
+	if action == "quick3": action = "quick"   # serinin üçüncü vuruşu: aynı ısırık, daha uzun hamle
 	if rig: rig.act(action)
 	elif action in ["quick", "heavy", "finisher"]: play_anim("attack")
 	elif action.begins_with("hit"): play_anim("hit")
