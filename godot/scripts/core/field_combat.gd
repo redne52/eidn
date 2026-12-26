@@ -20,10 +20,18 @@ var last_hit_t := -99.0
 var _tick_acc := 0.0
 var _dummy := {"hp": 0.0, "statuses": [], "guarding": false}
 var dead := false
+var pw: EdinPowers         # Efsanevi/Mistik eşya güçleri
+var near := Callable()     # (anahtar, yarıçap) -> yakındaki savaşan canavarların anahtarları; sahne verir, yoksa hepsi yakın sayılır
 
 func _init(rules: Dictionary, save_dict: Dictionary, zone: String, r: EdinRng) -> void:
 	R = rules; F = rules["field"]; save = save_dict; zone_id = zone; rng = r
-	cb = EdinCombat.new(rules); fr = EdinFightResult.new(rules)
+	cb = EdinCombat.new(rules); fr = EdinFightResult.new(rules); pw = EdinPowers.new(self)
+
+## Bu canavarın yakınındaki, savaşta olan diğer canavarlar
+func near_keys(key: String, radius: float) -> Array:
+	return engaged_keys().filter(func(k): return k != key and (not near.is_valid() or near.call(key, k, radius)))
+
+func breath_range() -> float: return float(F["player"]["breathRange"]) * pw.breath_range_mult()
 
 # ---------------------------------------------------------------- çatışma
 func _make_player() -> Dictionary:
@@ -38,7 +46,7 @@ func _make_player() -> Dictionary:
 ## Canavarı savaşa katar (fight_result.start ile aynı kurulum; oyuncu dövüşçüsü ortak). monster: {typeId, level, rare?, pos?}
 func engage(key: String, monster: Dictionary) -> Dictionary:
 	if foes.has(key) and not foes[key]["done"]: return foes[key]["b"]   # biten savaşın kaydı yeniden kullanılmaz (yeniden doğan canavar)
-	if player == null: player = _make_player(); dead = false
+	if player == null: player = _make_player(); dead = false; pw.refresh()
 	var tutorial: bool = not save["flags"].get("firstFightDone", false)
 	var mods := {"hp": float(params(monster)["hpMult"])}
 	if tier(monster) != "monster":   # bekçi/ara patron: make_combatant ek çarpanları türün kendi çarpanlarının YERİNE yazar, bu yüzden burada birleştirilir
@@ -109,7 +117,7 @@ func player_attack(key: String, move: String) -> Array:
 	var f: Dictionary = foes[key]; var b: Dictionary = f["b"]; var e: Dictionary = f["e"]
 	b["turn"] = _turn_of(f)
 	if time - last_hit_t > float(F["player"]["chainWindowSec"]): player["history"] = []
-	last_hit_t = time
+	last_hit_t = time; var hp0: float = e["hp"]; var pm := pw.out_mult(e, false, move if time > f["counter_until"] else "")
 	if time <= f["counter_until"]:
 		f["counter_until"] = -1.0
 		var cn: Dictionary = R["combat2"]["counter"]
@@ -121,7 +129,8 @@ func player_attack(key: String, move: String) -> Array:
 			events.append({"type": "status", "on": "enemy", "status": "sersem", "turns": R["statusEffects"]["sersem"]["turns"]})
 	else:
 		cb._do_move(b, player, move, events)
-	_tag(events, key)
+	EdinPowers.scale(events, "player", e, hp0, pm); pw.after_attack(key, move, events)
+	_tag(events, key); _after_others(key, events)
 	_after(key, events)
 	return events
 
@@ -161,25 +170,31 @@ func player_breath(main_key: String, others: Array) -> Array:
 	var fe: Dictionary = fin.get("effect", {}) if fin.get("effect") else {}
 	var k: Dictionary = R["combat2"]
 	var mult: float = k["finisherBase"] + (k["finisherPerPoint"] + (fe.get("perPointBonus", 0) if fe.get("perPointBonus") else 0)) * pts
-	cb._do_finisher(b, player, events)
-	_tag(events, main_key)
+	var hp0: float = f["e"]["hp"]; var pm := pw.out_mult(f["e"], true)
+	cb._do_finisher(b, player, events); EdinPowers.scale(events, "player", f["e"], hp0, pm)
+	pw.after_breath(events); _tag(events, main_key)
 	last_hit_t = time
 	_after(main_key, events)
 	for ok in others:
 		if ok == main_key or not foes.has(ok) or foes[ok]["done"]: continue
 		var f2: Dictionary = foes[ok]; var b2: Dictionary = f2["b"]
 		b2["turn"] = _turn_of(f2)
-		var ev2 := []
+		var ev2 := []; var hp2: float = f2["e"]["hp"]; var pm2 := pw.out_mult(f2["e"], true)
 		cb._strike(b2, player, f2["e"], {"move": "finisher", "mult": mult * float(F["player"]["breathSplashMult"]), "undodgeable": true,
 			"forceCrit": bool(fe.get("critAtMax", false) and pts >= k["maxPoints"]), "name": fin["name"]}, ev2)
+		EdinPowers.scale(ev2, "player", f2["e"], hp2, pm2)
 		_tag(ev2, ok)
 		_after(ok, ev2)
 		events.append_array(ev2)
 	return events
 
 ## Oyuncu telgraflı saldırıdan zamanında kaçındı: o canavara karşı saldırı penceresi açılır.
-func dodged_telegraph(key: String) -> void:
-	if foes.has(key): foes[key]["counter_until"] = time + float(F["player"]["counterWindowSec"])
+func dodged_telegraph(key: String) -> Array:
+	var events := []
+	if not foes.has(key) or foes[key]["done"] or player == null: return events
+	foes[key]["counter_until"] = time + float(F["player"]["counterWindowSec"])
+	pw.on_dodge(key, events); _tag(events, key); _after(key, events)
+	return events
 
 # ---------------------------------------------------------------- canavar eylemleri
 ## Canavarın sıradaki saldırısı (v2 _plan_enemy ile aynı kurallar): "quick", "heavy" (telgraflı) ya da "finisher" (telgraflı)
@@ -229,11 +244,12 @@ func enemy_strike(key: String, intent: String, hit: bool) -> Array:
 		return events
 	# yerde uyarı veren saldırıdan kaçılmadıysa patron daha sert vurur (field.guardian/miniboss: telegraphAtkMult, bitiricide finisherAtkMult). v2 formülü
 	# aynı kalır; yalnız bu vuruş süresince saldırı özelliği çarpılır.
-	var atk: float = e["stats"]["atk"]
+	var atk: float = e["stats"]["atk"]; var hp0: float = player["hp"]; var tm := pw.taken_mult()
 	if intent != "quick": e["stats"]["atk"] = atk * _warned_mult(b["monster"], intent)
 	if intent == "finisher" and e["points"] >= 1: cb._do_finisher(b, e, events)
 	else: cb._do_move(b, e, "heavy" if intent == "heavy" else "quick", events)
 	e["stats"]["atk"] = atk
+	EdinPowers.scale(events, "enemy", player, hp0, tm); pw.after_taken(key, events)
 	_tag(events, key)
 	_after(key, events)
 	return events
@@ -253,8 +269,7 @@ func tick(dt: float) -> Array:
 		var first: Dictionary = foes[keys[0]]
 		var pev := []
 		cb._end_of_turn({"turn": _turn_of(first), "player": player, "enemy": _dummy}, pev)
-		_tag(pev, keys[0]); events.append_array(pev)
-		_check_player(keys[0])          # oyuncu zehirden ölebilir: savaş burada biter
+		_check_player(keys[0], pev); _tag(pev, keys[0]); events.append_array(pev)          # oyuncu zehirden ölebilir: savaş burada biter
 		if player == null: break
 		for key in keys:
 			if player == null or not foes.has(key): break   # ölüm ya da son canavar: liste kapandı
@@ -262,7 +277,7 @@ func tick(dt: float) -> Array:
 			var fev := []
 			cb._end_of_turn({"turn": _turn_of(f), "player": _dummy, "enemy": f["e"]}, fev)
 			_tag(fev, key); events.append_array(fev)
-			_after(key, [])
+			var kev := []; _after(key, kev); events.append_array(kev.filter(func(x): return x["type"] == "power"))
 	return events
 
 static func _tag(events: Array, key: String) -> void:
@@ -271,11 +286,17 @@ static func _tag(events: Array, key: String) -> void:
 # ---------------------------------------------------------------- sonuç
 var results := []   # tamamlanan savaşların fight_result sonuçları (sahne okur ve boşaltır)
 
+## Gücün hedef dışında vurduğu canavarlar (kapı pençesi)
+func _after_others(key: String, events: Array) -> void:
+	var ks := {}
+	for ev in events: if ev["type"] == "power" and ev.has("dmg") and ev["key"] != key: ks[ev["key"]] = true
+	for k in ks: if foes.has(k): _after(k, events)
+
 func _after(key: String, events: Array) -> void:
 	var f: Dictionary = foes[key]
 	if f["done"]: return
 	if f["e"]["hp"] <= 0:
-		f["done"] = true
+		f["done"] = true; pw.on_kill(key, events)
 		var b: Dictionary = f["b"]
 		b["over"] = true; b["winner"] = "player"
 		events.append({"type": "end", "winner": "player", "key": key}); _count_loss(b["monster"], false)
@@ -285,10 +306,11 @@ func _after(key: String, events: Array) -> void:
 		results.append(res)
 		_maybe_close()
 		return
-	_check_player(key)
+	_check_player(key, events)
 
-func _check_player(key: String) -> void:
+func _check_player(key: String, events: Array) -> void:
 	if player == null or player["hp"] > 0 or dead: return
+	if pw.revive(events): return
 	dead = true
 	var b: Dictionary = foes[key]["b"]
 	b["over"] = true; b["winner"] = "enemy"; _count_loss(b["monster"], true)

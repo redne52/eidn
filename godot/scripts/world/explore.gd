@@ -273,6 +273,7 @@ func _open_chest(it: Dictionary) -> void:
 	if it["node"] and it["node"].has_node("Parilti"): it["node"].get_node("Parilti").queue_free()
 	EdinFx.burst(main, it["pos"] + Vector3(0, 0.8, 0), "parlama", 40, 1.4, [Color.WHITE, col, Color(col, 0)], 0.25, 1.5, 4.5, -2.0, true, Vector3.UP, 40.0); EdinFx.ring(main, it["pos"], Color(col, 0.8), 0.5, 4.0, 0.7)
 	say("%s   +%d şekel%s" % [EdinGear.display_name(r["item"]), r["sekel"], "   Mühür anahtarı!" if r["key"] else ""], col, 4.0)
+	if EdinGear.has_power(r["item"]): main.sfx("mistik"); main.field_ctl.tell_power(r["item"])
 	main.persist(); main._refresh_hud(); _quest_check()
 
 func _read_tablet(it: Dictionary) -> void:

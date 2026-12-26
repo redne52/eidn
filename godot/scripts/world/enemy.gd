@@ -196,7 +196,7 @@ func _resolve(ctl, now: float) -> void:
 		if visible: EdinFx.strike(get_parent(), p, body); if boss or p["p"].has("tur"): ctl.on_strike(self, p)
 	var events: Array = ctl.field.enemy_strike(key, p["intent"], hit)
 	if not hit and p["tele"] and ctl.dodged_since(p["start"]):
-		ctl.field.dodged_telegraph(key)
+		events.append_array(ctl.field.dodged_telegraph(key))
 		ctl.on_counter_window(self)
 	ctl.on_events(events, self)
 	pending = {}

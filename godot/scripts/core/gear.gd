@@ -34,7 +34,7 @@ static func _r1(v: float) -> float: return round(v * 10.0) / 10.0
 
 # ---------------------------------------------------------------- eşya üretimi
 ## Yeni eşya. set_id "" ise set parçası değil.
-static func make_item(R: Dictionary, save: Dictionary, base_id: String, level: int, quality: String, rng: EdinRng, set_id := "") -> Dictionary:
+static func make_item(R: Dictionary, save: Dictionary, base_id: String, level: int, quality: String, rng: EdinRng, set_id := "", power := "") -> Dictionary:
 	var gg := G(R)
 	var base: Dictionary = gg["bases"][base_id]
 	var slot: String = base["slot"]
@@ -52,8 +52,78 @@ static func make_item(R: Dictionary, save: Dictionary, base_id: String, level: i
 	var name: String = base["name"]
 	if set_id != "": name = "%s %s" % [gg["sets"][set_id]["name"], gg["slots"][slot]["noun"]]
 	var dur := int(gg["durability"]["max"])
-	return {"uid": uid, "base": base_id, "name": name, "slot": slot, "level": level, "quality": quality,
+	var it := {"uid": uid, "base": base_id, "name": name, "slot": slot, "level": level, "quality": quality,
 		"set": set_id, "main": main, "affixes": affixes, "plus": 0, "dur": dur, "durMax": dur}
+	if power != "":
+		it["guc"] = power
+		if gg["powers"][power].has("boss"): it["name"] = gg["powers"][power]["name"]
+	elif quality in POWER_QUALITIES: it["guc"] = _pool_power(R, slot, rng.int_range(0, 9999))
+	return it
+
+# ---------------------------------------------------------------- güçler (Efsanevi, Mistik)
+const POWER_QUALITIES := ["altin", "kizil"]
+
+## Yuvaya uyan ortak güçlerden biri
+static func _pool_power(R: Dictionary, slot: String, pick: int) -> String:
+	var l := []; var P: Dictionary = G(R)["powers"]
+	for id in P: if P[id] is Dictionary and slot in P[id].get("slots", []): l.append(id)
+	return l[pick % l.size()]
+
+static func has_power(it) -> bool: return it != null and String(it.get("guc", "")) != ""
+
+## Çalışan güçler: takılı, sağlam eşyalardan yuva sırasıyla en çok maxPowers tane (aynı güç bir kez)
+static func active_powers(R: Dictionary, save: Dictionary) -> Array:
+	var out := []
+	if not save.has("gear"): return out
+	var eq: Dictionary = save["gear"]["equipped"]
+	for slot in G(R)["slots"]:
+		if out.size() >= int(G(R)["maxPowers"]): break
+		var it = find(save, eq[slot]) if eq.has(slot) else null
+		if has_power(it) and int(it["dur"]) > 0 and G(R)["powers"].has(it["guc"]) and not it["guc"] in out: out.append(it["guc"])
+	return out
+
+## slot dışında takılı güçlü eşyalar
+static func _powered_elsewhere(save: Dictionary, slot: String) -> Array:
+	return equipped_items(save).filter(func(x): return has_power(x) and x["slot"] != slot)
+
+## Eski kayıtlardaki Efsanevi/Mitik eşyalar da güç kazanır (kimliğinden belirlenir; tekrar çağrılması zararsız)
+static func upgrade_saved(R: Dictionary, save: Dictionary) -> void:
+	for it in ensure(save)["items"]:
+		if it["quality"] in POWER_QUALITIES and not has_power(it): it["guc"] = _pool_power(R, it["slot"], int(String(it["uid"]).substr(1)))
+
+## Kapıya dönüş: İnanna'nın hakkı yenilenir
+static func rest(save: Dictionary) -> void:
+	if save.get("gear") is Dictionary: save["gear"].erase("inannaUsed")
+
+## Patronun Mistik eşyası (null: bu kez düşmedi). Her boş yenişte şans artar, guarantee. yenişte kesin düşer.
+static func roll_mythic(R: Dictionary, save: Dictionary, monster: Dictionary, rng: EdinRng) -> Variant:
+	var boss: String = monster.get("miniId", monster["typeId"]); var P: Dictionary = G(R)["powers"]; var id := ""
+	for k in P: if P[k] is Dictionary and P[k].get("boss", "") == boss: id = k
+	if id == "": return null
+	var M: Dictionary = G(R)["mythic"]; var tries: Dictionary = ensure(save).get_or_add("mistik", {}); var n := int(tries.get(boss, 0))
+	if n + 1 < int(M["guarantee"]) and not rng.chance(float(M["chance"]) + float(M["step"]) * n): tries[boss] = n + 1; return null
+	tries[boss] = 0
+	return make_item(R, save, P[id]["base"], int(monster["level"]), "kizil", rng, "", id)
+
+## Güçlü eşyanın seviyesini bir artırmanın bedeli
+static func raise_cost(R: Dictionary, it: Dictionary) -> Dictionary:
+	return {"bronz": int(G(R)["raise"]["bronz"]), "sekel": int(G(R)["raise"]["sekelPerTier"]) * tier_num(int(it["level"]) + 1)}
+
+static func can_raise(save: Dictionary, it: Dictionary) -> bool: return has_power(it) and int(it["level"]) < int(save["creature"]["level"])
+
+## Seviye yükselt: ana ve ek özellikler yeni seviyenin referansına oranlanır; güçlendirme ve dayanıklılık korunur
+static func raise(R: Dictionary, save: Dictionary, uid: String) -> Dictionary:
+	var it = find(save, uid)
+	if it == null: return {"ok": false, "error": "Eşya bulunamadı."}
+	if not can_raise(save, it): return {"ok": false, "error": "Seviyesi yükseltilemez."}
+	var c := raise_cost(R, it); var mats: Dictionary = ensure(save)["materials"]
+	if int(save["sekel"]) < c["sekel"]: return {"ok": false, "error": "Şekel yetmiyor (%d gerekir)." % c["sekel"]}
+	if int(mats.get("bronz", 0)) < c["bronz"]: return {"ok": false, "error": "Bronz yetmiyor (%d gerekir). Sıradan eşyaları parçala." % c["bronz"]}
+	save["sekel"] = int(save["sekel"]) - c["sekel"]; mats["bronz"] = int(mats["bronz"]) - c["bronz"]
+	var a := int(it["level"]); var b := a + 1; it["level"] = b; var gg := G(R)
+	for st in it["main"]: it["main"][st] = _r1(float(gg["slots"][it["slot"]]["main"][st]) * ref_stat(R, st, b) * float(gg["qualities"][it["quality"]]["mainMult"]))
+	for x in it["affixes"]: x["value"] = _r1(float(x["value"]) * ref_stat(R, x["stat"], b) / ref_stat(R, x["stat"], a))
+	return {"ok": true, "cost": c, "level": b}
 
 static func roll_quality(R: Dictionary, rng: EdinRng, guardian: bool) -> String:
 	var key := "guardian" if guardian else "normal"
@@ -72,6 +142,9 @@ static func roll_drop(R: Dictionary, save: Dictionary, monster: Dictionary, rng:
 	var plv := int(save["creature"]["level"])
 	var mlv := int(monster["level"])
 	var guardian: bool = bool(monster.get("isGuardian", false))
+	if guardian or monster.has("miniId"):
+		var my = roll_mythic(R, save, monster, rng)
+		if my != null: return my
 	if plv - mlv >= int(gg["noDropLevelDiff"]) and not guardian and not monster.has("minQuality"): return null           # Dwar kuralı: çok düşük canavar eşya düşürmez
 	var least: String = monster.get("minQuality", "")                 # ara patron: eşya kesin düşer, en az bu kalitede
 	if not guardian and least == "" and not rng.chance(float(gg["dropChance"])): return null
@@ -95,7 +168,7 @@ static func bag_full(R: Dictionary, save: Dictionary) -> bool:
 	return bag_items(save).size() >= int(G(R)["bagSlots"])
 
 static func add_item(R: Dictionary, save: Dictionary, item: Dictionary) -> bool:
-	if bag_full(R, save): return false
+	if bag_full(R, save) and not has_power(item): return false   # güçlü eşya çanta dolu olsa da kaybolmaz
 	ensure(save)["items"].append(item)
 	return true
 
@@ -115,6 +188,9 @@ static func equip(R: Dictionary, save: Dictionary, uid: String) -> String:
 	var it = find(save, uid)
 	if it == null: return "Eşya bulunamadı."
 	if int(it["level"]) > int(save["creature"]["level"]): return "Bu eşya için seviye %d gerekir." % int(it["level"])
+	if has_power(it):
+		var other := _powered_elsewhere(save, it["slot"])
+		if other.size() >= int(G(R)["maxPowers"]): return "En çok %d güçlü eşya takılır. Önce birini çıkar: %s." % [int(G(R)["maxPowers"]), " ya da ".join(other.map(func(x): return x["name"]))]
 	ensure(save)["equipped"][it["slot"]] = uid    # yuvadaki eski eşya çantaya döner (equipped'den çıkar)
 	return ""
 
@@ -146,6 +222,9 @@ static func is_upgrade(R: Dictionary, save: Dictionary, it: Dictionary) -> bool:
 	if int(it["level"]) > int(save["creature"]["level"]) or int(it["dur"]) <= 0: return false
 	var uid = ensure(save)["equipped"].get(it["slot"]); if uid == it["uid"]: return false
 	var cur = find(save, uid) if uid else null
+	if has_power(it) and _powered_elsewhere(save, it["slot"]).size() >= int(G(R)["maxPowers"]): return false
+	if has_power(cur) and int(cur["dur"]) > 0 and not has_power(it): return false   # gücün yerine düz eşya önerilmez
+	if has_power(it) and not has_power(cur): return true
 	return score(R, save, it) > (score(R, save, cur) if cur != null else 0.0) + 0.005
 
 ## Her yuvaya en iyi parçayı kuşandırır; değişen yuva sayısını döndürür (set bonusu hesaba katılmaz)
@@ -195,7 +274,7 @@ static func totals(R: Dictionary, save: Dictionary) -> Dictionary:
 	for st in STATS: stats[st] = _r1(stats[st])
 	return {"stats": stats, "critMultAdd": cma}
 
-## v2 dövüşçüsüne ekipmanı uygular (oluşturulduktan sonra). Can oranı korunur değil: kayıttaki can, yeni en yüksek cana kırpılır.
+## v2 dövüşçüsüne ekipmanı uygular (oluşturulduktan sonra). Kayıttaki can, eşyayla artan en yüksek cana kırpılır.
 static func apply(R: Dictionary, combatant: Dictionary, save: Dictionary, hp_from_save := true) -> Dictionary:
 	if not save.has("gear"): return combatant
 	var t := totals(R, save)
@@ -203,7 +282,7 @@ static func apply(R: Dictionary, combatant: Dictionary, save: Dictionary, hp_fro
 	for st in STATS: s[st] = s[st] + t["stats"][st]
 	var old_max: float = combatant["maxHp"]
 	combatant["maxHp"] = EdinCombat.jround(s["hp"])
-	if hp_from_save: combatant["hp"] = min(float(combatant["hp"]), float(combatant["maxHp"]))
+	if hp_from_save and save["creature"].get("hp") != null: combatant["hp"] = min(float(save["creature"]["hp"]), float(combatant["maxHp"]))   # dövüşçü çıplak canla kurulur: eşyanın verdiği can da savaşa girsin
 	elif combatant["hp"] >= old_max: combatant["hp"] = combatant["maxHp"]
 	if t["critMultAdd"] > 0.0:   # Akrep seti: kritik hasarı (pasifin kopyası üzerinden; kural verisi değişmez)
 		var p = combatant["skills"]["passive"]
@@ -284,7 +363,6 @@ static func describe(R: Dictionary, it: Dictionary) -> Array:
 	for st in it["main"]: lines.append("%s +%.1f" % [names[st], float(it["main"][st]) * k])
 	for a in it["affixes"]: lines.append("  ek: %s +%.1f" % [names[a["stat"]], float(a["value"])])
 	if it.get("set", "") != "": lines.append("Set: %s (%s)" % [gg["sets"][it["set"]]["name"], gg["sets"][it["set"]]["style"]])
-	if q.has("specialPower"): lines.append("Özel güç: " + str(q["specialPower"]))
 	lines.append("Dayanıklılık %d / %d%s" % [int(it["dur"]), int(it["durMax"]), "  (KIRIK)" if int(it["dur"]) <= 0 else ""])
 	return lines
 

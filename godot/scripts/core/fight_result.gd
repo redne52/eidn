@@ -213,6 +213,7 @@ func arrive_at_gate(save: Dictionary) -> void:
 	if amount > 0:
 		c["oz"] = c["oz"] + EdinCombat.jround(amount * _catch_up_mult(c))
 		save["carriedOz"] = 0
+	EdinGear.rest(save)
 	level_up_loop(save)
 	if save.get("cores") is Dictionary and save["cores"].get("autoDeposit", true): cores().deposit(save, true)
 	if C().get("gateFullHeal", false): c["hp"] = max_hp(save)

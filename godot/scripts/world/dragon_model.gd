@@ -114,7 +114,7 @@ var gear_nodes := []
 
 func set_gear(R: Dictionary, save: Dictionary) -> void:
 	for n in gear_nodes: if is_instance_valid(n): n.queue_free()
-	gear_nodes.clear()
+	gear_nodes.clear(); _power_traces(R, save)
 	if rig == null or not rig.get("ready_ok") or not rig.get("map") is Dictionary or not rig.map.has("wingL"): return   # yalnız ejderha iskeleti
 	var map: Dictionary = rig.map
 	for it in EdinGear.equipped_items(save):
@@ -126,6 +126,31 @@ func set_gear(R: Dictionary, save: Dictionary) -> void:
 			for side in ["wingL", "wingR"]:
 				for k in ["upper", "fore", "hand"]:
 					if map[side].has(k): _plate(map[side][k], col, 0.6, 0.16, it["quality"])
+
+## Çalışan güçlerin izi: eşyanın yuvasındaki kemikten süzülen kıvılcımlar (başka gövdelerde sırttan)
+const TRACE := {"migfer": ["head"], "boyun": ["neck"], "gogus": ["chest"], "tilsim": ["chest"], "kanat": ["wingL", "wingR"], "pence": ["legL", "legR"], "bacak": ["legL", "legR"], "kuyruk": ["tail"]}
+var trace_nodes := []
+func _power_traces(R: Dictionary, save: Dictionary) -> void:
+	for n in trace_nodes: if is_instance_valid(n): n.queue_free()
+	trace_nodes.clear()
+	var ids := EdinGear.active_powers(R, save)
+	for it in EdinGear.equipped_items(save):
+		if not it.get("guc", "") in ids or int(it["dur"]) <= 0: continue
+		var col := Color(R["gear"]["powers"][it["guc"]]["color"]); var map: Dictionary = rig.map if rig != null and rig.get("map") is Dictionary else {}; var bones := []
+		if map.has("wingL"):
+			for k in TRACE[it["slot"]]:
+				var v = map[k]; bones.append(v if v is String else (v[v.size() - (3 if k == "tail" else 1)] if v is Array else v.get("hand", v.get("ankle", ""))))
+		if bones.is_empty(): _trace(col, "")
+		for b in bones: if b != "": _trace(col, b)
+
+func _trace(col: Color, raw_bone: String) -> void:
+	var p := EdinFx.particles("parlama", 8, 1.0, Color(col, 0.9), 0.2); p.local_coords = false; p.gravity = Vector3(0, 0.9, 0); p.initial_velocity_max = 0.35; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.12
+	add_child(p); p.position = Vector3(0, target_height * 0.7, 0); p.emitting = true; trace_nodes.append(p)
+	if raw_bone == "": return
+	var bname := EdinDragonRigNames.godot_name(raw_bone); var sk: Skeleton3D = rig.sk
+	if sk.find_bone(bname) < 0: return
+	var att := BoneAttachment3D.new(); att.bone_name = bname; sk.add_child(att); trace_nodes.append(att)
+	var rt := RemoteTransform3D.new(); rt.update_rotation = false; rt.update_scale = false; att.add_child(rt); rt.remote_path = rt.get_path_to(p)
 
 func _plate(raw_bone: String, col: Color, wfrac: float, tfrac: float, quality: String) -> void:
 	var sk: Skeleton3D = rig.sk
