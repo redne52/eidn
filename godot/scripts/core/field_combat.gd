@@ -280,6 +280,9 @@ func hazard_foe(key: String, frac: float) -> Array:
 	var e: Dictionary = foes[key]["e"]; var d := maxf(1.0, EdinCombat.jround(float(e["maxHp"]) * frac)); e["hp"] = maxf(0.0, float(e["hp"]) - d)
 	var ev := [{"type": "power", "id": "yildirim", "dmg": d, "key": key}]; _after(key, ev); return ev
 
+## Canavar kendi hatasıyla sersemler (kayaya çarpan boğa): bu süre kımıldamaz ve saldırmaz
+func stun(key: String, sec: float) -> void: if foes.has(key): foes[key]["stunned_until"] = maxf(float(foes[key]["stunned_until"]), time + sec)
+
 func frozen(key: String) -> bool: return foes.has(key) and time < float(foes[key]["stunned_until"])
 
 ## Durum etkileri her secondsPerTurn saniyede bir işler (v2 tur sonu; oyuncu için tek kez).

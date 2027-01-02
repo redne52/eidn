@@ -95,6 +95,7 @@ free = freef()
 for i in range(90):
     x, z = rs.uniform(14, 226, 2)
     if at(free, x, z) > 1.3 and ID == 'bozkir': add('cali', x, z, rs.uniform(0, 6.28), rs.uniform(.7, 1.5))
+for p in L.get('taslar', []): add(p['k'], *p['pos'], p['yaw'], p['s'], p['r'])   # boğa sürülerinin dikili taşları (field.huy: hücum eden çarpınca sersemler); rastgele yerleşimi kaydırmaz
 # ---------------- yüzey karışımı
 patika = smooth(1.0, -.5, pd + noise(1.6, 51) * .5)
 for p, r, a in ((POI['kapi_avlusu']['pos'], 13, .95), (POI['kamp']['pos'], 6, .8), (bekci, 15, .85), (mini_b, 9, .6)): patika = np.maximum(patika, smooth(1.5, -1.8, rad(p, r) + noise(2, 52)) * a)

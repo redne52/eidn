@@ -95,7 +95,8 @@
     {"k": "sancak", "pos": [153.3, 25.8], "yaw": -6.48, "s": 1, "r": 0.8},
     {"k": "dikit_b", "pos": [163.8, 32.9], "yaw": -7.27, "s": 1, "r": 0.8}
   ],
-  "minor": [
+  "taslar": [{"k": "dikit_b", "pos": [51.3, 113.7], "yaw": -0.3, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [46.1, 117.6], "yaw": -1.56, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [40.7, 113.8], "yaw": -2.81, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [42.6, 107.5], "yaw": -4.07, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [49.2, 107.4], "yaw": -5.33, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [69.5, 92.4], "yaw": -0.9, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [62.2, 93.7], "yaw": -2.16, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [60.6, 86.5], "yaw": -3.41, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [65.8, 82.4], "yaw": -4.67, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [71.2, 86.0], "yaw": -5.93, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [173.6, 170.6], "yaw": -0.1, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [169.2, 175.5], "yaw": -1.36, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [163.2, 172.8], "yaw": -2.61, "s": 0.9, "r": 0.9}, {"k": "dikit_a", "pos": [163.4, 165.9], "yaw": -3.87, "s": 0.9, "r": 0.9}, {"k": "dikit_b", "pos": [170.3, 164.9], "yaw": -5.13, "s": 0.9, "r": 0.9}],
+ "minor": [
     {"kind": "canavar", "type": "ugallu_yabani", "pos": [134, 166], "count": 1, "note": "Köprüden sonra ilk karşılaşma."},
     {"kind": "canavar", "type": "kusarikku_yabani", "pos": [46, 112], "count": 3},
     {"kind": "canavar", "type": "kusarikku_yabani", "pos": [66, 88], "count": 2},

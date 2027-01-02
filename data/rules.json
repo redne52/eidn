@@ -2018,6 +2018,13 @@
     ]
    }
   },
+  "huy": {
+   "note": "Sıradan canavarların kendine özgü hareketi (godot world/huy.gd); patronlarda yok. Hasar v2 hamlesidir. Süreler sn, mesafeler m. susar: ağır vurulunca huyun sustuğu süre. cekilSn/cekilAra: dibindeki ejderhadan açılma süresi ve arası.",
+   "kusarikku_yabani": {"tur": "hucum", "enAz": 3.6, "enCok": 9.0, "deneme": 0.6, "sans": 0.75, "rahat": 5.0, "hiz": 5.6, "cekilSn": 0.9, "cekilAra": 6.0, "susar": 1.0, "sersemSn": 2.6},
+   "ugallu_yabani": {"tur": "doner", "yaricap": 4.4, "hiz": 4.0, "arka": 75, "bekle": 1.4, "cekilSn": 1.8, "cekilAra": 5.0, "susar": 1.6},
+   "kulullu_yabani": {"tur": "uzak", "yakin": 3.3, "rahat": 6.0, "menzil": 8.0, "hiz": 3.2, "cekilSn": 1.3, "cekilAra": 6.0, "susar": 2.0, "atis": {"sekil": "hedef", "r": 1.5, "adet": 1, "yay": 0, "sure": 1.05, "atil": 0, "tur": "su", "eylem": "breath"}},
+   "girtablullu_yabani": {"tur": "zehir", "r": 1.8, "sure": 5.0, "her": 0.8, "pay": 0.03, "enCok": 3}
+  },
   "patterns": {
    "note": "Telgraflı (ağır/bitirici) saldırıların saha biçimi. Hasar v2 hamlesidir; burada yalnız alan, uyarı süresi ve atılma var. sekil: cizgi (en×boy, önünde), koni (r, aci), daire (r, çevresinde), hedef (r, adet, yay: oyuncunun yerine), halka (ic–r; yakını güvenli). bitirici: yalnız bitiricide. ofke: yalnız öfkeliyken. agirlik: seçilme payı.",
    "basmu": [
