@@ -48,6 +48,9 @@ var enraged := false
 var _decals := []             # hedef saldırısının ek daireleri
 var _detour := -99.0          # engelin çevresinden dolanmanın bitişi
 var _detour_side := 1.0
+var hedef: Node3D = null      # Kan Kardeşi: kovaladığı arkadaş (boşsa oyuncunun kendisi)
+var kukla := false            # Kan Kardeşi: bu canavarı arkadaşın telefonu yönetiyor; burada yalnız görünür ve bana vurabilir
+var ag := {}                  # kuklanın son bildirilen hâli: {p, v, r, w, t}
 var huy: EdinHuy = null        # sıradan canavarın kendine özgü hareketi (field.huy)
 
 func setup(rng: EdinRng, max_level := 99) -> void:
@@ -152,6 +155,9 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- saha davranışı (field_controller çağırır)
 func M() -> Dictionary: return MP
 
+## Kovaladığı ejderha
+func prey(ctl) -> Node3D: return hedef if hedef != null and is_instance_valid(hedef) else ctl.player
+
 ## Her kare: ctl = field_controller. now = saha saati (EdinField.time).
 func field_update(dt: float, ctl, now: float) -> void:
 	if not alive or state == "dying": return
@@ -160,7 +166,7 @@ func field_update(dt: float, ctl, now: float) -> void:
 		kill(); return
 	if decal.visible:
 		var fill := clampf((now - pending.get("start", now)) / maxf(0.01, pending.get("at", now) - pending.get("start", now)), 0.0, 1.0); _tele_mat.set_shader_parameter("dolum", fill)
-	var pp: Vector3 = ctl.player.global_position
+	var pp: Vector3 = prey(ctl).global_position
 	var to_p := Vector3(pp.x - global_position.x, 0, pp.z - global_position.z)
 	var d := to_p.length()
 	var near := d < (95.0 if boss else 62.0) or state != "idle"      # uzaktakiler çizilmez ve canlandırılmaz
@@ -169,6 +175,7 @@ func field_update(dt: float, ctl, now: float) -> void:
 	if not kan.is_empty() and not near:   # gözden uzakken başka yere geçer
 		_gez += dt; if _gez > float(Rules.data["kan"]["gezSaniye"]): _gez = 0.0; ctl.main.feud_wander(self)
 	if not near: return
+	if kukla: _puppet(ctl, now, dt); return
 	match state:
 		"idle":
 			if not boss: _wander(dt)
@@ -218,14 +225,14 @@ func field_update(dt: float, ctl, now: float) -> void:
 func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 	var intent: String = ctl.field.enemy_intent(key)
 	if intent != "quick": begin_warned(ctl, now, to_p, intent); return
-	pending = {"intent": intent, "tele": false, "dir": to_p.normalized(), "start": now, "origin": global_position, "at": now + float(M()["biteWindup"])}; state = "windup"
+	pending = {"intent": intent, "tele": false, "dir": to_p.normalized(), "start": now, "origin": global_position, "at": now + float(M()["biteWindup"])}; state = "windup"; _tell(ctl)
 	if model: model.act("quick2" if boss and randf() < 0.5 else "quick")
 
 ## Yerde uyarı veren saldırı. pt boşsa canavarın kalıplarından biri seçilir
 func begin_warned(ctl, now: float, to_p: Vector3, intent: String, pt := {}) -> void:
 	if pt.is_empty(): pt = ctl.field.pick_pattern(key, intent)
 	pending = {"intent": intent, "tele": true, "dir": to_p.normalized(), "start": now, "origin": global_position, "at": now + float(pt["sure"])}
-	_aim(ctl, pt); state = "windup"; _face(to_p, 1.0); _place_decal(); _show_decal(true)
+	_aim(ctl, pt); state = "windup"; _face(to_p, 1.0); _place_decal(); _show_decal(true); _tell(ctl)
 	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari")
 	if intent == "finisher" and boss: ctl.on_boss_finisher(self)
 	if model: model.act(pt.get("eylem", "heavy"))
@@ -234,7 +241,7 @@ func begin_warned(ctl, now: float, to_p: Vector3, intent: String, pt := {}) -> v
 func _aim(ctl, pt: Dictionary) -> void:
 	pending["p"] = pt; pending["pts"] = [global_position]
 	if pt["sekil"] == "hedef":   # daireler: biri oyuncunun yerine, kalanı çevresine
-		var pts := [ctl.player.global_position]; var a0 := randf() * TAU
+		var pts := [prey(ctl).global_position]; var a0 := randf() * TAU
 		for i in int(pt["adet"]) - 1:
 			var a := a0 + TAU * i / maxf(1.0, float(pt["adet"]) - 1.0); pts.append(pts[0] + Vector3(cos(a), 0, sin(a)) * float(pt["yay"]) * randf_range(0.8, 1.1))
 		pending["pts"] = pts
@@ -243,9 +250,9 @@ func _aim(ctl, pt: Dictionary) -> void:
 		for i in int(pt["kol"]): pending["pts"].append(global_position)
 
 func _follow(ctl, now: float, p: Dictionary) -> void:
-	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var pt: Dictionary = p["p"]["devam"]
+	var to: Vector3 = prey(ctl).global_position - global_position; to.y = 0.0; var pt: Dictionary = p["p"]["devam"]
 	pending = {"intent": p["intent"], "tele": true, "dir": to.normalized() if to.length() > 0.1 else p["dir"], "start": now, "origin": global_position, "at": now + float(pt["sure"])}
-	_aim(ctl, pt); state = "windup"; _face(to, 1.0); _place_decal(); _show_decal(true)
+	_aim(ctl, pt); state = "windup"; _face(to, 1.0); _place_decal(); _show_decal(true); _tell(ctl)
 	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari", 1.2)
 	if model: model.act(pt.get("eylem", "heavy"))
 
@@ -270,11 +277,7 @@ func _resolve(ctl, now: float) -> void:
 			tw.tween_property(self, "global_position", to, maxf(0.12, dist * 0.03))
 			if visible: EdinFx.dust(get_parent(), to, 9, 1.5 + body)
 		if visible: EdinFx.strike(get_parent(), p, body); if boss or p["p"].has("tur"): ctl.on_strike(self, p)
-	var events: Array = ctl.field.enemy_strike(key, p["intent"], hit)
-	if not hit and p["tele"] and ctl.dodged_since(p["start"]):
-		events.append_array(ctl.field.dodged_telegraph(key))
-		ctl.on_counter_window(self)
-	ctl.on_events(events, self)
+	_strike_me(ctl, p, hit)
 	pending = {}
 	if not ctl.field.foes.has(key): return    # oyuncu bu vuruşta yenildi
 	if p["tele"] and p["p"].has("devam"): _follow_from(ctl, now, p); return
@@ -285,6 +288,49 @@ func _resolve(ctl, now: float) -> void:
 	recover_until = now + (0.55 if boss else 0.35)
 	state = "recover"
 	if huy != null and p["tele"]: huy.struck(ctl, p, crash)
+
+## Vuruşun bana düşen payı. Arkadaşıma yapılan saldırı bana yalnız alanındaysam değer
+func _strike_me(ctl, p: Dictionary, hit: bool) -> void:
+	if not p.get("bana", true) and not hit and not p.get("ic", false): ctl.field.enemy_away(key, p["intent"]); return
+	var events: Array = ctl.field.enemy_strike(key, p["intent"], hit)
+	if not hit and p["tele"] and ctl.dodged_since(p["start"]):
+		events.append_array(ctl.field.dodged_telegraph(key))
+		ctl.on_counter_window(self)
+	ctl.on_events(events, self)
+
+# ---------------------------------------------------------------- Kan Kardeşi (world/birlik.gd)
+## Kurucu: saldırı arkadaşın telefonunda da başlasın
+func _tell(ctl) -> void:
+	if ctl.birlik == null: return
+	pending["bana"] = prey(ctl) == ctl.player; pending["ic"] = pending["tele"] and in_telegraph(pending, ctl.player.global_position); ctl.birlik.attack(self)
+
+## Katılan: kurucunun bildirdiği saldırı. Uyarı burada dolar ve bana değip değmediğine bu telefon karar verir
+func net_attack(ctl, now: float, m: Dictionary) -> void:
+	if not alive or state == "dying": return
+	pending = {"intent": m["i"], "tele": m["u"], "dir": m["d"], "start": now, "origin": m["o"], "at": now + float(m["sn"]), "bana": m["h"], "p": m["p"], "pts": m["pts"]}; state = "windup"; ag["p"] = m["o"]; ag["v"] = Vector3.ZERO
+	if ctl.field.foes.has(key): ctl.field.foes[key]["e"]["points"] = int(m["puan"])
+	if not m["u"]:
+		if model: model.act("quick")
+		return
+	pending["ic"] = in_telegraph(pending, ctl.player.global_position); _place_decal(); _show_decal(true); rotation.y = atan2(m["d"].x, m["d"].z); ctl.main.sfx("uyari")
+	if m["i"] == "finisher" and boss: ctl.on_boss_finisher(self)
+	if model: model.act(m["p"].get("eylem", "heavy"))
+	if huy != null and huy.tur == "uzak" and m["p"] == huy.H["atis"]: EdinHuyFx.orb(self, m["pts"][0], float(m["sn"]))
+
+func _puppet(ctl, now: float, dt: float) -> void:
+	if state == "dogus": return
+	if state == "idle" and ctl.can_engage(): ctl.engage(self)
+	if boss and not enraged and ctl.field.raged(key): enraged = true; ctl.on_rage(self)
+	if not ag.is_empty():
+		ag["t"] += dt; var want: Vector3 = ag["p"] + ag["v"] * minf(ag["t"], 0.2); want.y = world.height_at(want.x, want.z) if world else want.y
+		global_position = want if global_position.distance_to(want) > 7.0 else global_position.lerp(want, 1.0 - exp(-12.0 * dt)); rotation.y = lerp_angle(rotation.y, ag["r"], 1.0 - exp(-12.0 * dt))
+		if model: model.walk(0.0 if state == "windup" else ag["w"])
+	if state != "windup" or now < pending["at"]: return
+	var p := pending; _show_decal(false); var hit: bool = ctl.player_hittable(self, p)
+	if p["tele"]:
+		if visible: EdinFx.strike(get_parent(), p, body)
+		if boss or p["p"].has("tur"): ctl.on_strike(self, p)
+	_strike_me(ctl, p, hit); pending = {}; if state == "windup": state = "chase"
 
 func _echo(ctl, now: float, p: Dictionary) -> void:
 	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var sure: float = maxf(0.6, float(p["p"]["sure"]) * float(Rules.data["liste"]["haftalik"]["kurallar"]["yanki"]["yankiSure"]))

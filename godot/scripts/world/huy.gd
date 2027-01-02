@@ -70,7 +70,7 @@ func _circle(ctl, now: float, dt: float, to_p: Vector3, d: float) -> bool:
 	if e.model: e.model.walk(1.0)
 	return true
 
-func _behind(ctl, to_p: Vector3) -> bool: return ctl.player.forward().angle_to(to_p) < deg_to_rad(float(H["arka"]))
+func _behind(ctl, to_p: Vector3) -> bool: return e.prey(ctl).forward().angle_to(to_p) < deg_to_rad(float(H["arka"]))
 
 func _pounce(ctl, now: float, to_p: Vector3, d: float) -> bool:
 	if not _ready_to_hit(ctl, now): return false
@@ -103,4 +103,6 @@ func struck(ctl, p: Dictionary, crash: bool) -> void:
 		ctl.field.stun(e.key, float(H["sersemSn"])); ctl.on_crash(e)
 	elif tur == "zehir" and p["p"].get("tur", "") == "zehir":
 		var pts: Array = p["pts"].slice(0, int(H["enCok"])) if p["p"]["sekil"] == "hedef" else [p["origin"] + p["dir"] * float(p["p"]["boy"]) * 0.7]
-		for c in pts: EdinHuyFx.pool(ctl, c, H)
+		for c in pts:
+			EdinHuyFx.pool(ctl, c, H)
+			if ctl.birlik: ctl.birlik.tell({"t": "gol", "k": e.key, "p": c})

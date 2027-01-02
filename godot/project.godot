@@ -8,6 +8,7 @@ config/features=PackedStringArray("4.4", "Mobile")
 
 [autoload]
 Rules="*res://scripts/core/rules.gd"
+Ag="*res://scripts/ag/ag.gd"
 
 [display]
 window/size/viewport_width=1280

@@ -3,7 +3,7 @@ class_name EdinSettings
 extends RefCounted
 
 const PATH := "user://ayarlar.json"
-const DEF := {"kalite": "oto", "ses": 0.9, "muzik": 0.6, "titresim": true, "kamera": 1.0, "sarsinti": true, "fps": false}
+const DEF := {"kalite": "oto", "ses": 0.9, "muzik": 0.6, "titresim": true, "kamera": 1.0, "sarsinti": true, "fps": false, "ad": ""}
 static var v := {}
 
 static func load_all() -> void:
