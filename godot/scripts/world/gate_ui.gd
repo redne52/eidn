@@ -31,7 +31,7 @@ func open_gate() -> void:
 	v.add_child(_wrap("Burada güvendesin. Taşıdığın öz yatırıldı, canın dolu.", 19, EdinUi.SOLUK))
 	var n: int = cores.bag_total(s) + cores.depot_total(s); var p: int = cores.pending(s).size()
 	var deep := EdinDescent.unlocked(R, s); var rec := EdinDescent.record(s)
-	_btn(v, "Yedi Kat'a in" + ("   Rekor: %d. kat" % rec if rec > 0 else "") if deep else "Yedi Kat   (önce Laḫmu'yu yen)", 690, open_descent, deep, 76, 27)
+	var kr := _row(v, 14); _btn(kr, "Yedi Kat'a in" + ("   Rekor: %d" % rec if rec > 0 else "") if deep else "Yedi Kat   (önce Laḫmu'yu yen)", 400, open_descent, deep, 76, 27 if deep else 21); _btn(kr, "%s bağlı" % EdinAg.it.es["ad"] if EdinAg.it and EdinAg.it.bagli() else "Arkadaşınla in", 276, func(): ex.birlik_ui.open(), true, 76, 24)
 	for pair in [[["Me Levhaları", open_me, deep], ["Ruh çekirdekleri (%d)" % n + (" ·  %d sonuç" % p if p > 0 else ""), open_cores, true]], [["Kan bağları (%d / %d)" % [s["roster"].size(), int(R["soulCores"]["rosterMax"])], open_roster, true], ["Yolculuk", open_travel, true]]]:
 		var h := _row(v, 14); for x in pair: _btn(h, x[0], 338, x[1], x[2], 72, 22)
 	var ls := EdinScribe.ensure(s); var lo := EdinScribe.unlocked(R, s); var lr := _row(v, 14)
@@ -67,9 +67,10 @@ func _open_list_chest() -> void:
 
 # ---------------------------------------------------------------- Yedi Kat ve Me Levhaları
 func open_descent() -> void:
-	var s: Dictionary = main.save; var d := EdinDescent.ensure(s); var v: VBoxContainer = ex.open_window("YEDİ KAT", Vector2(720, 480))
+	var s: Dictionary = main.save; var d := EdinDescent.ensure(s); var v: VBoxContainer = ex.open_window("YEDİ KAT", Vector2(720, 560))
 	v.add_child(_wrap("Her kapıda bir kut alır, bir şey bırakırsın. İstediğin kapıdan özünle yukarı çıkabilirsin; düşersen özün yarısı kalır. Bıraktıkların iniş bitince geri gelir.", 21, EdinUi.KREM))
 	v.add_child(EdinUi.label("Rekorun: %d. kat" % int(d["rekor"]) if int(d["rekor"]) > 0 else "Henüz hiç inmedin.", 21, EdinUi.ALTIN))
+	_btn(v, "Haftanın İnişi", 560, func(): ex.hafta_ui.open(), true, 66, 25).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var steps: Array = d["basamak"].map(func(x): return int(x)); steps.sort(); var c := _scroll(v); steps.reverse()
 	for k in steps: var b := _btn(c, "%d. kattan başla%s" % [k, "" if k == 1 else "  (%d kut seçerek)" % int(R["inis"]["baslangicKut"])], 560, _descend.bind(k), true, 62, 23); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var f := _row(v); f.alignment = BoxContainer.ALIGNMENT_CENTER; _btn(f, "Geri", 160, open_gate)

@@ -14,3 +14,4 @@ for p in kural sahne bolge inis cag; do
 done
 [ $bad = 0 ] || exit 1
 cat "$tmp/sahne" "$tmp/bolge" "$tmp/inis" "$tmp/cag" | sed -n 's/^SAVE_OUT=//p' | while read -r f; do node tools/check_save.mjs "$f"; done
+tools/birlik.sh   # Kan Kardeşi: iki oyun süreci gerçek bağlantıyla birlikte iner

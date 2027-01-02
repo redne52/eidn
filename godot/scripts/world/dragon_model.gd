@@ -4,6 +4,7 @@
 # kemik haritası varsa dragon_rig.gd ile kemik kemik prosedürel animasyon (yürüyüş, kanat, kuyruk, eylemler).
 extends Node3D
 
+signal acted(action: String)   # arkadaşın ekranındaki kopya da aynı hareketi yapsın (birlik.gd)
 static var _models_cfg: Dictionary = {}
 
 @export var creature_id := "ejder_ates"
@@ -178,6 +179,7 @@ func revive() -> void:
 
 ## Savaş/olay eylemi: quick, heavy, finisher, hit, hit_heavy, block, dodge, victory, absorb, die
 func act(action: String) -> void:
+	acted.emit(action)
 	if rig and rig.get("node") == null:   # ejderha: iskelet eylemine gövde hamlesi eklenir
 		match action:
 			"quick": _side = -_side; _thrust(0.6, 0.0, 0.26, 0.10, 0.2, 0.42 * _side)

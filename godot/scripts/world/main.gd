@@ -55,6 +55,8 @@ func _ready() -> void:
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
 	var deep: bool = field_enabled and EdinDescent.active(save)
 	if deep: ZONE = EdinDescent.run_of(save).get("bolge", "kiyi"); EdinDescent.resume(save)
+	if deep and not _fresh_run: EdinHafta.resumed(Rules.data, EdinDescent.run_of(save))
+	_fresh_run = false
 	world = $Ground; world.zone = "kat" if deep else ZONE
 	if field_enabled and not deep and EdinAge.n(save) > 0:   # çağ: görünüş ve kuruyan nehir
 		var ck := EdinAge.kind_id(Rules.data, save); world.dry = ck == "kurak"; world.tint = EdinCagView.data()["gorunum"][ck]; world.tint["ad"] = ck; world.tint["alt"] = EdinAge.title(Rules.data, save)
@@ -121,13 +123,15 @@ func travel(zone: String) -> String:
 
 func _reload() -> void:
 	travelling = true; player.locked = true; sfx("kapi"); var veil := _veil(0.0)
-	var tw := veil.create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.7); tw.tween_callback(func(): save = {}; get_tree().reload_current_scene())
+	var tw := veil.create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.7); tw.tween_callback(func(): if EdinAg.it: EdinAg.it.yolla({"t": "yukle"})); tw.tween_callback(func(): save = {}; get_tree().reload_current_scene())
 
 # ---------------------------------------------------------------- Yedi Kat (saf kurallar EdinDescent'te, sahnesi inis.gd'de)
-func start_descent(floor_no: int) -> void:
-	if EdinDescent.active(save) or not EdinDescent.unlocked(Rules.data, save): return
+static var _fresh_run := false   # bu iniş şimdi başladı (oyun yeniden açılmadı)
+## ek: birlikte iniş (Kan Kardeşi): {tohum, bolgeler, ortak}; Haftanın İnişi: EdinHafta.extras. Katılan oyuncu Laḫmu'yu henüz yenmemiş olabilir
+func start_descent(floor_no: int, ek := {}) -> void:
+	if EdinDescent.active(save) or (not ek.has("ortak") and not EdinDescent.unlocked(Rules.data, save)): return
 	fr.arrive_at_gate(save); EdinMe.collect(Rules.data, save)
-	EdinDescent.begin(Rules.data, save, floor_no, randi(), fr.max_hp(save))["bolge"] = ZONE
+	EdinDescent.begin(Rules.data, save, floor_no, int(ek.get("tohum", randi())), fr.max_hp(save), ek)["bolge"] = ZONE; _fresh_run = true
 	save["location"] = "gate"; SaveStore.save(save, save_path)
 	if not fast: _reload()
 
@@ -182,6 +186,7 @@ func _add_air() -> void:
 	player.add_child(p); p.emitting = true
 
 func to_title() -> void:
+	if EdinAg.it: EdinAg.it.kapat()   # arkadaş varsa haber gider, onun inişi sürer
 	persist(); get_tree().reload_current_scene()
 
 ## Yeni oyun: eski kayıt silinmez, edin_save_yedek.json olarak saklanır

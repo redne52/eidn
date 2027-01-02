@@ -25,6 +25,9 @@ var purse: Label
 var mini_map: Control
 var heal_btn: Button
 var yedek: Node        # kayıt yedeği ekranı
+var sira: Node         # Haftanın İnişi: sıralama (ag/sira.gd) ve ekranı (hafta_ui.gd)
+var hafta_ui: Node
+var birlik_ui: Node    # Kan Kardeşi: oda kurma ve katılma ekranı
 var cepler: Node       # savaştaki dört cep
 var menu: Control = null     # açık tam ekran pencere
 var marker: Sprite3D
@@ -440,6 +443,8 @@ func _build_hud() -> void:
 	home_btn = _round("kapi", EdinUi.RUH, "" if main.touch else "B"); home_btn.anchor_left = 1.0; home_btn.anchor_right = 1.0; home_btn.offset_left = -328; home_btn.offset_right = -264; home_btn.offset_top = 14; home_btn.offset_bottom = 78; hud.add_child(home_btn); home_btn.tapped.connect(_start_return)
 	heal_btn = _round("iksir", Color(0.55, 1.0, 0.6), "" if main.touch else "H"); heal_btn.anchor_left = 1.0; heal_btn.anchor_right = 1.0; heal_btn.anchor_top = 1.0; heal_btn.anchor_bottom = 1.0; heal_btn.offset_left = -118; heal_btn.offset_right = -26; heal_btn.offset_top = -480; heal_btn.offset_bottom = -388; hud.add_child(heal_btn); heal_btn.tapped.connect(heal)
 	yedek = Node.new(); yedek.set_script(load("res://scripts/world/yedek_ui.gd")); add_child(yedek); yedek.setup(main, self)
+	sira = Node.new(); sira.set_script(load("res://scripts/ag/sira.gd")); add_child(sira); sira.setup(main); hafta_ui = Node.new(); hafta_ui.set_script(load("res://scripts/world/hafta_ui.gd")); add_child(hafta_ui); hafta_ui.setup(main, self)
+	birlik_ui = Node.new(); birlik_ui.set_script(load("res://scripts/world/birlik_ui.gd")); add_child(birlik_ui); birlik_ui.setup(main, self)
 	cepler = Node.new(); cepler.set_script(load("res://scripts/world/cepler.gd")); add_child(cepler); cepler.setup(main, self)
 	place = EdinUi.label("", 44, EdinUi.ALTIN, true); place_sub = EdinUi.label("", 22, EdinUi.KREM)
 	for a in [[place, 176, 236], [place_sub, 234, 266]]: var l: Label = a[0]; l.anchor_left = 0.5; l.anchor_right = 0.5; l.offset_left = -480; l.offset_right = 480; l.offset_top = a[1]; l.offset_bottom = a[2]; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0.0; hud.add_child(l)

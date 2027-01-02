@@ -5,9 +5,9 @@ name: Godot APK
 
 on:
   push:
-    paths: ["godot/**", "game/**", ".github/workflows/godot-apk.yml"]
+    paths: ["godot/**", "game/**", "sunucu/**", ".github/workflows/godot-apk.yml"]
   pull_request:
-    paths: ["godot/**", "game/**", ".github/workflows/godot-apk.yml"]
+    paths: ["godot/**", "game/**", "sunucu/**", ".github/workflows/godot-apk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,12 @@ jobs:
 
       - name: npm testleri (Three.js sürümü + kural kopyası eşitliği)
         working-directory: game
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+
+      - name: Oda sunucusu testleri (Kan Kardeşi)
+        working-directory: sunucu
         run: |
           npm install --no-audit --no-fund
           npm test
