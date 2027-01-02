@@ -63,7 +63,7 @@ func use(i: int) -> void:
 	if not p: ex.say("Bu cep boş. Ruh Kapısı'nda doldur.", Color(1, 0.75, 0.5)); return
 	var pl: Dictionary = main.field_ctl.field.player
 	if pl["hp"] >= pl["maxHp"] and not _has_status(pl, CURES.get(p["itemId"], [])): ex.say("Canın zaten dolu.", EdinUi.KREM); return
-	ex.drink(p["itemId"], i)
+	ex.drink(p["itemId"], i); main.field_ctl.rehber.did("cep")
 
 # ---------------------------------------------------------------- düzenleme penceresi
 ## Cepler yalnız güvenli avluda değişir: Ruh Kapısı, demirci ya da tezgâh başı (world.js: atGate)
