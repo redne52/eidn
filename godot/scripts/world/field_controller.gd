@@ -156,6 +156,18 @@ func on_strike(e, p: Dictionary) -> void:
 	var tur: String = p["p"].get("tur", ""); main.sfx({"yildirim": "yildirim", "ates": "patlama", "zehir": "patlama", "ruh": "patlama", "su": "patlama"}.get(tur, "carpma_yer"), randf_range(0.9, 1.1))
 	if e.boss and e.global_position.distance_to(player.global_position) < 16.0: main.cam.shake(float(FEEL["shakeHeavy"]) * (1.8 if p["intent"] == "finisher" else 1.0))
 
+## Hücum eden canavar kayaya çarptı
+func on_crash(e) -> void:
+	main.sfx("carpma_yer", 0.85); main.cam.shake(float(FEEL["shakeHeavy"])); EdinFx.dust(main, e.global_position, 18, 2.0); EdinFx.ring(main, e.global_position, Color(1.0, 0.85, 0.4, 0.9), 0.6, 3.6, 0.5)
+	if e.model: e.model.act("hit_heavy"); e.model.flash(Color(1.0, 0.85, 0.5), 0.5, 0.6, 1.3)
+	_num(e.global_position + Vector3(0, 0.6, 0), "Sersemledi!", Color(1.0, 0.85, 0.3), 56); main.buzz(30)
+
+## Zehir gölünde durmak: büyük vuruş gibi savurmaz, yalnız can alır
+func on_pool(evs: Array) -> void:
+	for ev in evs:
+		if ev["type"] == "hit": _num(player.global_position, "-%d" % int(ev["dmg"]), Color(0.6, 0.95, 0.25), 48); _model().flash(Color(0.5, 0.9, 0.2), 0.3, 0.3)
+		else: on_events([ev])
+
 ## Hedefin gövde yarıçapı kadar uzaktan vurulabilir (büyük patronlar)
 func reach(tg) -> float: return float(P["attackRange"]) + tg.body
 
@@ -359,7 +371,7 @@ func on_events(events: Array, _src = null) -> void:
 						if ev["result"] == "crit" or heavy: main.cam.kick(3.0)
 						if ev["result"] == "crit": main.cam.shake(float(FEEL["shakeCrit"]))
 						elif heavy: main.cam.shake(float(FEEL["shakeHeavy"]))
-					_sync_bar(e)
+					_sync_bar(e); if e.huy and heavy and ev["result"] != "dodge": e.huy.hurt(now())
 				else:
 					_hit_number(player.global_position, ev, true)
 					if ev["result"] == "dodge": continue

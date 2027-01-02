@@ -100,3 +100,10 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - Cepler Ruh Kapısı, tezgâh ya da Çanta ekranından düzenlenir; değişiklik yalnız güvenli avluda yapılır (`world.js` `setPocket` kuralı). Seçim `save.cep = [id | ""]` alanında durur, `""` kendiliğinden dolar; eski kayıtta boş kurulur.
 - Düzeltme: dördüncü cep hiç dolmuyordu ve canavardan düşen iksir alışveriş yapılana kadar cebe girmiyordu. `EdinCamp.fill_belt` artık kapıya her gelişte çalışır.
 - Denge: eşya gücü, `pocketStack` ve bekleme süresi aynı. Bot ölçümünde (`fight_boss`, patron başına 24 savaş) 4 can iksiri, önceki ölçümlerin 3 iksirine göre beş patronda kazanma oranını değiştirmez; Ušumgallu'da %79'dan %88'e çıkarır (kaçınma %60).
+
+## Canavar huyları (0.10)
+- `rules.json` → `field.huy`, `world/huy.gd`, `world/huy_fx.gd`: dört sıradan canavarın kendine özgü hareketi. Kusarikku uzaktan koşarak saldırır, taşa çarparsa sersemler; Ugallu çevrede döner, arkaya geçince atılır; Kulullu uzaktan su fırlatır, yaklaşınca açılır; Girtablullu'nun zehri yerde göl olup kalır. Ağır vuruş dönmeyi ve geri çekilmeyi keser.
+- Huy yalnız konum ve zamanlamadır; hamle ve hasar yine v2'dir (`combat.gd` / `combat.js` değişmedi). Patronlarda huy yoktur.
+- Bozkır'daki üç boğa sürüsünün çevresine beşer dikili taş kondu (`bozkir_layout.json` → `taslar`).
+- Kovalayan canavar bir taşa takılırsa çevresinden dolanır.
+- Kanıt: `tools/huy_sim.gd` gerçek sahnede aynı botu huylu ve huysuz dövüştürür (tür başına 14 savaş, kaçınma %50): savaş süresi −0,2 ile +2,5 sn, can kaybı −5 ile +4 puan değişir. `tests/test_huy.gd`.

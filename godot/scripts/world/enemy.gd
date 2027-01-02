@@ -46,6 +46,9 @@ var MP: Dictionary            # bu sınıfın saha değerleri
 var left_fn := Callable()     # ara patron/bekçi: kayıttaki dönüş süresi (sn)
 var enraged := false
 var _decals := []             # hedef saldırısının ek daireleri
+var _detour := -99.0          # engelin çevresinden dolanmanın bitişi
+var _detour_side := 1.0
+var huy: EdinHuy = null        # sıradan canavarın kendine özgü hareketi (field.huy)
 
 func setup(rng: EdinRng, max_level := 99) -> void:
 	for z in Rules.data["zones"]:
@@ -101,7 +104,7 @@ func _ready() -> void:
 	label = Label3D.new(); label.position.y = top + 0.28; label.pixel_size = 0.0042; label.font = load("res://assets/fonts/baslik.ttf") if ResourceLoader.exists("res://assets/fonts/baslik.ttf") else null; label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 44; label.outline_size = 8; label.no_depth_test = true; add_child(label)
 	_build_bar()
-	_build_decal()
+	_build_decal(); huy = EdinHuy.of(self)
 
 func info() -> Dictionary:
 	if not deep.is_empty(): return deep.duplicate(true)
@@ -128,12 +131,13 @@ func fighting() -> bool: return alive and state in ["chase", "windup", "recover"
 var calm_until := -99.0   # kovalamayı bıraktı: bu ana kadar kendiliğinden saldırmaz
 func give_up(ctl, now: float) -> void:
 	ctl.disengage(self); calm_until = now + float(M()["giveUpCalmSec"])
+	if huy: huy.reset()
 	if fighting(): state = "return"; pending = {}; _show_decal(false)
 
 func kill() -> void:
 	alive = false; haftalik = null
 	state = "idle"; pending = {}; _next = {}; _show_decal(false)
-	respawn_left = float(Rules.c()["monsterRespawnSeconds"]); enraged = false
+	respawn_left = float(Rules.c()["monsterRespawnSeconds"]); enraged = false; if huy: huy.reset()
 	visible = false
 
 func _process(delta: float) -> void:
@@ -179,10 +183,13 @@ func field_update(dt: float, ctl, now: float) -> void:
 			if ctl.field.frozen(key):   # sersem ya da donmuş: kımıldamaz
 				if model: model.walk(0.0)
 				return
+			if huy != null and huy.chase(ctl, now, dt, to_p, d):
+				if state == "chase": _separate(ctl, dt)
+				return
 			_face(to_p, dt)
 			var reach := float(M()["attackRange"])
 			if d > reach * 0.85:
-				_move(to_p.normalized() * float(M()["chaseSpeed"]) * dt)
+				_walk_to(to_p.normalized(), float(M()["chaseSpeed"]) * dt, now)
 				if model: model.walk(1.0)
 			elif model: model.walk(0.0)
 			_separate(ctl, dt)
@@ -210,18 +217,18 @@ func field_update(dt: float, ctl, now: float) -> void:
 
 func _begin_attack(ctl, now: float, to_p: Vector3) -> void:
 	var intent: String = ctl.field.enemy_intent(key)
-	var tele := intent != "quick"
-	pending = {"intent": intent, "tele": tele, "dir": to_p.normalized(), "start": now, "origin": global_position}
-	var wind := float(M()["biteWindup"])
-	if tele:
-		var pt: Dictionary = ctl.field.pick_pattern(key, intent); wind = float(pt["sure"]); _aim(ctl, pt)
-	pending["at"] = now + wind; state = "windup"
-	if tele:
-		_place_decal(); _show_decal(true)
-		if ctl.main.has_method("sfx"): ctl.main.sfx("uyari")
-		if intent == "finisher" and boss: ctl.on_boss_finisher(self)
-		if model: model.act(pending["p"].get("eylem", "heavy"))
-	elif model: model.act("quick2" if boss and randf() < 0.5 else "quick")
+	if intent != "quick": begin_warned(ctl, now, to_p, intent); return
+	pending = {"intent": intent, "tele": false, "dir": to_p.normalized(), "start": now, "origin": global_position, "at": now + float(M()["biteWindup"])}; state = "windup"
+	if model: model.act("quick2" if boss and randf() < 0.5 else "quick")
+
+## Yerde uyarı veren saldırı. pt boşsa canavarın kalıplarından biri seçilir
+func begin_warned(ctl, now: float, to_p: Vector3, intent: String, pt := {}) -> void:
+	if pt.is_empty(): pt = ctl.field.pick_pattern(key, intent)
+	pending = {"intent": intent, "tele": true, "dir": to_p.normalized(), "start": now, "origin": global_position, "at": now + float(pt["sure"])}
+	_aim(ctl, pt); state = "windup"; _face(to_p, 1.0); _place_decal(); _show_decal(true)
+	if ctl.main.has_method("sfx"): ctl.main.sfx("uyari")
+	if intent == "finisher" and boss: ctl.on_boss_finisher(self)
+	if model: model.act(pt.get("eylem", "heavy"))
 
 ## Saldırı kalıbını bekleyen vuruşa yerleştirir: hedef noktaları ve kolların yönleri
 func _aim(ctl, pt: Dictionary) -> void:
@@ -253,11 +260,13 @@ func _resolve(ctl, now: float) -> void:
 	_show_decal(false)
 	var hit: bool = ctl.player_hittable(self, p)
 	# atılma: telgraflı saldırıda ileri fırlar
+	var crash := false
 	if p["tele"]:
 		var dist := float(p["p"].get("atil", 0.0))
 		if dist > 0.0:
 			var tw := create_tween(); var to: Vector3 = global_position + p["dir"] * dist
 			if world: to = world.resolve(global_position + p["dir"] * dist * 0.5, 0.7); to = world.resolve(to + p["dir"] * dist * 0.5, 0.7)
+			if world and huy != null and huy.tur == "hucum": var l := huy.lunge(global_position, p["dir"], dist); to = l["to"]; crash = l["crash"]
 			tw.tween_property(self, "global_position", to, maxf(0.12, dist * 0.03))
 			if visible: EdinFx.dust(get_parent(), to, 9, 1.5 + body)
 		if visible: EdinFx.strike(get_parent(), p, body); if boss or p["p"].has("tur"): ctl.on_strike(self, p)
@@ -275,6 +284,7 @@ func _resolve(ctl, now: float) -> void:
 	next_attack = now + ctl.field.attack_interval(key) * ctl.field.rng.range_f(0.8, 1.2)
 	recover_until = now + (0.55 if boss else 0.35)
 	state = "recover"
+	if huy != null and p["tele"]: huy.struck(ctl, p, crash)
 
 func _echo(ctl, now: float, p: Dictionary) -> void:
 	var to: Vector3 = ctl.player.global_position - global_position; to.y = 0.0; var sure: float = maxf(0.6, float(p["p"]["sure"]) * float(Rules.data["liste"]["haftalik"]["kurallar"]["yanki"]["yankiSure"]))
@@ -322,6 +332,12 @@ func _separate(ctl, dt: float) -> void:
 
 func _move(v: Vector3) -> void:
 	global_position = world.resolve(global_position + v, 0.7) if world else global_position + v
+
+## Hedefe yürür; önünü taş ya da sütun kapatırsa kısa süre yana açılıp çevresinden dolanır
+func _walk_to(dir: Vector3, step: float, now: float) -> void:
+	if now < _detour: dir = (dir * 0.3 + Vector3(-dir.z, 0, dir.x) * _detour_side).normalized()
+	var was := global_position; _move(dir * step)
+	if global_position.distance_to(was) < step * 0.35 and now >= _detour: _detour = now + 0.7; _detour_side = 1.0 if randf() < 0.5 else -1.0
 
 func _face(dir: Vector3, dt: float) -> void:
 	if dir.length() < 0.01: return
