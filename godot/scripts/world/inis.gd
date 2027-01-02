@@ -32,6 +32,7 @@ func prepare(m) -> void:
 
 func setup() -> void:
 	if run.get("ortak", false) and EdinAg.it != null and EdinAg.it.bagli(): birlik = Node.new(); birlik.set_script(load("res://scripts/world/birlik.gd")); add_child(birlik); birlik.setup(self)
+	if birlik == null and run.has("es"): run["hafta_bitti"] = true   # arkadaş gelmeden iki kişilik skor olmaz
 	if run["hal"] == "kapi": _open_gate(); wait = 1.6
 	else: _begin()
 
@@ -55,12 +56,13 @@ func _begin() -> void:
 
 # ---------------------------------------------------------------- arayüzün sorduğu
 func title_short() -> String: return "%d. KAT" % int(run["kat"])
+func weekly() -> String: return "\nHaftanın İnişi  " + EdinHafta.time_text(run["sn"]) if run.has("hafta") and not run.get("hafta_bitti", false) else ""
 func title() -> String: return "%d. Kat · %s" % [int(run["kat"]), EdinDescent.gate_name(R, int(run["kat"]))]
 func status() -> String:
 	if ended: return ""
 	if open: return "Kapı açık. İçine yürü."
 	var t := "%d saniye dayan" % ceili(left) if plan["tur"] == "dayan" and left > 0.0 else ("Son düşmanları bitir" if plan["tur"] == "dayan" else "Dalga %d / %d" % [maxi(1, wave), plan["dalgalar"].size()])
-	return t + ("\n" + rule["ad"] if rule["ad"] != "" else "")
+	return t + ("\n" + rule["ad"] if rule["ad"] != "" else "") + weekly()
 func goal() -> Vector3: return portal if open else Vector3.INF
 func oz_at_risk() -> int: return int(main.save["carriedOz"]) if ended or not EdinDescent.active(main.save) else int(run["oz"] + run["kat_oz"])
 func gate_label() -> String: return "Kapıdan geç"
@@ -77,6 +79,7 @@ func _process(dt: float) -> void:
 	if open: _step_gate(dt); return
 	if (main.player.locked and birlik == null) or main.field_ctl.dying: return
 	if birlik and not birlik.together(): return   # arkadaş henüz inmedi
+	if run.has("sn"): run["sn"] += dt
 	_step_bolt(dt); if birlik and birlik.konuk: return   # dalgaları odayı kuran yönetir
 	wait -= dt
 	if plan["tur"] == "dayan": _step_endure(dt); return
@@ -127,10 +130,11 @@ func _clear() -> void:
 	f.foes.clear(); ctl.target = null
 	var res := EdinDescent.clear_floor(R, main.save, main.rng, main.fr.max_hp(main.save), plan["kural"]); if res.is_empty(): return
 	if EdinGear.add_item(R, main.save, res["item"]): ctl.spawn_loot(_at(arena["pos"]), res["item"], true)
-	main.scribe("kat"); _open_gate(); main.persist(); main._refresh_hud(); main.sfx("gorev"); main.buzz(40)
+	var best := EdinHafta.mark(main.save, run); main.scribe("kat"); _open_gate(); main.persist(); main._refresh_hud(); main.sfx("gorev"); main.buzz(40)
 	var sub := "%d öz güvende · +%d şekel" % [int(run["oz"]), int(res["sekel"])]
 	if res["rekor"]: sub += " · Yeni rekor"
 	main.explore.news("Kat temizlendi", sub, EdinUi.ALTIN)
+	if best: main.explore.news("Haftanın en iyisi: %d. kat" % int(run["kat"]), "Süren %s" % EdinHafta.time_text(run["sn"]), EdinUi.ALTIN); main.explore.sira.push()
 	if int(res["yuva"]) > 0: main.explore.news("Yeni levha yuvası", "Ruh Kapısı'nda bir Me Levhası daha takabilirsin", Color(0.7, 0.95, 1.0))
 	if res.has("basamak"): main.explore.news("%d. kattan başlayabilirsin" % int(res["basamak"]), "Sonraki inişinde Ruh Kapısı'nda seç", EdinUi.ALTIN)
 

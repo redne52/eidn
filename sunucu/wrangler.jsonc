@@ -2,7 +2,7 @@
   "name": "edin-oda",
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
-  // Her oda bir Durable Object'tir. SQLite sınıfı: ücretsiz planda çalışan tür.
-  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda"] }]
+  // Her oda ve her haftanın sıralaması bir Durable Object'tir. SQLite sınıfı: ücretsiz planda çalışan tür.
+  "durable_objects": { "bindings": [{ "name": "ODA", "class_name": "Oda" }, { "name": "SIRA", "class_name": "Sira" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Oda", "Sira"] }]
 }

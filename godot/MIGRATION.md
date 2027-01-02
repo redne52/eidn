@@ -126,3 +126,11 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Dosyalar:** `scripts/ag/` (bağlantı, oda kodu), `world/birlik.gd` (sahne), `world/arkadas.gd`, `world/birlik_panel.gd`, `world/birlik_ui.gd`. Ağ iletileri `var_to_bytes` sözlükleridir; nesne çözülmez.
 - **Bağlantı:** aynı Wi-Fi'da sunucusuz (kod telefonun adresidir) ya da `data/online.json` → `adres` doluysa `sunucu/` üzerinden internetle. Bağlantı koparsa iniş kalanla sürer, canavarlar tek kişiye göre küçülür.
 - **Kanıt:** `tests/test_birlik.gd`; `tools/birlik.sh` iki ayrı oyun sürecini bağlar (100 ms gecikme, aniden kapanan telefon, birlikte yenilgi, yerel sunucu). `sunucu/`: `npm test`.
+
+## Haftanın İnişi: haftalık yarışma (0.12)
+- **Kurallar** `scripts/core/hafta.gd` (saf), sayılar `rules.json → hafta`. Hafta UTC pazartesi başlar; tohum hafta numarasından gelir ve bütün bölgeler açık sayılır, böylece katlar ve kartlar herkeste aynıdır. Kişiye özel bedeller (güç, levha) çıkmaz, her zaman 1. kattan başlanır.
+- **Skor:** temizlenen en derin kat, eşitlikte katlarda geçen süre. Tek ve iki kişilik ayrı tutulur (`save.hafta`). Oyunu kat ortasında kapatıp açmak tek kişilikte süreye 30 sn ekler; arkadaşı ayrılan iniş o noktadan sonra sayılmaz.
+- **Ekran** `scripts/world/hafta_ui.gd`, **bağlantı** `scripts/ag/sira.gd`: `data/online.json → adres` boşsa istek yapılmaz, yalnız kendi en iyin görünür. İnternet yoksa skor kayıtta bekler.
+- **Sunucu** `sunucu/src/sira.js`: her hafta ayrı bir Durable Object, 5 hafta sonra silinir. Oyuncu telefondaki gizli anahtarla (`save.kimlik`) bilinir. İki kişilik skor iki telefon da yollayınca görünür, düşük olan kat sayılır. İmkânsız skorlar reddedilir; savaş telefonda hesaplandığı için bu, hileyi bütünüyle önlemez.
+- **Ödül:** geçen haftanın ilk üçü bu hafta başında altın, gümüş ya da bronz taç taşır. Güç vermez.
+- **Sınama:** `tests/test_hafta.gd`, `sunucu/test/sira.test.mjs`, `tools/birlik.sh` (hafta: iki oyun, yerel sunucu).

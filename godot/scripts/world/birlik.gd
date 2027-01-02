@@ -251,6 +251,7 @@ func _crown_to(me: bool, share: float) -> void:
 ## Arkadaş ayrıldı ya da bağlantı koptu: canavarlar küçülür, yönetim bana geçer, iniş sürer
 func alone(why: String) -> void:
 	if inis == null or inis.birlik != self: return
+	if inis.run.has("es"): inis.run["hafta_bitti"] = true   # iki kişilik sıralama buraya kadar
 	stand(); inis.birlik = null; ctl.birlik = null; ctl.field.alone(); var t: float = ctl.now()
 	for e in inis.mine:
 		e.hedef = null; if e.kukla: e.kukla = false; e.next_attack = t + 1.0; e.home = e.global_position; if e.state == "windup": e.state = "chase"; e.pending = {}; e._show_decal(false)

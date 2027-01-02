@@ -55,6 +55,8 @@ func _ready() -> void:
 	if lz is String and lz in save["unlockedZones"] and FileAccess.file_exists("res://data/%s_layout.json" % lz): ZONE = lz
 	var deep: bool = field_enabled and EdinDescent.active(save)
 	if deep: ZONE = EdinDescent.run_of(save).get("bolge", "kiyi"); EdinDescent.resume(save)
+	if deep and not _fresh_run: EdinHafta.resumed(Rules.data, EdinDescent.run_of(save))
+	_fresh_run = false
 	world = $Ground; world.zone = "kat" if deep else ZONE
 	if field_enabled and not deep and EdinAge.n(save) > 0:   # çağ: görünüş ve kuruyan nehir
 		var ck := EdinAge.kind_id(Rules.data, save); world.dry = ck == "kurak"; world.tint = EdinCagView.data()["gorunum"][ck]; world.tint["ad"] = ck; world.tint["alt"] = EdinAge.title(Rules.data, save)
@@ -124,11 +126,12 @@ func _reload() -> void:
 	var tw := veil.create_tween(); tw.tween_property(veil, "color:a", 1.0, 0.7); tw.tween_callback(func(): if EdinAg.it: EdinAg.it.yolla({"t": "yukle"})); tw.tween_callback(func(): save = {}; get_tree().reload_current_scene())
 
 # ---------------------------------------------------------------- Yedi Kat (saf kurallar EdinDescent'te, sahnesi inis.gd'de)
-## ek: birlikte iniş (Kan Kardeşi): {tohum, bolgeler, ortak}; katılan oyuncu Laḫmu'yu henüz yenmemiş olabilir
+static var _fresh_run := false   # bu iniş şimdi başladı (oyun yeniden açılmadı)
+## ek: birlikte iniş (Kan Kardeşi): {tohum, bolgeler, ortak}; Haftanın İnişi: EdinHafta.extras. Katılan oyuncu Laḫmu'yu henüz yenmemiş olabilir
 func start_descent(floor_no: int, ek := {}) -> void:
-	if EdinDescent.active(save) or (ek.is_empty() and not EdinDescent.unlocked(Rules.data, save)): return
+	if EdinDescent.active(save) or (not ek.has("ortak") and not EdinDescent.unlocked(Rules.data, save)): return
 	fr.arrive_at_gate(save); EdinMe.collect(Rules.data, save)
-	EdinDescent.begin(Rules.data, save, floor_no, int(ek.get("tohum", randi())), fr.max_hp(save), {"bolgeler": ek["bolgeler"], "ortak": true} if not ek.is_empty() else {})["bolge"] = ZONE
+	EdinDescent.begin(Rules.data, save, floor_no, int(ek.get("tohum", randi())), fr.max_hp(save), ek)["bolge"] = ZONE; _fresh_run = true
 	save["location"] = "gate"; SaveStore.save(save, save_path)
 	if not fast: _reload()
 

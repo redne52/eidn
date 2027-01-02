@@ -144,7 +144,7 @@ static func _offer(R: Dictionary, save: Dictionary) -> void:
 	var run: Dictionary = run_of(save); var I: Dictionary = R["inis"]; var rng := EdinRng.new(int(run["tohum"]) + int(run["kat"]) * 104729 + int(run["kalan"]) * 31); for i in 3: rng.next()
 	var kuts: Array = I["kutlar"].keys(); var costs := []
 	for id in I["bedeller"]:
-		if run.get("ortak", false) and id in ["guc", "levha"]: continue
+		if (run.get("ortak", false) or run.has("hafta")) and id in ["guc", "levha"]: continue
 		if I["bedeller"][id].get("bir", false):
 			if id == "iksir" and not run["bedel"].has("iksir"): costs.append([id, ""])
 			elif id == "guc": for g in EdinGear.active_powers(R, save): costs.append([id, g])

@@ -3722,5 +3722,9 @@
   "kapi": {"oySn": 25, "kuraSn": 6},
   "hedef": {"sn": 1.6, "yapisma": 3.0, "paylas": 2.0},
   "ag": {"surum": 1, "port": 47114, "hz": 10, "sessizSn": 15.0, "yukleSn": 30.0, "beklemeSn": 12.0, "harfler": "ABCDEFGHJKLMNPRSTUVYZ"}
+ },
+ "hafta": {
+  "note": "Haftanın İnişi: herkes o hafta aynı katlara iner (yalnız Godot). enAzSn: bir kat bundan hızlı temizlenemez; sunucu (sunucu/src/index.js) bundan hızlı skoru almaz.",
+  "yenidenSn": 30, "enAzSn": 8, "enCokKat": 150, "tac": ["#ffd24a", "#dfe6f0", "#d08a4a"]
  }
 }

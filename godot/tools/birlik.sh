@@ -12,7 +12,7 @@ iki yenilgi bas=15 kat=20 sv=3 esya=gri port=47203 & p1=$!
 if [ -d ../sunucu/node_modules/wrangler ]; then
   node ../sunucu/test/yerel.mjs 47299 > "$tmp/sunucu.log" 2>&1 & sv=$!
   for _ in $(seq 60); do grep -q hazır "$tmp/sunucu.log" && break; sleep 0.5; done
-  iki internet kat=1 sunucu=ws://127.0.0.1:47299
+  iki internet kat=1 sunucu=ws://127.0.0.1:47299 & p2=$!; iki hafta kat=1 hafta=1 sunucu=ws://127.0.0.1:47299; wait $p2
 fi; wait $p1
 python3 - "$tmp" <<'P'
 import json,os,sys
@@ -20,7 +20,7 @@ t=sys.argv[1]; bad=0
 def al(a,r):
     try: return json.load(open(f"{t}/{a}/{r}.json"))
     except Exception: return None
-for a in ("wifi","kopma","yenilgi","internet"):
+for a in ("wifi","kopma","yenilgi","internet","hafta"):
     if not os.path.isdir(f"{t}/{a}"): print(f"  – {a}: atlandı (sunucu bağımlılıkları kurulu değil)"); continue
     k,g=al(a,"kur"),al(a,"katil"); h=[]
     for r,x in (("kur",k),("katil",g)):
@@ -33,10 +33,12 @@ for a in ("wifi","kopma","yenilgi","internet"):
         if not c: h.append(m)
     if k and g:
         es(k["tohum"]==g["tohum"],"tohum farklı")
-        if a in("wifi","internet"):
+        if a in("wifi","internet","hafta"):
             es(k.get("bitti")==g.get("bitti")=="tamam","kat bitmedi"); K,G=k["katlar"],g["katlar"]
             es([x["kat"] for x in K]==[x["kat"] for x in G],"katlar farklı"); es(all(x["skor"]==y["skor"][::-1] for x,y in zip(K,G)),"taçlar farklı")
             es(k["kazanilan"]==g["kazanilan"],f"yenilen canavar farklı {k['kazanilan']} {g['kazanilan']}"); es(k["ag"][1]/k["gercek_sn"]<12000,"çok veri")
+        if a=="hafta":
+            for r in(k,g): x=r.get("sira",{}); es((x.get("ben") or {}).get("kat")==1 and x["ben"]["sira"]==1 and len(x["ilk"])==1 and sorted(x["ilk"][0]["ad"])==["Ateş","Su"],f"sıralamada yok {x}")
         if a=="yenilgi": es(k.get("bitti")==g.get("bitti")=="yenildi","ikisi birden yenilmeli"); es(k.get("hala_bagli") and g.get("hala_bagli"),"yenilince bağlantı kalmalı")
     if a=="kopma" and g: es(k is None,"kurucu ölmedi"); es(g.get("bitti")=="tek_surdu" and g.get("kalan")==0,"iniş tek başına sürmedi")
     print(("  ✗ " if h else "  ✓ ")+a+(": "+"; ".join(h) if h else "")); bad|=bool(h)

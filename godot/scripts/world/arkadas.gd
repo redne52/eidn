@@ -40,8 +40,8 @@ func crown(on: bool) -> void:
 	label.position.y = float(model.target_height) + (0.85 if on else 0.45)
 
 ## Katın Aslanı'nın tacı: altın halka ve sivri uçlar
-static func make_crown() -> Node3D:
-	var n := Node3D.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.8, 0.3); m.metallic = 0.9; m.roughness = 0.25; m.emission_enabled = true; m.emission = Color(1.0, 0.65, 0.15); m.emission_energy_multiplier = 0.9
+static func make_crown(col := Color(1.0, 0.8, 0.3)) -> Node3D:
+	var n := Node3D.new(); var m := StandardMaterial3D.new(); m.albedo_color = col; m.metallic = 0.9; m.roughness = 0.25; m.emission_enabled = true; m.emission = col.darkened(0.15); m.emission_energy_multiplier = 0.9
 	var t := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.25; tm.bottom_radius = 0.22; tm.height = 0.12; tm.radial_segments = 14; tm.cap_top = false; tm.cap_bottom = false; t.mesh = tm; m.cull_mode = BaseMaterial3D.CULL_DISABLED; t.material_override = m; n.add_child(t)
 	for i in 7:
 		var a := TAU * i / 7.0; var c := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 0.07; cm.height = 0.2; cm.radial_segments = 6; c.mesh = cm; c.material_override = m

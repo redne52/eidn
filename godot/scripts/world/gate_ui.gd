@@ -67,9 +67,10 @@ func _open_list_chest() -> void:
 
 # ---------------------------------------------------------------- Yedi Kat ve Me Levhaları
 func open_descent() -> void:
-	var s: Dictionary = main.save; var d := EdinDescent.ensure(s); var v: VBoxContainer = ex.open_window("YEDİ KAT", Vector2(720, 480))
+	var s: Dictionary = main.save; var d := EdinDescent.ensure(s); var v: VBoxContainer = ex.open_window("YEDİ KAT", Vector2(720, 560))
 	v.add_child(_wrap("Her kapıda bir kut alır, bir şey bırakırsın. İstediğin kapıdan özünle yukarı çıkabilirsin; düşersen özün yarısı kalır. Bıraktıkların iniş bitince geri gelir.", 21, EdinUi.KREM))
 	v.add_child(EdinUi.label("Rekorun: %d. kat" % int(d["rekor"]) if int(d["rekor"]) > 0 else "Henüz hiç inmedin.", 21, EdinUi.ALTIN))
+	_btn(v, "Haftanın İnişi", 560, func(): ex.hafta_ui.open(), true, 66, 25).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var steps: Array = d["basamak"].map(func(x): return int(x)); steps.sort(); var c := _scroll(v); steps.reverse()
 	for k in steps: var b := _btn(c, "%d. kattan başla%s" % [k, "" if k == 1 else "  (%d kut seçerek)" % int(R["inis"]["baslangicKut"])], 560, _descend.bind(k), true, 62, 23); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var f := _row(v); f.alignment = BoxContainer.ALIGNMENT_CENTER; _btn(f, "Geri", 160, open_gate)

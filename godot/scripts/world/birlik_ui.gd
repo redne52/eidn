@@ -26,7 +26,7 @@ func name_of_me() -> String: var n: String = EdinSettings.g("ad"); return n if n
 ## Arkadaşa giden tanıtım. surum: kurallar aynı değilse katlar tutmaz, bağlantı kabul edilmez
 func card() -> Dictionary:
 	var d := EdinDescent.ensure(main.save); return {"surum": "%d:%s" % [int(Rules.data["birlik"]["ag"]["surum"]), FileAccess.get_file_as_string("res://data/rules.json").md5_text().left(8)], "ad": name_of_me(), "id": main.save["creature"]["id"],
-		"sv": int(main.save["creature"]["level"]), "rekor": EdinDescent.record(main.save), "basamak": d["basamak"].map(func(x): return int(x)), "bolgeler": main.save["unlockedZones"].duplicate()}
+		"sv": int(main.save["creature"]["level"]), "rekor": EdinDescent.record(main.save), "basamak": d["basamak"].map(func(x): return int(x)), "bolgeler": main.save["unlockedZones"].duplicate(), "hafta": EdinHafta.no(Time.get_unix_time_from_system()), "kimlik": EdinHafta.public_id(ex.sira.secret())}
 
 func _process(_dt: float) -> void:
 	if _win != null and not showing(): _win = null; _mode = ""; if ag.bagli(): ag.yolla({"t": "lobi", "a": false})
@@ -41,7 +41,7 @@ func _got(m: Dictionary) -> void:
 	if main.descent != null: return
 	match m["t"]:
 		"lobi": es_acik = m["a"]; if showing(): open(false)
-		"basla": if not ag.kurucu: _start(int(m["kat"]), int(m["tohum"]), m["bolgeler"])
+		"basla": if not ag.kurucu: _start(int(m["kat"]), _week(int(m["hafta"])) if m.has("hafta") else {"ortak": true, "tohum": int(m["tohum"]), "bolgeler": m["bolgeler"]})
 
 # ---------------------------------------------------------------- ekran
 func open(tell := true) -> void:
@@ -91,6 +91,7 @@ func _lobby(v: Container, g) -> void:
 	if not ag.kurucu: v.add_child(g._wrap("%s başlatınca birlikte ineceksiniz. Bu ekranı açık tut." % es["ad"], 24, EdinUi.ALTIN))
 	else:
 		var s := EdinDescent.common(EdinDescent.ensure(main.save)["basamak"], es["basamak"]); s.reverse(); var c: VBoxContainer = g._scroll(v)
+		if ag.es["hafta"] == ag.selam["hafta"]: g._btn(c, "Haftanın İnişi: iki kişilik sıralama", 560, begin_week, es_acik, 66, 24).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		for k in s: var b: Button = g._btn(c, ("%d. kattan birlikte in" % k) if es_acik else "%s hazır değil" % es["ad"], 560, begin.bind(int(k)), es_acik, 66, 24); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_cancel(v, g)
 
@@ -109,8 +110,14 @@ func leave() -> void: _note = ""; es_acik = false; ag.kapat(); open()
 
 func begin(k: int) -> void:
 	if not ag.bagli() or not ag.kurucu or not es_acik: return
-	var t := randi() % 1000000007; var z: Array = main.save["unlockedZones"].duplicate(); ag.yolla({"t": "basla", "kat": k, "tohum": t, "bolgeler": z}); _start(k, t, z)
+	var ek := {"ortak": true, "tohum": randi() % 1000000007, "bolgeler": main.save["unlockedZones"].duplicate()}; ag.yolla({"t": "basla", "kat": k, "tohum": ek["tohum"], "bolgeler": ek["bolgeler"]}); _start(k, ek)
 
-func _start(k: int, tohum: int, z: Array) -> void:
+## Haftanın İnişi, iki kişilik sıralama: ikisi de aynı haftadaysa 1. kattan
+func begin_week() -> void:
+	if not ag.bagli() or not ag.kurucu or not es_acik: return
+	var w := int(ag.selam["hafta"]); ag.yolla({"t": "basla", "kat": 1, "hafta": w}); _start(1, _week(w))
+func _week(w: int) -> Dictionary: return EdinHafta.extras(Rules.data, w, {"ad": str(ag.es["ad"]), "kimlik": str(ag.es["kimlik"])})
+
+func _start(k: int, ek: Dictionary) -> void:
 	if main.descent != null or EdinDescent.active(main.save) or main.field_ctl.dying: return
-	_win = null; ex.close_window(); main.field_ctl.break_off(); main.start_descent(k, {"tohum": tohum, "bolgeler": z})
+	_win = null; ex.close_window(); main.field_ctl.break_off(); main.start_descent(k, ek)

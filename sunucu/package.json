@@ -2,9 +2,9 @@
   "name": "edin-sunucu",
   "private": true,
   "type": "module",
-  "description": "Edin — Kan Kardeşi odaları: iki telefonun iletilerini birbirine taşıyan küçük sunucu (Cloudflare Workers)",
+  "description": "Edin — Kan Kardeşi odaları ve Haftanın İnişi sıralaması (Cloudflare Workers)",
   "scripts": {
-    "test": "node --test --test-force-exit test/oda.test.mjs",
+    "test": "node --test --test-concurrency=1 --test-force-exit test/oda.test.mjs test/sira.test.mjs",
     "yerel": "node test/yerel.mjs",
     "yayinla": "wrangler deploy"
   },

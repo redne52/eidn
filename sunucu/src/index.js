@@ -1,8 +1,11 @@
 // Edin — Kan Kardeşi sunucusu. Oyunu bilmez: 4 harfli kodla iki telefonu bir odaya alır, ikili iletileri öbürüne aynen geçirir.
 //   GET /kur          → WebSocket; boş bir kod seçer, {"t":"oda","kod":"KAPI"} yollar
 //   GET /katil/KAPI   → WebSocket; ikinci kişi gelince ikisine de {"t":"hazir"}
-// Sunucunun sözleri yazı, oyuncularınki ikilidir; bir oyuncu sunucunun yerine konuşamaz. Hiçbir şey saklanmaz.
+//   POST /hafta/2975/skor, GET /hafta/2975/tek|cift → Haftanın İnişi sıralaması (src/sira.js)
+// Sunucunun sözleri yazı, oyuncularınki ikilidir; bir oyuncu sunucunun yerine konuşamaz. Odalar hiçbir şey saklamaz.
 import { DurableObject } from "cloudflare:workers";
+import { hafta } from "./sira.js";
+export { Sira } from "./sira.js";
 
 const HARF = "ABCDEFGHJKLMNPRSTUVYZ"; // rules.json → birlik.ag.harfler ile aynı (test/oda.test.mjs denetler)
 const EN_BUYUK = 16 * 1024;           // tek ileti
@@ -23,6 +26,7 @@ export default {
   async fetch(istek, env) {
     const yol = new URL(istek.url).pathname;
     if (yol === "/") return new Response("Edin oda sunucusu çalışıyor.", { headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (yol.startsWith("/hafta/")) return hafta(istek, env, yol);
     if (istek.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("WebSocket gerekli", { status: 426 });
     if (yol === "/kur") {
       for (let i = 0; i < 6; i++) {

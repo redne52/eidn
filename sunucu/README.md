@@ -1,6 +1,6 @@
 # Edin oda sunucusu
 
-Kan Kardeşi'nde (iki kişilik Yedi Kat) farklı ağlardaki iki telefonu birbirine bağlar. Oyunu bilmez, hiçbir şey saklamaz; yalnız iletileri geçirir.
+Kan Kardeşi'nde (iki kişilik Yedi Kat) farklı ağlardaki iki telefonu birbirine bağlar. Oda bölümü oyunu bilmez, hiçbir şey saklamaz; yalnız iletileri geçirir. Haftanın İnişi sıralaması da buradadır.
 Aynı Wi-Fi'daki telefonlar bu sunucu olmadan da bağlanır.
 
 ```
@@ -14,3 +14,6 @@ npm run yerel              # bu bilgisayarda çalıştır: ws://127.0.0.1:8799
 3. Ekrana yazılan adresi (örneğin `edin-oda.<hesap>.workers.dev`) başındaki `https://` olmadan `godot/data/online.json` → `adres` alanına yaz. Sonraki derlemede "İnternet" seçeneği görünür.
 
 Giriş anahtarı bilgisayarında kalır; depoya hiçbir anahtar yazma.
+
+## Haftanın İnişi sıralaması
+Aynı sunucudadır (`src/sira.js`), ayrıca kurulum istemez. Saklananlar: takma ad, ejderha türü, seviye, kat, süre ve telefondaki gizli anahtarın özeti. Her haftanın verisi 5 hafta sonra silinir.

@@ -1,8 +1,10 @@
 # Edin — Kan Kardeşi uçtan uca sınaması: iki ayrı oyun süreci birbirine gerçek bağlantıyla bağlanır ve birlikte iner.
 #   godot --headless -s res://tests/birlik_ikili.gd -- <kur|katil> <çıktı.json> [kat=3] [hiz=3] [ayril=kur|katil|] [sunucu=ws://...] [kod dosyası]
-#   oldur=kur|katil: o taraf üçüncü galibiyette kendini öldürür · sv=, esya=: ejderhanın gücü · gecikme=0.1: ağ gecikmesi (sn) · port=
+#   oldur=kur|katil: o taraf üçüncü galibiyette kendini öldürür · sv=, esya=: ejderhanın gücü · gecikme=0.1: ağ gecikmesi (sn) · hafta=1: Haftanın İnişi, skor sunucuya · port=
 # tools/birlik.sh iki süreci başlatır ve sonuçlarını karşılaştırır. Ejderhaları basit bir bot oynar.
 extends SceneTree
+
+var EdinHaftaT = load("res://scripts/core/hafta.gd")
 
 var A := {}
 var out := {"hata": [], "katlar": [], "taclar": [], "alinan": 0.0, "dustu": 0, "kalkti": 0, "kardes": 0}
@@ -51,10 +53,11 @@ func _go() -> void:
 		else: var w: String = ag.katil_wifi(ui.card(), k, "127.0.0.1"); if w != "": bad(w)
 	if A["rol"] != "tek" and not await wait(func(): return ag.bagli(), 30, "bağlantı"): _end(); return
 	if A["rol"] != "tek" and ag.es["ad"] != ("Konuk" if kur else "Kurucu"): bad("arkadaşın adı yanlış: %s" % ag.es["ad"])
-	ui.open(); if A["rol"] == "kur": if await wait(func(): return ui.es_acik, 15, "arkadaşın ekranı"): ui.begin(int(A["bas"]))
+	ui.open(); if A["rol"] == "kur": if await wait(func(): return ui.es_acik, 15, "arkadaşın ekranı"): (ui.begin_week() if A.has("hafta") else ui.begin(int(A["bas"])))
 	if not await wait(func(): return m.save["inis"].get("run") != null, 15, "iniş başladı"): _end(); return
 	ag.yolla({"t": "yukle"}); out["tohum"] = m.save["inis"]["run"]["tohum"]; m.queue_free(); for i in 2: await process_frame
 	await _open(path); if m.descent == null or (m.descent.birlik == null and A["rol"] != "tek"): bad("birlikte iniş kurulmadı"); _end(); return
+	if A.has("hafta"): m.explore.sira.sunucu = A["sunucu"]
 	Engine.time_scale = float(A["hiz"]); Engine.max_fps = 60
 	m.player.get_node("Model").acted.connect(func(a: String): if a == "die": out["dustu"] += 1)
 	var t0 := Time.get_ticks_msec(); var d = m.descent; var last := 0; var start: float = m.field_ctl.now(); var left := false
@@ -80,6 +83,13 @@ func _go() -> void:
 	if not out.has("bitti"): bad("süre doldu, kat %d %s canavar %d dalga %d" % [d.run["kat"], d.run["hal"], d.living().size(), d.wave])
 	out["ag"] = ag.sayac.duplicate(); out["gercek_sn"] = (Time.get_ticks_msec() - t0) / 1000.0
 	if d.run: out["kutlar"] = d.run["kut"]
+	if A.has("hafta"):   # skor sunucuya gider; ikisi de yollayınca sıralamada görünür
+		var si = m.explore.sira; Engine.time_scale = 1.0; await wait(func(): return EdinHaftaT.waiting(m.save).is_empty(), 15, "skor gitti")
+		for i in 12:
+			si.liste = {}; si.fetch("cift"); await wait(func(): return si.liste.has("cift"), 15, "sıralama")
+			if si.liste.get("cift", {}).get("ben") != null: break
+			await create_timer(1.0).timeout
+		out["sira"] = si.liste.get("cift", {})
 	out["kazanilan"] = int(m.save["stats"]["wins"]); out["tohum2"] = d.run["tohum"] if d.run else 0
 	await create_timer(0.6 * Engine.time_scale).timeout; _end()
 
