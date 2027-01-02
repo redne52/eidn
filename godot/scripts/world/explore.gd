@@ -24,6 +24,7 @@ var place_sub: Label
 var purse: Label
 var mini_map: Control
 var heal_btn: Button
+var cepler: Node       # savaştaki dört cep
 var menu: Control = null     # açık tam ekran pencere
 var marker: Sprite3D
 var _acc := 0.0
@@ -260,6 +261,7 @@ func _heal_pick(fighting: bool) -> Dictionary:
 		if pl == null: return {}
 		var frac: float = pl["hp"] / pl["maxHp"]; var bad := false
 		for s in pl["statuses"]: if s["id"] in ["zehir", "yanik"]: bad = true
+		for s in pl["statuses"]: if s["id"] == "kanama" and not bad and EdinCamp.belt_count(main.save, "bandaj") > 0: return {"item": "bandaj", "n": EdinCamp.belt_count(main.save, "bandaj")}
 		if bad and EdinCamp.belt_count(main.save, "panzehir") > 0: return {"item": "panzehir", "n": EdinCamp.belt_count(main.save, "panzehir")}
 		for id in (["can_iksiri", "bandaj"] if frac < 0.65 else ["bandaj", "can_iksiri"]): if EdinCamp.belt_count(main.save, id) > 0: return {"item": id, "n": EdinCamp.belt_count(main.save, id)}
 		return {}
@@ -268,21 +270,26 @@ func _heal_pick(fighting: bool) -> Dictionary:
 
 func heal() -> void:
 	var fighting: bool = main.field_ctl.in_fight(); var p := _heal_pick(fighting)
-	if p.is_empty(): say(("İksirlerini kapıda bıraktın." if main.field_ctl.field.pw.et.has("iksir_yok") else "Burada yalnız savaşta iksir içilir.") if main.descent else "Kemerin boş. Tezgâhtan iksir al." if fighting else "Yemeğin yok. Meyve topla ya da kampta pişir.", Color(1, 0.75, 0.5)); return
-	if p.has("item"):
-		var t: float = main.field_ctl.now(); var cd: float = main.field_ctl.field.pw.potion_cooldown()
-		if t - last_heal < cd: return
-		last_heal = t; main.sfx("ye"); player.get_node("Model").flash(Color(0.4, 1.0, 0.5), 0.3, 0.5, 1.4)
-		main.field_ctl.on_events(main.field_ctl.field.use_item(p["item"])); say(R["items"][p["item"]]["name"], Color(0.5, 1.0, 0.6))
+	if p.is_empty(): say(("İksirlerini kapıda bıraktın." if main.field_ctl.field.pw.et.has("iksir_yok") else "Burada yalnız savaşta iksir içilir.") if main.descent else "Ceplerin boş. Tezgâhtan iksir al." if fighting else "Yemeğin yok. Meyve topla ya da kampta pişir.", Color(1, 0.75, 0.5)); return
+	if p.has("item"): drink(p["item"])
 	elif action.is_empty():
 		if float(main.save["creature"]["hp"]) >= main.fr.max_hp(main.save): say("Canın zaten dolu.", EdinUi.KREM); return
 		_begin("eat", float(R["recipes"]["eatSeconds"]), p["food"]); main.sfx("ye")
+
+## Cepteki iksiri içer; bütün cepler aynı bekleme süresini paylaşır. pocket: dokunulan cep (-1: herhangi biri)
+func drink(id: String, pocket := -1) -> void:
+	var t: float = main.field_ctl.now()
+	if t - last_heal < main.field_ctl.field.pw.potion_cooldown(): return
+	var ev: Array = main.field_ctl.field.use_item(id, pocket)
+	if ev.is_empty(): return
+	last_heal = t; main.sfx("ye"); player.get_node("Model").flash(Color(0.4, 1.0, 0.5), 0.3, 0.5, 1.4); main.field_ctl.on_events(ev); say(R["items"][id]["name"], Color(0.5, 1.0, 0.6))
 
 func _heal_state(fighting: bool, threat: bool) -> void:
 	var p := _heal_pick(fighting); heal_btn.badge = str(p["n"]) if p.has("n") else ""; heal_btn.dim = p.is_empty()
 	heal_btn.cd = clampf(1.0 - (main.field_ctl.now() - last_heal) / main.field_ctl.field.pw.potion_cooldown(), 0.0, 1.0) if main.field_ctl else 0.0
 	home_btn.visible = main.descent == null and (returning >= 0.0 or player.global_position.distance_to(main.gate_pos) > 14.0); home_btn.dim = threat; home_btn.progress = clampf(1.0 - returning / float(R["constants"]["returnSpellSeconds"]), 0.01, 1.0) if returning >= 0.0 else 0.0; home_btn.sync()
-	heal_btn.sync(); main.action_btn.visible = near != null and not threat and main.title == null and menu == null
+	heal_btn.sync(); cepler.sync(fighting, heal_btn.cd); heal_btn.visible = not fighting and main.descent == null   # savaşta yerini dört cep alır
+	main.action_btn.visible = near != null and not threat and main.title == null and menu == null
 	if near != null: main.action_btn.text = ""; main.prompt.text = _label(near) + ("" if main.touch else "  [E]"); main.action_btn.progress = 0.0 if action.is_empty() else 1.0 - action["left"] / action["total"]; main.action_btn.sync()
 	else: main.prompt.text = ""
 	main.prompt.visible = main.action_btn.visible
@@ -431,6 +438,7 @@ func _build_hud() -> void:
 		b.tapped.connect([open_menu, open_map, func(): main.field_ctl.open_gear()][i])
 	home_btn = _round("kapi", EdinUi.RUH, "" if main.touch else "B"); home_btn.anchor_left = 1.0; home_btn.anchor_right = 1.0; home_btn.offset_left = -328; home_btn.offset_right = -264; home_btn.offset_top = 14; home_btn.offset_bottom = 78; hud.add_child(home_btn); home_btn.tapped.connect(_start_return)
 	heal_btn = _round("iksir", Color(0.55, 1.0, 0.6), "" if main.touch else "H"); heal_btn.anchor_left = 1.0; heal_btn.anchor_right = 1.0; heal_btn.anchor_top = 1.0; heal_btn.anchor_bottom = 1.0; heal_btn.offset_left = -118; heal_btn.offset_right = -26; heal_btn.offset_top = -480; heal_btn.offset_bottom = -388; hud.add_child(heal_btn); heal_btn.tapped.connect(heal)
+	cepler = Node.new(); cepler.set_script(load("res://scripts/world/cepler.gd")); add_child(cepler); cepler.setup(main, self)
 	place = EdinUi.label("", 44, EdinUi.ALTIN, true); place_sub = EdinUi.label("", 22, EdinUi.KREM)
 	for a in [[place, 176, 236], [place_sub, 234, 266]]: var l: Label = a[0]; l.anchor_left = 0.5; l.anchor_right = 0.5; l.offset_left = -480; l.offset_right = 480; l.offset_top = a[1]; l.offset_bottom = a[2]; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0.0; hud.add_child(l)
 
@@ -505,12 +513,12 @@ func _arrive() -> void:
 	player.global_position = main.spawn_point(); main.cam.snap(); EdinFx.ring(main, player.global_position, Color(0.4, 0.8, 1.0), 0.5, 7.0, 0.8); main.bank_at_gate()
 
 func open_shop() -> void:
-	var v := open_window("TEZGÂH", Vector2(760, 520)); v.add_child(EdinUi.label("%d şekel" % int(main.save["sekel"]), 22, EdinUi.ALTIN))
-	var desc := {"can_iksiri": "Savaşta canın %%%d'ini doldurur" % int(round(str(R["items"]["can_iksiri"]["heal"]).to_float() * 100)), "bandaj": "Yavaş iyileştirir, kanamayı durdurur", "panzehir": "Zehri ve yanığı siler", "donus_tableti": "Savaş dışında seni hemen kapıya götürür"}
+	var v := open_window("TEZGÂH", Vector2(760, 580)); var head := HBoxContainer.new(); v.add_child(head); var money := EdinUi.label("%d şekel" % int(main.save["sekel"]), 22, EdinUi.ALTIN); money.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(money)
+	var cb := EdinUi.button("Cepleri düzenle", Vector2(230, 50), 20); cb.pressed.connect(func(): cepler.open(0, open_shop, true)); head.add_child(cb)
 	for id in R["items"]:
 		var it: Dictionary = R["items"][id]; var h := HBoxContainer.new(); v.add_child(h); var c := VBoxContainer.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
 		var nm: String = "Dönüş tableti" if id == "donus_tableti" else it["name"]
-		c.add_child(EdinUi.label("%s   (kemer %d, çanta %d)" % [nm, EdinCamp.belt_count(main.save, id), int(main.save["bag"].get(id, 0))], 21)); c.add_child(EdinUi.label(desc.get(id, ""), 17, EdinUi.SOLUK))
+		c.add_child(EdinUi.label("%s   (cepte %d, çantada %d)" % [nm, EdinCamp.belt_count(main.save, id), int(main.save["bag"].get(id, 0))], 21)); c.add_child(EdinUi.label(cepler.desc(R, id), 17, EdinUi.SOLUK))
 		var b := EdinUi.button("%d şekel" % int(it["price"]), Vector2(170, 52), 20); b.disabled = int(main.save["sekel"]) < int(it["price"]); h.add_child(b)
 		b.pressed.connect(func(): var why := EdinCamp.buy(R, main.save, id); main.persist(); main._refresh_hud(); open_shop(); say(why if why != "" else nm + " alındı", Color(1, 0.7, 0.5) if why != "" else Color(0.7, 1, 0.6)); if why == "": main.sfx("al"))
 
@@ -539,6 +547,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			if menu == null: heal()
 		KEY_B:
 			if menu == null: _start_return()
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			if menu == null and cepler.btns[0].visible: cepler.use(e.keycode - KEY_1)
+			else: return
 		KEY_E, KEY_F:
 			if menu == null: interact()
 		_: return

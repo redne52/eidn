@@ -40,6 +40,7 @@ func setup(m) -> void:
 	var top := HBoxContainer.new(); root.add_child(top)
 	top.add_child(EdinUi.label("EKİPMAN", 32, EdinUi.ALTIN, true))
 	smith_lbl = EdinUi.label("", 19); smith_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; smith_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; top.add_child(smith_lbl)
+	var cp := EdinUi.button("Cepler", Vector2(130, 50), 20); cp.pressed.connect(func(): close(); main.explore.cepler.open()); cp.visible = main.descent == null; top.add_child(cp)
 	var x := EdinUi.button("Kapat", Vector2(130, 50), 20); x.pressed.connect(close); top.add_child(x)
 	# orta: ejderha ve yuvalar | çanta | ayrıntı
 	var mid := HBoxContainer.new(); mid.size_flags_vertical = Control.SIZE_EXPAND_FILL; mid.add_theme_constant_override("separation", 20); root.add_child(mid)

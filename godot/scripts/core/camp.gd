@@ -100,21 +100,54 @@ static func buy(R: Dictionary, save: Dictionary, id: String) -> String:
 	fill_belt(R, save)
 	return ""
 
-## Kemeri çantadan doldurur; kemerde yeri olmayan eşya boş göze takılır
-static func fill_belt(R: Dictionary, save: Dictionary) -> void:
-	var belt: Array = save["belt"]; var bag: Dictionary = save["bag"]
-	for id in R["items"]:
-		var it: Dictionary = R["items"][id]
-		if it.get("beltAllowed", true) == false or _i(bag, id) <= 0: continue
-		var stack := int(it.get("pocketStack", 1)); var at := -1
-		for i in belt.size(): if belt[i] and belt[i]["itemId"] == id: at = i
-		if at < 0:
-			at = belt.find(null)
-			if at < 0: continue
-			belt[at] = {"itemId": id, "count": 0}
-		var n := mini(stack - int(belt[at]["count"]), _i(bag, id))
-		if n > 0: belt[at]["count"] = int(belt[at]["count"]) + n; bag[id] = _i(bag, id) - n
-		if int(belt[at]["count"]) <= 0: belt[at] = null
+## Ceplerin seçimi: save["cep"][i] = eşya kimliği; "" ise cep kendiliğinden dolar. Eski kayıtta boş kurulur.
+static func pockets(R: Dictionary, save: Dictionary) -> Array:
+	var n := int(R["constants"]["beltPockets"])
+	if not save.get("belt") is Array: save["belt"] = []
+	while save["belt"].size() < n: save["belt"].append(null)
+	if not save.get("cep") is Array: save["cep"] = []
+	while save["cep"].size() < n: save["cep"].append("")
+	for i in n: if not pocket_items(R).has(save["cep"][i]): save["cep"][i] = ""
+	return save["cep"]
+
+static func pocket_items(R: Dictionary) -> Array:
+	return R["items"].keys().filter(func(id): return R["items"][id].get("beltAllowed", true) != false)
+
+static func _empty_pocket(save: Dictionary, i: int) -> void:
+	var p = save["belt"][i]; save["belt"][i] = null
+	if p: save["bag"][p["itemId"]] = _i(save["bag"], p["itemId"]) + int(p["count"])
+
+static func _top_up(R: Dictionary, save: Dictionary, i: int, id: String) -> void:
+	var have := int(save["belt"][i]["count"]) if save["belt"][i] else 0
+	var n := clampi(int(R["items"][id].get("pocketStack", 1)) - have, 0, _i(save["bag"], id))
+	if n > 0: save["bag"][id] = _i(save["bag"], id) - n
+	save["belt"][i] = {"itemId": id, "count": have + n} if have + n > 0 else null
+
+## Cepleri çantadan doldurur. Önce oyuncunun seçtiği cepler (first varsa o en önce), sonra kalanlar: henüz cebi olmayan
+## türler, en son artan iksirler. pocketStack sınırı world.js setPocket ile aynıdır.
+static func fill_belt(R: Dictionary, save: Dictionary, first := -1) -> void:
+	var cep := pockets(R, save); var belt: Array = save["belt"]; var order := range(cep.size())
+	if first >= 0: order.erase(first); order.push_front(first)
+	for i in order: if cep[i] != "" and belt[i] and belt[i]["itemId"] != cep[i]: _empty_pocket(save, i)
+	for i in order: if cep[i] != "": _top_up(R, save, i, cep[i])
+	for i in order: if cep[i] == "" and belt[i]: _top_up(R, save, i, belt[i]["itemId"])
+	for pass_no in 2:
+		for id in pocket_items(R):
+			if pass_no == 0 and (cep.has(id) or belt.any(func(p): return p != null and p["itemId"] == id)): continue
+			for i in order:
+				if cep[i] != "" or belt[i] or _i(save["bag"], id) <= 0: continue
+				_top_up(R, save, i, id)
+				if pass_no == 0: break
+
+## Oyuncu i. cebe id koyar (yalnız kapıda çağrılır, world.js setPocket). Diğer cepler o anki hâliyle sabitlenir; çantada
+## yoksa cep seçili kalır, eşya gelince dolar.
+static func set_pocket(R: Dictionary, save: Dictionary, i: int, id: String) -> bool:
+	var cep := pockets(R, save)
+	if i < 0 or i >= cep.size() or not pocket_items(R).has(id): return false
+	for j in cep.size():
+		if cep[j] == "" and save["belt"][j]: cep[j] = save["belt"][j]["itemId"]
+		_empty_pocket(save, j)
+	cep[i] = id; fill_belt(R, save, i); return true
 
 static func belt_count(save: Dictionary, id: String) -> int:
 	var n := 0

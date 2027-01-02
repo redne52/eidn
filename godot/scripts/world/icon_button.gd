@@ -16,18 +16,20 @@ static var _spark: Texture2D
 var _last := ""
 
 func setup(tex: String, col: Color, key := "") -> void:
-	icon_tex = EdinUi.icon(tex); tint = col; key_text = key; flat = true
+	icon_tex = EdinUi.icon(tex) if tex != "" else null; tint = col; key_text = key; flat = true
 	for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	if _ring == null: _ring = EdinUi.icon("halka"); _spark = load("res://assets/tex/fx_parlama.png")
 
 func sync() -> void:   # yalnız değişince yeniden çizer
-	var k := "%.2f|%d|%.2f|%s|%s|%.2f" % [cd, pips, glow, dim, badge, progress]
+	var k := "%.2f|%d|%.2f|%s|%s|%.2f|%s" % [cd, pips, glow, dim, badge, progress, icon_tex]
 	if k != _last: _last = k; queue_redraw()
 
 func _draw() -> void:
 	var c := size * 0.5; var r := minf(c.x, c.y)
 	if glow > 0.01: draw_texture_rect(_spark, Rect2(c - Vector2.ONE * r * 1.7, Vector2.ONE * r * 3.4), false, Color(tint.r, tint.g * 0.8, tint.b * 0.5, glow * 0.85))
 	draw_texture_rect(_ring, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0), false)
+	if glow > 0.01:   # parlayan halka: kalabalık zeminde de seçilir
+		draw_arc(c, r * 1.07, 0, TAU, 48, Color(tint, glow * 0.35), r * 0.22, true); draw_arc(c, r * 1.0, 0, TAU, 48, Color(tint.lightened(0.35), glow), 5.0, true)
 	var a := 0.38 if dim or cd > 0.0 else 1.0; var ir := r * 0.5
 	if icon_tex:
 		draw_texture_rect(icon_tex, Rect2(c - Vector2.ONE * ir + Vector2(0, 2), Vector2.ONE * ir * 2.0), false, Color(0, 0, 0, 0.5 * a))
