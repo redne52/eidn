@@ -21,6 +21,7 @@ func _home() -> void:
 	var a := EdinUi.button("Devam et" if has_save else "Yolculuğa başla", Vector2(360, 66), 28); a.pressed.connect(_start if has_save else _choose); a.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; box.add_child(a)
 	if has_save: var c: Dictionary = main.save["creature"]; box.add_child(EdinUi.label("%s · Seviye %d · %d galibiyet" % [Rules.data["creatures"][c["id"]]["name"], int(c["level"]), int(main.save["stats"].get("wins", 0))], 19, EdinUi.SOLUK)); var n := EdinUi.button("Yeni yolculuk", Vector2(360, 54), 22); n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; n.pressed.connect(_ask_new); box.add_child(n)
 	var o := EdinUi.button("Ayarlar", Vector2(360, 54), 22); o.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; o.pressed.connect(_settings); box.add_child(o)
+	var y := EdinUi.button("Kayıt yedeği", Vector2(360, 54), 22); y.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; y.pressed.connect(func(): main.explore.yedek.open()); box.add_child(y)
 
 func _settings() -> void:
 	_clear(); box.add_child(EdinUi.label("AYARLAR", 34, EdinUi.ALTIN, true)); main.explore.settings_rows(box); var b := EdinUi.button("Geri", Vector2(200, 52), 22); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.pressed.connect(_home); box.add_child(b)

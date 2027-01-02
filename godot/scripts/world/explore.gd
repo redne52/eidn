@@ -24,6 +24,7 @@ var place_sub: Label
 var purse: Label
 var mini_map: Control
 var heal_btn: Button
+var yedek: Node        # kayıt yedeği ekranı
 var cepler: Node       # savaştaki dört cep
 var menu: Control = null     # açık tam ekran pencere
 var marker: Sprite3D
@@ -438,6 +439,7 @@ func _build_hud() -> void:
 		b.tapped.connect([open_menu, open_map, func(): main.field_ctl.open_gear()][i])
 	home_btn = _round("kapi", EdinUi.RUH, "" if main.touch else "B"); home_btn.anchor_left = 1.0; home_btn.anchor_right = 1.0; home_btn.offset_left = -328; home_btn.offset_right = -264; home_btn.offset_top = 14; home_btn.offset_bottom = 78; hud.add_child(home_btn); home_btn.tapped.connect(_start_return)
 	heal_btn = _round("iksir", Color(0.55, 1.0, 0.6), "" if main.touch else "H"); heal_btn.anchor_left = 1.0; heal_btn.anchor_right = 1.0; heal_btn.anchor_top = 1.0; heal_btn.anchor_bottom = 1.0; heal_btn.offset_left = -118; heal_btn.offset_right = -26; heal_btn.offset_top = -480; heal_btn.offset_bottom = -388; hud.add_child(heal_btn); heal_btn.tapped.connect(heal)
+	yedek = Node.new(); yedek.set_script(load("res://scripts/world/yedek_ui.gd")); add_child(yedek); yedek.setup(main, self)
 	cepler = Node.new(); cepler.set_script(load("res://scripts/world/cepler.gd")); add_child(cepler); cepler.setup(main, self)
 	place = EdinUi.label("", 44, EdinUi.ALTIN, true); place_sub = EdinUi.label("", 22, EdinUi.KREM)
 	for a in [[place, 176, 236], [place_sub, 234, 266]]: var l: Label = a[0]; l.anchor_left = 0.5; l.anchor_right = 0.5; l.offset_left = -480; l.offset_right = 480; l.offset_top = a[1]; l.offset_bottom = a[2]; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0.0; hud.add_child(l)
@@ -473,9 +475,10 @@ func open_map() -> void:
 
 func open_menu() -> void:
 	if main.battle != null: return
-	var v := open_window("DURAKLAT", Vector2(1060, 470)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 12); v.add_child(g); settings_rows(g)
+	var v := open_window("DURAKLAT", Vector2(1060, 530)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 12); v.add_child(g); settings_rows(g)
 	if main.descent: _descent_menu(v); return
 	var tabs := int(main.save["bag"].get("donus_tableti", 0)); var r := EdinUi.button("Kapıya dön" + ("  (dönüş tableti: %d)" % tabs if tabs > 0 else "  (%d sn büyü)" % int(R["constants"]["returnSpellSeconds"])), Vector2(520, 54), 22); r.pressed.connect(_start_return); r.disabled = main.field_ctl.in_fight(); v.add_child(r)
+	var y := EdinUi.button("Kayıt yedeği", Vector2(520, 54), 22); y.pressed.connect(func(): yedek.open()); y.disabled = not yedek.can_open(); v.add_child(y)
 	var s := EdinUi.button("Kaydet ve açılışa dön", Vector2(520, 54), 22); s.pressed.connect(main.to_title); s.disabled = main.field_ctl.in_fight(); v.add_child(s)
 
 func _descent_menu(v: VBoxContainer) -> void:

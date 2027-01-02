@@ -112,3 +112,10 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - `world/rehber.gd`: gereken düğmeyi gerektiği an parlatır ve tek satır yazar (yürü, Saldır, Kaçın, Ağır, Nefes, cep). Yapılan ders bir daha çıkmaz (`save.flags.rehber`). Üç ve daha çok galibiyeti olan eski kayda kendiliğinden çıkmaz; Duraklat ekranından yeniden açılır.
 - Oyuncu Kaçın'ı öğrenene kadar, içinde durduğu ilk üç kırmızı alanda son 0,65 saniye dörtte bir hızda akar. Savaş kuralları değişmedi.
 - Duraklat ekranındaki ayarlar iki sütun oldu (ekrana sığmıyordu).
+
+## Kayıt yedeği (0.10)
+- `core/yedek.gd`: bütün kayıt tek satırlık yazıya sıkışır (`EDIN1.<base64(gzip(JSON))>.<denetim>`), yazıdan geri açılır. Bozuk, eksik ya da daha yeni sürümün yedeği kayda dokunmadan reddedilir; eski sürüm `migrate.gd` ile yükseltilir. Denetim hileyi değil, eksik kopyayı yakalar.
+- `world/yedek_ui.gd`: açılış ve Duraklat ekranından kopyala / dosyaya kaydet / yazıdan ya da dosyadan yükle. Geri yüklemeden önce onay sorulur, şimdiki kayıt `edin_save_yedek.json` olur ve "Önceki kaydıma dön" ile açılır.
+- Android'de dosya İndirilenler'e yazılır. Godot 4.4.1'in dosya seçicisi yalnız dosya yolu verir; oyunun kendi yazmadığı dosyayı Android 11+ açtırmayabilir. Bu yüzden dosyada da aynı yazı durur ve kopyalanarak yüklenebilir.
+- APK: Android'in kendi yedeği açıldı (`user_data_backup/allow`), oyun silinirken "verileri koru" sorulur (`retain_data_on_uninstall`).
+- `SaveStore.save` önce yan dosyaya yazar, sonra yerine geçirir: yazarken kapanan oyun kaydı bozmaz.

@@ -17,7 +17,7 @@ func _run() -> void:
 	var R = load("res://scripts/core/rules.gd").new()
 	if part in ["", "kural"]: _run_rules(R)
 	if part in ["", "sahne"]: await _run_scenes(R)
-	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check); await load("res://tests/test_huy.gd").scene_test(self, R.data, check); await load("res://tests/test_rehber.gd").scene_test(self, R.data, check)
+	if part in ["", "bolge"]: await load("res://tests/test_zones.gd").scene_test(self, R.data, check); await load("res://tests/test_huy.gd").scene_test(self, R.data, check); await load("res://tests/test_rehber.gd").scene_test(self, R.data, check); await load("res://tests/test_yedek.gd").scene_test(self, R.data, check)
 	if part in ["", "inis"]: await load("res://tests/test_descent.gd").scene_test(self, R.data, check); await load("res://tests/test_feud.gd").scene_test(self, R.data, check)
 	if part in ["", "cag"]: await load("res://tests/test_age.gd").scene_test(self, R.data, check)
 	print("%d kontrol geçti, %d başarısız." % [passes, fails])
@@ -81,6 +81,7 @@ func _run_rules(R) -> void:
 	print("  ✓ Kıyı kuralları ve üç bölgenin haritası")
 	load("res://tests/test_zones.gd").rules_test(R.data, check)
 	load("res://tests/test_huy.gd").rules_test(R.data, check)
+	load("res://tests/test_yedek.gd").rules_test(R.data, check)
 	print("  ✓ bekçiler, saldırı kalıpları, bölge görevleri")
 
 func _run_scenes(R) -> void:
