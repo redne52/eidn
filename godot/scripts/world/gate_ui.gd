@@ -27,7 +27,7 @@ func _scroll(v: Container) -> VBoxContainer:
 
 # ---------------------------------------------------------------- ana menü
 func open_gate() -> void:
-	var s: Dictionary = main.save; var v: VBoxContainer = ex.open_window("RUH KAPISI", Vector2(760, 500))
+	var s: Dictionary = main.save; var v: VBoxContainer = ex.open_window("RUH KAPISI", Vector2(760, 580))
 	v.add_child(_wrap("Burada güvendesin. Taşıdığın öz yatırıldı, canın dolu.", 19, EdinUi.SOLUK))
 	var n: int = cores.bag_total(s) + cores.depot_total(s); var p: int = cores.pending(s).size()
 	var deep := EdinDescent.unlocked(R, s); var rec := EdinDescent.record(s)
@@ -36,6 +36,7 @@ func open_gate() -> void:
 		var h := _row(v, 14); for x in pair: _btn(h, x[0], 338, x[1], x[2], 72, 22)
 	var ls := EdinScribe.ensure(s); var lo := EdinScribe.unlocked(R, s); var lr := _row(v, 14)
 	_btn(lr, "Kâtibin Listesi" + ("   sandık hazır" if ls["sandik"] > 0 else "   %d / %d" % [EdinScribe.done_count(s), ls["avlar"].size()]) if lo else "Kâtibin Listesi   (Seviye %d)" % int(R["liste"]["minSeviye"]), 338, open_list, lo, 72, 22); _btn(lr, "Canavar defteri", 338, open_book, true, 72, 22)
+	_btn(v, "Cepler   %d / %d dolu" % [s["belt"].filter(func(x): return x != null).size(), EdinCamp.pockets(R, s).size()], 690, func(): ex.cepler.open(0, open_gate, true), true, 64, 22)
 
 # ---------------------------------------------------------------- Kâtibin Listesi ve kan davaları
 func open_list() -> void:

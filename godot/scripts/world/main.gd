@@ -437,7 +437,7 @@ func persist() -> void:
 func bank_at_gate() -> void:
 	if field_ctl and field_enabled: field_ctl.break_off()   # süren kovalamacanın eski canı, kapıda dolan canın üstüne yazılmasın
 	var lv := int(save["creature"]["level"]); var oz := int(save["carriedOz"])
-	fr.arrive_at_gate(save); save["camps"] = {}; var me := EdinMe.collect(Rules.data, save); today()
+	fr.arrive_at_gate(save); EdinCamp.fill_belt(Rules.data, save); save["camps"] = {}; var me := EdinMe.collect(Rules.data, save); today()
 	if oz > 0 and explore: EdinCamp.ensure(save)["yatirdi"] = true
 	if not fast:
 		sfx("oz"); EdinFx.ring(self, player.global_position, Color(0.4, 0.8, 1.0, 0.9), 0.5, 6.0, 0.9)

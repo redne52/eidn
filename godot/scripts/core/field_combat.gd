@@ -143,7 +143,8 @@ func player_attack(key: String, move: String) -> Array:
 
 ## Savaşta kemerden eşya (v2 _use_item; tur harcamaz, bekleme süresini sahne tutar). Bütün düşman savaşlarının kemer
 ## kopyası ve kayıt birlikte güncellenir: canavar ölünce finish() aynı eşyayı ikinci kez düşmez.
-func use_item(item_id: String) -> Array:
+## pocket: dokunulan cep; aynı eşya birkaç cepteyse o cep eksilir.
+func use_item(item_id: String, pocket := -1) -> Array:
 	var keys := engaged_keys()
 	if player == null or keys.is_empty() or pw.et.has("iksir_yok"): return []
 	var b: Dictionary = foes[keys[0]]["b"]
@@ -151,7 +152,10 @@ func use_item(item_id: String) -> Array:
 	var ev := []; cb._use_item(b, player, item_id, ev); _tag(ev, keys[0])
 	if item_id == "can_iksiri" and pw.e("iksir") > 0.0: cb._heal(b, player, player["maxHp"] * 0.35 * pw.e("iksir"), item_id, ev); _tag(ev, keys[0])
 	for k in foes: foes[k]["b"]["belt"] = (b["belt"] as Dictionary).duplicate()
-	fr._sync_belt_after(save, b)
+	var old: Array = (save["belt"] as Array).duplicate(true); fr._sync_belt_after(save, b)
+	if pocket >= 0 and pocket < old.size() and old[pocket] and old[pocket]["itemId"] == item_id:
+		old[pocket]["count"] = int(old[pocket]["count"]) - 1
+		for i in old.size(): save["belt"][i] = old[i] if old[i] and int(old[i]["count"]) > 0 else null
 	return ev
 
 ## Sıradaki hamle ipucu: bir zinciri tamamlayacak hamle 1.0, üçlü zincirin ortasındaki hamle 0.45 parlar. Zincir penceresi

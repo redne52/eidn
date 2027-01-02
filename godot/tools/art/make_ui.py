@@ -28,6 +28,15 @@ def flame(s=1.0, dx=0, dy=0, f=255, d=None): q = lambda p: ((p[0] - 64) * s + 64
 im, d = new(); flame(d=d); flame(.45, 2, 22, 0, d); save('alev', im)
 im, d = new()                       # iksir
 d.rounded_rectangle(P([(52, 12), (76, 24)]), 4 * K, fill=255); d.polygon(P([(56, 24), (72, 24), (72, 46)] + bez((72, 46), (108, 62), (102, 92)) + bez((102, 92), (96, 116), (64, 116)) + bez((64, 116), (32, 116), (26, 92)) + bez((26, 92), (20, 62), (56, 46))), fill=255); d.polygon(P(bez((36, 82), (50, 72), (64, 82)) + bez((64, 82), (78, 92), (92, 80)) + bez((92, 80), (92, 107), (64, 107)) + bez((64, 107), (38, 107), (36, 82))), fill=70); save('iksir', im)
+im, d = new()                       # bandaj: çapraz sargı
+def band(d, a, f, w=17, L=54):
+    c, n = math.cos(a), math.sin(a); d.polygon(P([(64 + c * x - n * y, 64 + n * x + c * y) for x, y in ((-L, -w), (L, -w), (L + 5, 0), (L, w), (-L, w), (-L - 5, 0))]), fill=f)
+band(d, math.pi * .25, 255); band(d, -math.pi * .25, 0, 21, 62); band(d, -math.pi * .25, 255)
+for q in (-36, -24, 24, 36): x, y = 64 + q * .707, 64 - q * .707; d.ellipse(P([(x - 4, y - 4), (x + 4, y + 4)]), fill=0)
+d.rounded_rectangle(P([(58, 50), (70, 78)]), 2 * K, fill=0); d.rounded_rectangle(P([(50, 58), (78, 70)]), 2 * K, fill=0); save('bandaj', im)
+im, d = new()                       # panzehir: uzun şişe ve yaprak
+d.rounded_rectangle(P([(48, 8), (80, 22)]), 4 * K, fill=255); d.rectangle(P([(53, 22), (75, 42)]), fill=255); d.rounded_rectangle(P([(32, 38), (96, 118)]), 18 * K, fill=255)
+d.polygon(P(bez((46, 102), (44, 60), (84, 54)) + bez((84, 54), (86, 98), (46, 102))), fill=0); d.line(P(bez((44, 106), (58, 86), (76, 64))), fill=255, width=4 * K); save('panzehir', im)
 im, d = new()                       # çanta
 d.arc(P([(42, 10), (86, 62)]), 180, 360, fill=255, width=8 * K); d.rounded_rectangle(P([(18, 38), (110, 112)]), 18 * K, fill=255); d.line(P(bez((20, 62), (64, 92), (108, 62))), fill=0, width=5 * K); d.ellipse(P([(56, 68), (72, 84)]), fill=0); save('canta', im)
 im, d = new()                       # harita

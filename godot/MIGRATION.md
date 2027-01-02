@@ -94,3 +94,9 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - **Kapı Şehri** (`rules.json` → `sehir`, `core/city.gd`, `world/sehir.gd`): Laḫmu'dan sonra kapı avlusunun dört harabesi üçer seviye kurulur; 2. ve 3. seviye 1. ve 2. çağı ister. Kalıcı hasar ve can `core/etki.gd` üzerinden girer. Modeller `tools/art/make_sehir.py`.
 - **Kayıt:** `save.cag = {n, muhur}` ve `save.sehir = {yapi, hasat, takas}`; eski kayıtta yoksa çağ 0 ve boş şehirdir, savaş eskisiyle aynıdır. `combat.gd` / `combat.js` değişmedi.
 - Kanıt: `tools/cag_sim.gd`, `tests/test_age.gd` (`run_tests.gd -- cag` sahne bölümü).
+
+## Cepler (0.9)
+- Savaşta ekranda dört cep durur (`world/cepler.gd`): içindeki eşya, kalan adet, ortak bekleme süresi. Dokununca (klavyede 1–4) o cep kullanılır; `H` eskisi gibi uygun olanı seçer. Zehir, yanık, kanama ya da düşük canda uygun cep parlar. Can doluyken eşya harcanmaz.
+- Cepler Ruh Kapısı, tezgâh ya da Çanta ekranından düzenlenir; değişiklik yalnız güvenli avluda yapılır (`world.js` `setPocket` kuralı). Seçim `save.cep = [id | ""]` alanında durur, `""` kendiliğinden dolar; eski kayıtta boş kurulur.
+- Düzeltme: dördüncü cep hiç dolmuyordu ve canavardan düşen iksir alışveriş yapılana kadar cebe girmiyordu. `EdinCamp.fill_belt` artık kapıya her gelişte çalışır.
+- Denge: eşya gücü, `pocketStack` ve bekleme süresi aynı. Bot ölçümünde (`fight_boss`, patron başına 24 savaş) 4 can iksiri, önceki ölçümlerin 3 iksirine göre beş patronda kazanma oranını değiştirmez; Ušumgallu'da %79'dan %88'e çıkarır (kaçınma %60).

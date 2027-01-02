@@ -21,6 +21,7 @@ static func rules_test(R: Dictionary, s: Dictionary, check: Callable) -> void:
 	s["sekel"] = int(R["items"]["panzehir"]["price"]); s["belt"] = [null, null, null]
 	check.call(EdinCamp.buy(R, s, "panzehir") == "" and s["sekel"] == 0 and EdinCamp.belt_count(s, "panzehir") == 1, "satın alma şekeli düşer, kemere girer")
 	check.call(EdinCamp.buy(R, s, "panzehir") != "" and s["sekel"] == 0, "parasız satın alınmaz")
+	pockets(R, check)
 	# sandık: anahtar, tek açılış
 	var rng := EdinRng.new(7); s["kesif"] = {}; EdinCamp.ensure(s)
 	check.call(EdinCamp.open_chest(R, s, "muhurlu", "muhurlu", rng).has("why"), "mühürlü sandık anahtarsız açılmaz")
@@ -84,6 +85,7 @@ static func scene_test(tree: SceneTree, R: Dictionary, check: Callable) -> void:
 	m.field_ctl.engage(e); var pl: Dictionary = m.field_ctl.field.player; pl["hp"] = 1.0
 	m.field_ctl.field.use_item("can_iksiri")
 	check.call(pl["hp"] > 1.0 and EdinCamp.belt_count(m.save, "can_iksiri") == 0 and m.field_ctl.field.use_item("can_iksiri").is_empty(), "savaşta iksir can verir, kemerden bir kez düşer")
+	_pocket_hud(m, R, check)
 	_gate_and_camera(m, R, check)
 	fight_ends(m, R, check)
 	fight_view(m, R, check)
@@ -178,3 +180,39 @@ static func fight_view(m, _R: Dictionary, check: Callable) -> void:
 	c.break_off(); for i in 10: ex._process(0.1)
 	c._update_hud(); check.call(ex._news.is_empty() and ex.q_box.visible and not e.bar_on_top, "savaş bitince haber gösterilir, görev kartı döner")
 	m.save.merge(disk, true); m.persist()
+
+## Cepler: kendiliğinden dolma, oyuncunun seçimi, sayıların korunması
+static func pockets(R: Dictionary, check: Callable) -> void:
+	var total := func(s: Dictionary, id: String) -> int: return int(s["bag"].get(id, 0)) + EdinCamp.belt_count(s, id)
+	var ids := func(s: Dictionary) -> Array: return s["belt"].map(func(p): return p["itemId"] if p else "")
+	var s := {"bag": {"can_iksiri": 5, "bandaj": 7, "panzehir": 1}, "belt": [{"itemId": "can_iksiri", "count": 1}, {"itemId": "bandaj", "count": 1}, null]}
+	EdinCamp.fill_belt(R, s)
+	check.call(ids.call(s) == ["can_iksiri", "bandaj", "panzehir", "can_iksiri"] and s["belt"][1]["count"] == 3, "eski kayıt: dört cebin dördü de dolar (%s)" % [s["belt"]])
+	check.call(total.call(s, "can_iksiri") == 6 and total.call(s, "bandaj") == 8 and total.call(s, "panzehir") == 1, "cep dolarken eşya kaybolmaz, çoğalmaz")
+	var once := s.duplicate(true); EdinCamp.fill_belt(R, s); check.call(s == once, "yeniden doldurmak bir şey değiştirmez")
+	for i in 4: EdinCamp.set_pocket(R, s, i, "can_iksiri")
+	check.call(ids.call(s) == ["can_iksiri", "can_iksiri", "can_iksiri", "can_iksiri"] and total.call(s, "can_iksiri") == 6 and s["bag"]["bandaj"] == 8, "dört cebe de iksir konabilir, çıkanlar çantaya döner")
+	s["bag"]["can_iksiri"] = 0; s["belt"][2] = null; s["bag"]["panzehir"] = 2; EdinCamp.fill_belt(R, s); check.call(s["belt"][2] == null, "seçilen cep başka eşyayla dolmaz")
+	s["bag"]["can_iksiri"] = 1; EdinCamp.fill_belt(R, s); check.call(s["belt"][2] == {"itemId": "can_iksiri", "count": 1}, "seçilen eşya gelince cebi dolar")
+	EdinCamp.set_pocket(R, s, 0, "panzehir"); EdinCamp.set_pocket(R, s, 3, "panzehir"); check.call(s["belt"][3] == {"itemId": "panzehir", "count": 2} and s["belt"][0] == null, "az kalan eşya en son seçilen cebe girer")
+	check.call(not EdinCamp.set_pocket(R, s, 0, "donus_tableti") and not EdinCamp.set_pocket(R, s, 9, "bandaj"), "dönüş tableti cebe girmez")
+
+## Savaşta dört cep görünür; dokunulan cep kullanılır
+static func _pocket_hud(m, R: Dictionary, check: Callable) -> void:
+	var ex = m.explore; var c = ex.cepler; var fc = m.field_ctl; var g = null
+	for x in m.enemies: if fc.engaged(x): fc.disengage(x)
+	for x in m.enemies: if x.guardian: g = x
+	m.save["bag"] = {"can_iksiri": 3, "bandaj": 3}; m.save["belt"] = [null, null, null, null]; m.save["cep"] = ["can_iksiri", "bandaj", "can_iksiri", ""]; EdinCamp.fill_belt(R, m.save)
+	ex._heal_state(false, false); check.call(not c.btns[0].visible and ex.heal_btn.visible, "savaş dışında cepler gizli, yemek düğmesi açık")
+	g.alive = true; g.visible = true; g.state = "idle"; m.player.global_position = g.global_position + Vector3(3, 0, 0); fc.engage(g); var pl: Dictionary = fc.field.player; pl["hp"] = pl["maxHp"]; ex.last_heal = -99.0
+	ex._heal_state(true, true); check.call(c.btns.size() == 4 and c.btns.all(func(b): return b.visible) and not ex.heal_btn.visible, "patron savaşında dört cep görünür")
+	check.call(c.btns[1].badge == "3" and c.btns[0].badge == "1", "ceplerde kalan adet yazar")
+	c.use(0); check.call(m.save["belt"][0] != null, "can doluyken iksir boşa gitmez")
+	pl["hp"] = pl["maxHp"] * 0.2; ex._heal_state(true, true); check.call(c.btns[0].glow > 0.0 and c.btns[1].glow == 0.0, "can azalınca iksir cebi parlar")
+	c.use(2); check.call(m.save["belt"][2] == null and m.save["belt"][0] != null and pl["hp"] > pl["maxHp"] * 0.5, "dokunulan cep boşalır, öteki iksir durur")
+	c.use(0); check.call(m.save["belt"][0] != null, "bekleme süresi dolmadan ikinci iksir içilmez")
+	ex.last_heal = -99.0; pl["statuses"].append({"id": "kanama", "turns": 3, "value": 1}); ex._heal_state(true, true); check.call(c.btns[1].glow > 0.0, "kanarken bandaj cebi parlar")
+	c.use(1); check.call(m.save["belt"][1]["count"] == 2 and not pl["statuses"].any(func(x): return x["id"] == "kanama"), "bandaj kanamayı keser, bir adet düşer")
+	ex._heal_state(true, true); check.call(c.btns[2].badge == "0" and c.btns[2].dim, "biten cep yerinde kalır, 0 yazar"); fc.disengage(g); ex.last_heal = -99.0
+	m.player.global_position = m.spawn_point(); c.open(0, Callable(), true); c._put(1, "panzehir", Callable()); check.call(ex.menu != null and m.save["cep"][1] == "panzehir", "pencerede cep seçilir"); ex.close_window()
+	m.save["bag"]["panzehir"] = 2; m.bank_at_gate(); check.call(m.save["belt"][1] == {"itemId": "panzehir", "count": 2}, "kapıya gelince seçilen cepler çantadan dolar")
