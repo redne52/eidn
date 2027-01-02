@@ -107,3 +107,8 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - Bozkır'daki üç boğa sürüsünün çevresine beşer dikili taş kondu (`bozkir_layout.json` → `taslar`).
 - Kovalayan canavar bir taşa takılırsa çevresinden dolanır.
 - Kanıt: `tools/huy_sim.gd` gerçek sahnede aynı botu huylu ve huysuz dövüştürür (tür başına 14 savaş, kaçınma %50): savaş süresi −0,2 ile +2,5 sn, can kaybı −5 ile +4 puan değişir. `tests/test_huy.gd`.
+
+## İlk savaş rehberi (0.10)
+- `world/rehber.gd`: gereken düğmeyi gerektiği an parlatır ve tek satır yazar (yürü, Saldır, Kaçın, Ağır, Nefes, cep). Yapılan ders bir daha çıkmaz (`save.flags.rehber`). Üç ve daha çok galibiyeti olan eski kayda kendiliğinden çıkmaz; Duraklat ekranından yeniden açılır.
+- Oyuncu Kaçın'ı öğrenene kadar, içinde durduğu ilk üç kırmızı alanda son 0,65 saniye dörtte bir hızda akar. Savaş kuralları değişmedi.
+- Duraklat ekranındaki ayarlar iki sütun oldu (ekrana sığmıyordu).

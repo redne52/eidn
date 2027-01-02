@@ -41,6 +41,7 @@ var _hitstop_n := 0
 var touch := false
 var loots := []            # yerdeki ganimet: {node, item, t0, warned}
 var gear_ui: Control = null
+var rehber: PanelContainer = null   # ilk savaş rehberi
 
 func open_gear() -> void:
 	if dying or main.battle != null: return
@@ -223,7 +224,7 @@ func _do(kind: String) -> void:
 
 func _execute(kind: String, tg) -> void:
 	player.face_dir = _flat(tg.global_position - player.global_position).normalized()
-	player.move_scale = 0.35
+	player.move_scale = 0.35; rehber.did(kind)
 	var t := now()
 	match kind:
 		"quick":
@@ -257,7 +258,7 @@ func _dodge() -> void:
 	iframe_until = now() + float(P["iframeTime"])
 	if second: dodge2_until = now() + field.pw.dodge_cooldown() * 2.0
 	else: dodge_cd_until = now() + field.pw.dodge_cooldown()
-	last_dodge_t = now()
+	last_dodge_t = now(); if in_fight() and rehber.now_on == "dodge": rehber.did("dodge")
 	busy_until = now() + dur
 	sched = {}; approach = {}; buffered = ""
 	player.auto_dir = Vector3.ZERO; player.face_dir = Vector3.ZERO; player.move_scale = 1.0
@@ -687,6 +688,7 @@ func _build_hud() -> void:
 	popup = _center_label(92, 40); popup.add_theme_font_override("font", EdinUi.title_font())
 	toast = _center_label(142, 24)
 	fps_lbl = EdinUi.label("", 16, Color(1, 1, 1, 0.7)); fps_lbl.anchor_top = 1.0; fps_lbl.anchor_bottom = 1.0; fps_lbl.offset_left = 16; fps_lbl.offset_top = -30; hud.add_child(fps_lbl)
+	rehber = PanelContainer.new(); rehber.set_script(load("res://scripts/world/rehber.gd")); hud.add_child(rehber); rehber.setup(main, self)
 	gear_ui = Control.new(); gear_ui.set_script(load("res://scripts/world/gear_ui.gd"))
 	main.get_node("HUD").add_child(gear_ui); gear_ui.setup(main)
 
@@ -723,6 +725,7 @@ func _update_hud() -> void:
 	var hint := field.chain_hint(); var pulse := 0.75 + 0.25 * sin(t * 9.0)
 	btn["quick"].glow = 1.0 if counter else float(hint.get("quick", 0.0)) * pulse
 	btn["heavy"].glow = float(hint.get("heavy", 0.0)) * pulse if btn["heavy"].cd <= 0.0 else 0.0
+	if main.title == null: rehber.step()
 	for id in btn: btn[id].sync()
 	fps_lbl.visible = EdinSettings.g("fps"); fps_lbl.text = "FPS %d" % Engine.get_frames_per_second()
 	var show_ring: bool = target != null and target.alive and target.state != "dying"

@@ -473,7 +473,7 @@ func open_map() -> void:
 
 func open_menu() -> void:
 	if main.battle != null: return
-	var v := open_window("DURAKLAT", Vector2(620, 700)); settings_rows(v)
+	var v := open_window("DURAKLAT", Vector2(1060, 470)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 12); v.add_child(g); settings_rows(g)
 	if main.descent: _descent_menu(v); return
 	var tabs := int(main.save["bag"].get("donus_tableti", 0)); var r := EdinUi.button("Kapıya dön" + ("  (dönüş tableti: %d)" % tabs if tabs > 0 else "  (%d sn büyü)" % int(R["constants"]["returnSpellSeconds"])), Vector2(520, 54), 22); r.pressed.connect(_start_return); r.disabled = main.field_ctl.in_fight(); v.add_child(r)
 	var s := EdinUi.button("Kaydet ve açılışa dön", Vector2(520, 54), 22); s.pressed.connect(main.to_title); s.disabled = main.field_ctl.in_fight(); v.add_child(s)
@@ -482,9 +482,9 @@ func _descent_menu(v: VBoxContainer) -> void:
 	var a := EdinUi.button("İnişi bırak  (özün yarısı kalır)", Vector2(520, 54), 22); a.pressed.connect(func(): close_window(); main.descent.give_up()); v.add_child(a)
 	var s := EdinUi.button("Kaydet ve açılışa dön  (kat baştan başlar)", Vector2(520, 54), 22); s.pressed.connect(main.to_title); v.add_child(s)
 
-func settings_rows(v: VBoxContainer) -> void:
+func settings_rows(v: Container) -> void:
 	var row := func(name: String, vals: Array, names: Array, key: String) -> void:
-		var h := HBoxContainer.new(); var l := EdinUi.label(name, 22); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l); var b := EdinUi.button("", Vector2(230, 48), 20); h.add_child(b); v.add_child(h)
+		var h := HBoxContainer.new(); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var l := EdinUi.label(name, 22); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l); var b := EdinUi.button("", Vector2(230, 48), 20); h.add_child(b); v.add_child(h)
 		var idx := func() -> int:
 			for i in vals.size(): if (vals[i] is float and absf(vals[i] - float(EdinSettings.g(key))) < 0.01) or (not vals[i] is float and vals[i] == EdinSettings.g(key)): return i
 			return 0
@@ -493,6 +493,9 @@ func settings_rows(v: VBoxContainer) -> void:
 	row.call("Görüntü kalitesi", ["oto", "dusuk", "orta", "yuksek"], ["Otomatik", "Düşük", "Orta", "Yüksek"], "kalite")
 	row.call("Ses", [0.0, 0.3, 0.6, 0.9], ["Kapalı", "Az", "Orta", "Yüksek"], "ses"); row.call("Müzik", [0.0, 0.3, 0.6, 0.9], ["Kapalı", "Az", "Orta", "Yüksek"], "muzik")
 	row.call("Kamera hızı", [0.6, 1.0, 1.5], ["Yavaş", "Normal", "Hızlı"], "kamera"); row.call("Titreşim", [true, false], ["Açık", "Kapalı"], "titresim"); row.call("Kamera sarsıntısı", [true, false], ["Açık", "Kapalı"], "sarsinti"); row.call("FPS göster", [false, true], ["Kapalı", "Açık"], "fps")
+	if main.field_ctl and main.title == null:
+		var h := HBoxContainer.new(); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var l := EdinUi.label("Savaş rehberi", 22); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l); var b := EdinUi.button("Yeniden göster", Vector2(230, 48), 20); h.add_child(b); v.add_child(h)
+		b.pressed.connect(func(): main.field_ctl.rehber.replay(); b.text = "Sıradaki savaşta"; b.disabled = true; main.sfx("tik"))
 
 func _start_return() -> void:
 	if main.descent: return
