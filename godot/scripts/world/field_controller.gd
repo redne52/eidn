@@ -27,6 +27,7 @@ var approach := {}         # hedefe yürüyerek yaklaşma: {kind, until}
 var target: Node3D = null
 var held_quick := false
 var dying := false
+var birlik = null           # Kan Kardeşi (world/birlik.gd): arkadaş yanındayken dolu
 
 # arayüz
 var hud: Control
@@ -113,7 +114,7 @@ func _watch_fight() -> void:
 		for k in field.engaged_keys(): var o = main.enemy_by_key(k); if o != null and o.global_position.distance_to(player.global_position) < bd: bd = o.global_position.distance_to(player.global_position); target = o
 
 # ---------------------------------------------------------------- çatışma
-func can_engage() -> bool: return active() and not in_safe_ring()
+func can_engage() -> bool: return active() and not in_safe_ring() if birlik == null else not dying and not main.descent.moving   # arkadaş yanındayken menü de savaşı durdurmaz
 
 func engaged(e) -> bool: return field.foes.has(e.key) and not field.foes[e.key]["done"]
 
@@ -133,7 +134,7 @@ func disengage(e) -> void:
 
 ## Canavarın saldırısı oyuncuya değer mi (kaçınma dokunulmazlığı, telgraf alanı, ısırık menzili)
 func player_hittable(e, p: Dictionary) -> bool:
-	if now() < iframe_until: return false
+	if now() < iframe_until or field.down or not (p["tele"] or p.get("bana", true)): return false
 	if p["tele"]: return e.in_telegraph(p, player.global_position)
 	return _flat(e.global_position - player.global_position).length() <= float(e.MP["attackRange"]) + 0.6
 
@@ -159,6 +160,7 @@ func on_strike(e, p: Dictionary) -> void:
 
 ## Hücum eden canavar kayaya çarptı
 func on_crash(e) -> void:
+	if birlik and not e.kukla: birlik.tell({"t": "carp", "k": e.key})
 	main.sfx("carpma_yer", 0.85); main.cam.shake(float(FEEL["shakeHeavy"])); EdinFx.dust(main, e.global_position, 18, 2.0); EdinFx.ring(main, e.global_position, Color(1.0, 0.85, 0.4, 0.9), 0.6, 3.6, 0.5)
 	if e.model: e.model.act("hit_heavy"); e.model.flash(Color(1.0, 0.85, 0.5), 0.5, 0.6, 1.3)
 	_num(e.global_position + Vector3(0, 0.6, 0), "Sersemledi!", Color(1.0, 0.85, 0.3), 56); main.buzz(30)
@@ -362,6 +364,7 @@ func on_events(events: Array, _src = null) -> void:
 					var heavy: bool = ev["move"] in ["heavy", "finisher", "counter"]
 					_hit_number(e.global_position, ev)
 					if ev["result"] != "dodge":
+						if birlik: birlik.my_hit(e.key, ev["move"])
 						var third: bool = _strong and ev["move"] == "quick"; _hitstop(int(FEEL["hitstopHeavyMs"] if heavy or third or ev["result"] == "crit" else FEEL["hitstopMs"]))
 						_knock(e, float(FEEL["knockback"]) * (1.6 if heavy else (1.35 if third else 1.0)))
 						if e.model:
@@ -379,6 +382,8 @@ func on_events(events: Array, _src = null) -> void:
 					_model().flash(Color(1.0, 0.2, 0.12), 0.55, 0.22); EdinFx.impact(main, player.global_position + Vector3(0, 1.1, 0), "normal"); main.sfx("yaralan"); main.buzz(45); main.hud_hurt()
 					_model().act("hit_heavy" if ev["move"] in ["heavy", "finisher"] or ev["result"] == "crit" else "hit")
 					main.cam.shake(float(FEEL["shakeHeavy"]) * (1.5 if ev["move"] != "quick" else 0.6))
+			"dustu": birlik.fell()
+			"kardes": birlik.bond(e)
 			"combo": if ev["by"] == "player": main.scribe("zincir"); main.sfx("zincir"); _popup(ev["name"] + "!", Color(1.0, 0.6, 0.2))
 			"finisher": _popup(("Ejder Nefesi: " if ev["by"] == "player" else "") + str(ev["name"]), Color(1.0, 0.35, 0.15))
 			"counter": _popup("Karşı saldırı!", Color(1.0, 0.85, 0.2))
@@ -420,6 +425,7 @@ func _power_fx(ev: Dictionary, e) -> void:
 
 func _on_result(res: Dictionary) -> void:
 	var e = main.enemy_by_key(res.get("key", ""))
+	if birlik and res["winner"] == "player": birlik.killed(res.get("key", ""))
 	if res["winner"] == "player":
 		var deep: bool = res.get("inis", false); var msg := "+%d ruh özü   +%d şekel" % [int(res["oz"]), int(res["sekel"])]; if deep: msg = "+%d ruh özü" % int(res["oz"])
 		for d in res["drops"]: msg += "   " + Rules.data["items"][d]["name"]
@@ -724,8 +730,9 @@ func _update_hud() -> void:
 	var counter: bool = target != null and field.foes.has(target.key) and t <= float(field.foes[target.key]["counter_until"])
 	var hint := field.chain_hint(); var pulse := 0.75 + 0.25 * sin(t * 9.0)
 	btn["quick"].glow = 1.0 if counter else float(hint.get("quick", 0.0)) * pulse
+	if target != null and field.kardes_ready(target.key): hint["heavy"] = 1.0   # arkadaşın açtı: Ağır ile Kardeş Zinciri'ni tamamla
 	btn["heavy"].glow = float(hint.get("heavy", 0.0)) * pulse if btn["heavy"].cd <= 0.0 else 0.0
-	if main.title == null: rehber.step()
+	if main.title == null and birlik == null: rehber.step()
 	for id in btn: btn[id].sync()
 	fps_lbl.visible = EdinSettings.g("fps"); fps_lbl.text = "FPS %d" % Engine.get_frames_per_second()
 	var show_ring: bool = target != null and target.alive and target.state != "dying"

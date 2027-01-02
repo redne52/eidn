@@ -23,12 +23,15 @@ var portal := Vector3.INF
 var gate_nodes := []
 var _in_portal := false
 var _n := 0
+var birlik = null          # Kan Kardeşi: arkadaş yanındayken dolu (birlik.gd)
+var _cards := []           # açık kart penceresinin düğmeleri
 
 func prepare(m) -> void:
 	main = m; R = Rules.data; run = EdinDescent.run_of(m.save); _load_floor()
 	main.player.position = _at(arena["kapi"] if run["hal"] == "kapi" else arena["giris"]) + (Vector3(0, 0, 3.0) if run["hal"] == "kapi" else Vector3.ZERO)
 
 func setup() -> void:
+	if run.get("ortak", false) and EdinAg.it != null and EdinAg.it.bagli(): birlik = Node.new(); birlik.set_script(load("res://scripts/world/birlik.gd")); add_child(birlik); birlik.setup(self)
 	if run["hal"] == "kapi": _open_gate(); wait = 1.6
 	else: _begin()
 
@@ -46,6 +49,7 @@ func _load_floor() -> void:
 func _begin() -> void:
 	open = false; wave = 0; wait = 1.4; left = float(plan["sure"]); refill = []; _yil.wait = 4.0
 	var f: EdinField = main.field_ctl.field; f.hold = true; f.inis_rule = plan["kural"]
+	if birlik: birlik.new_floor()
 	main.explore.show_place(title_short(), rule["ad"] + ": " + rule["text"] if rule["ad"] != "" else {"dayan": "%d saniye dayan" % int(plan["sure"]), "elit": "Güçlü bir düşman seni bekliyor", "patron": "Kapının bekçisi"}.get(plan["tur"], "Bütün düşmanları yen"), true)
 	main.explore._quest_refresh()
 
@@ -71,8 +75,10 @@ func _process(dt: float) -> void:
 		return
 	for e in mine.duplicate(): if not e.alive: mine.erase(e); main.enemies.erase(e); e.queue_free()
 	if open: _step_gate(dt); return
-	if main.player.locked or main.field_ctl.dying: return
-	_step_bolt(dt); wait -= dt
+	if (main.player.locked and birlik == null) or main.field_ctl.dying: return
+	if birlik and not birlik.together(): return   # arkadaş henüz inmedi
+	_step_bolt(dt); if birlik and birlik.konuk: return   # dalgaları odayı kuran yönetir
+	wait -= dt
 	if plan["tur"] == "dayan": _step_endure(dt); return
 	if living().is_empty() and wait <= 0.0:
 		if wave >= plan["dalgalar"].size(): _clear(); return
@@ -94,12 +100,18 @@ func _step_endure(dt: float) -> void:
 ## Canavarlar ejderhanın karşısında, yerdeki ışıktan çıkar
 func _spawn_group(l: Array) -> void:
 	var c := _at(arena["pos"]); var r := float(arena["r"]); var p: Vector3 = main.player.global_position; var away := Vector3(c.x - p.x, 0, c.z - p.z)
-	var base: float = atan2(away.x, away.z) if away.length() > 1.5 else main.rng.range_f(0.0, TAU)
+	var base: float = atan2(away.x, away.z) if away.length() > 1.5 else main.rng.range_f(0.0, TAU); var born := []
 	for i in l.size():
 		var a: float = base + (i - (l.size() - 1) * 0.5) * 0.55 + main.rng.range_f(-0.12, 0.12); var boss: bool = l[i]["sinif"] != ""; var d: float = (9.5 if boss else 8.0) + main.rng.range_f(0.0, 1.5)
 		var at: Vector3 = p + Vector3(sin(a), 0, cos(a)) * d; var off: Vector3 = Vector3(at.x - c.x, 0, at.z - c.z)
 		if off.length() > r - 5.0: at = c + off.normalized() * (r - 5.0)
-		_spawn(l[i], main.world.resolve(at, 1.4 if boss else 0.9))
+		at = main.world.resolve(at, 1.4 if boss else 0.9); born.append(["i%d" % _n, l[i], at]); _spawn(l[i], at)
+	if birlik: birlik.born(born)
+
+## Kurucunun doğurduğu canavar: aynı tür, benim ejderhamın seviyesinde
+func spawn_net(key: String, m: Dictionary, at: Vector3) -> void:
+	if main.enemy_by_key(key) != null or open: return
+	_n = int(key.substr(1)); m = m.duplicate(true); m["level"] = int(main.save["creature"]["level"]); _spawn(m, at); mine[-1].kukla = true
 
 func _spawn(m: Dictionary, at: Vector3) -> void:
 	var e := Node3D.new(); e.set_script(load("res://scripts/world/enemy.gd")); e.zone_id = main.ZONE; e.world = main.world; e.loc_scale = main.loc_scale; e.position = at
@@ -109,6 +121,7 @@ func _spawn(m: Dictionary, at: Vector3) -> void:
 	var tw: Tween = e.create_tween(); tw.tween_property(e, "scale", full, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK); tw.tween_callback(func(): if e.state == "dogus": e.state = "idle")
 
 func _clear() -> void:
+	if birlik: birlik.stand(); if not birlik.konuk: birlik.cleared()
 	open = true; _drop_bolt(); var ctl = main.field_ctl; var f: EdinField = ctl.field; f.hold = false
 	if f.player != null: main.save["creature"]["hp"] = maxf(1.0, EdinCombat.jround(f.player["hp"])); f.player = null
 	f.foes.clear(); ctl.target = null
@@ -142,13 +155,13 @@ func _step_gate(dt: float) -> void:
 
 func open_cards() -> void:
 	if not open or run["hal"] != "kapi" or moving: return
-	_in_portal = true; var ex = main.explore; var nx := int(run["kat"]) + 1; var free: bool = run["bedelsiz"]; var tail := " · patron" if EdinDescent.is_boss(R, nx) else ""
+	_cards = []; _in_portal = true; var ex = main.explore; var nx := int(run["kat"]) + 1; var free: bool = run["bedelsiz"]; var tail := " · patron" if EdinDescent.is_boss(R, nx) else ""
 	var v: VBoxContainer = ex.open_window("%d kut seç" % int(run["kalan"]) if free else "%d. Kat: %s%s" % [nx, EdinDescent.gate_name(R, nx), tail], Vector2(1060, 600))
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h)
 	for i in run["secim"].size(): _card(h, i, run["secim"][i])
 	if not run["kut"].is_empty(): v.add_child(_line("Kutların:  " + ", ".join(run["kut"].keys().map(func(k): return R["inis"]["kutlar"][k]["name"] + (" ×%d" % int(run["kut"][k]) if int(run["kut"][k]) > 1 else ""))), 18, EdinUi.SOLUK))
 	var f := HBoxContainer.new(); f.alignment = BoxContainer.ALIGNMENT_CENTER; f.add_theme_constant_override("separation", 14); v.add_child(f)
-	var b := EdinUi.button("Vazgeç, yukarı çık" if free else "Yukarı çık   +%d öz" % int(run["oz"]), Vector2(380, 58), 22); b.pressed.connect(leave); f.add_child(b)
+	var b := EdinUi.button("Vazgeç, yukarı çık" if free else "Yukarı çık   +%d öz" % int(run["oz"]), Vector2(380, 58), 22); b.pressed.connect(leave); f.add_child(b); mark_votes()
 
 func _line(t: String, size: int, col: Color) -> Label:
 	var l := EdinUi.label(t, size, col); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
@@ -160,9 +173,21 @@ func _card(h: Container, i: int, c: Dictionary) -> void:
 	b.add_child(main.explore.gate_ui._gem(col, 62, true)); b.add_child(_line(EdinUi.title_text(K["name"]), 25, col.lightened(0.3))); b.add_child(_line(EdinDescent.kut_text(R, c["kut"]), 21, EdinUi.KREM))
 	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; b.add_child(sp)
 	if c["bedel"] != "": b.add_child(_line("Bırak", 17, Color(1.0, 0.5, 0.42))); b.add_child(_line(EdinDescent.cost_text(R, c), 19, Color(1.0, 0.74, 0.66)))
-	var x := EdinUi.button("Al" if c["bedel"] == "" else "Al ve in", Vector2(260, 58), 23); x.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; x.pressed.connect(pick.bind(i)); b.add_child(x)
+	var x := EdinUi.button("Al" if c["bedel"] == "" else "Al ve in", Vector2(260, 58), 23); x.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; x.pressed.connect(pick.bind(i)); b.add_child(x); _cards.append(x)
+
+## Birlikte inişte kart iki kişinin oyuyla seçilir: oylar düğmelerde görünür
+func mark_votes() -> void:
+	if main.explore.menu == null: return
+	for i in _cards.size():
+		if not is_instance_valid(_cards[i]): _cards = []; return
+		var who := []; if birlik: who = ([birlik.friend()] if birlik.es_oy == i else []) + (["Sen"] if birlik.oy == i else [])
+		_cards[i].text = "Seçen: " + " ve ".join(who) if not who.is_empty() else ("Al" if run["secim"].size() > i and run["secim"][i]["bedel"] == "" else "Al ve in"); _cards[i].modulate = Color(1.25, 1.15, 0.8) if birlik and birlik.oy == i else Color.WHITE
 
 func pick(i: int) -> void:
+	if birlik: birlik.vote(i); return
+	commit(i)
+
+func commit(i: int) -> void:
 	if moving or not EdinDescent.choose(R, main.save, i, func() -> float: return main.fr.max_hp(main.save)): return
 	main.sfx("cekirdek"); main.persist(); main.explore.close_window()
 	if run["hal"] == "kapi": open_cards(); return
@@ -170,12 +195,14 @@ func pick(i: int) -> void:
 
 func leave() -> void:
 	var k := int(run["kat"]); if EdinDescent.leave(main.save).is_empty(): return
+	if birlik: birlik.bye()
 	main.explore.close_window(); moving = true; main.end_descent(k)
 
 ## Duraklat menüsünden: kapıdaysa öz tam, kat ortasındaysa yarısı kalır
 func give_up() -> void:
 	if moving or ended: return
 	if run["hal"] == "kapi": leave(); return
+	if birlik: birlik.bye()
 	var k := int(run["kat"]); moving = true; EdinDescent.fail(R, main.save); main.field_ctl.field.hold = false; main.field_ctl.break_off(); main.end_descent(k)
 
 # ---------------------------------------------------------------- katlar arası
@@ -205,5 +232,6 @@ func over(res: Dictionary) -> void:
 	var v: VBoxContainer = main.explore.open_window("%d. Katta düştün" % int(res["kat"]), Vector2(600, 400))
 	v.get_child(0).get_child(1).visible = false; v.add_child(_line("%d öz seninle döndü, %d öz aşağıda kaldı." % [int(res["oz"]), int(res["lost"])], 23, EdinUi.RUH))
 	v.add_child(_line("Rekorun: %d. kat. Takımın ve bıraktığın her şey yerinde." % EdinDescent.record(main.save), 20, EdinUi.SOLUK))
+	if birlik: v.add_child(_line("Taçlar: sen %d, %s %d. Kapıda yeniden birlikte inebilirsiniz." % [birlik.skor[0], birlik.friend(), birlik.skor[1]], 20, EdinUi.ALTIN))
 	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sp)
 	var b := EdinUi.button("Ruh Kapısı'na dön", Vector2(340, 62), 24); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; b.pressed.connect(main.explore.close_window); v.add_child(b); ended_at = Time.get_ticks_msec()

@@ -3712,5 +3712,15 @@
     ]
    }
   }
+ },
+ "birlik": {
+  "note": "Kan Kardeşi: iki kişilik Yedi Kat (yalnız Godot). Canavarın canı yüzdeyle paylaşılır; herkes onunla kendi seviyesinde dövüşür. Ölçüm: godot/tools/birlik.sh.",
+  "can": 1.7,
+  "kaldir": {"sn": 3.0, "r": 2.6, "can": 0.35, "dokunulmazSn": 2.0},
+  "zincir": {"hizli": 2, "pencereSn": 1.6, "bonus": 0.5, "puan": 1, "ad": "Kardeş Zinciri"},
+  "tac": {"kaldirma": 0.5},
+  "kapi": {"oySn": 25, "kuraSn": 6},
+  "hedef": {"sn": 1.6, "yapisma": 3.0, "paylas": 2.0},
+  "ag": {"surum": 1, "port": 47114, "hz": 10, "sessizSn": 15.0, "yukleSn": 30.0, "beklemeSn": 12.0, "harfler": "ABCDEFGHJKLMNPRSTUVYZ"}
  }
 }

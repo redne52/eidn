@@ -2,6 +2,8 @@
 # Kayıt: save.inis = {rekor, giris, basamak: [başlanabilen katlar], run: null | {...}}
 #   run = {kat, hal: "kat"|"kapi", tohum, oz (kapılarda güvenceye alınan), kat_oz (bu katta toplanan), can (kat başındaki can),
 #          kut: {kimlik: adet}, bedel: {kimlik: adet}, uyku: {guc: [], levha: []}, secim: [kartlar], kalan (kalan seçim), bedelsiz}
+#   İki kişilik inişte (Kan Kardeşi) run.ortak = true ve run.bolgeler = kurucunun açık bölgeleri: aynı tohum iki telefonda da aynı
+#   katları ve kartları verir. Kişiye özel bedeller (güç, levha) bu kartlarda çıkmaz.
 # Oyun kat ortasında kapanırsa o kat baştan başlar (kat_oz silinir, can kat başına döner). Bırakılan şeyler kayıttan
 # silinmez, yalnız iniş boyunca uyur; iniş bitince (leave/fail) run silinir ve hepsi geri gelir.
 # save.location iniş boyunca "gate" kalır: aynı kayıt Three.js sürümünde de açılır.
@@ -26,11 +28,15 @@ static func gate_name(R: Dictionary, kat: int) -> String: return R["inis"]["kapi
 static func is_boss(R: Dictionary, kat: int) -> bool: return kat % int(R["inis"]["dongu"]) == 0
 
 # ---------------------------------------------------------------- iniş
-static func begin(R: Dictionary, save: Dictionary, start: int, seed: int, max_hp: float) -> Dictionary:
+## Birlikte iniş: ikisinin de başlayabildiği katlar
+static func common(a: Array, b: Array) -> Array:
+	var ib := b.map(func(x): return int(x)); var o := a.map(func(x): return int(x)).filter(func(x): return x in ib); o.sort(); return o if not o.is_empty() else [1]
+
+static func begin(R: Dictionary, save: Dictionary, start: int, seed: int, max_hp: float, ek := {}) -> Dictionary:
 	var d := ensure(save); if d["run"] != null: return d["run"]
 	if not start in d["basamak"].map(func(x): return int(x)): start = 1
 	d["giris"] += 1; save["creature"]["hp"] = max_hp
-	d["run"] = {"kat": start, "hal": "kat", "tohum": seed % 1000000007, "oz": 0.0, "kat_oz": 0.0, "can": max_hp, "kut": {}, "bedel": {}, "uyku": {"guc": [], "levha": []}, "secim": [], "kalan": 0, "bedelsiz": false}
+	d["run"] = {"kat": start, "hal": "kat", "tohum": seed % 1000000007, "oz": 0.0, "kat_oz": 0.0, "can": max_hp, "kut": {}, "bedel": {}, "uyku": {"guc": [], "levha": []}, "secim": [], "kalan": 0, "bedelsiz": false}; d["run"].merge(ek)
 	if start > 1:   # derinden başlayan, atladığı kapıların yerine birkaç kut seçer
 		d["run"].merge({"kat": start - 1, "hal": "kapi", "kalan": int(R["inis"]["baslangicKut"]), "bedelsiz": true}, true); _offer(R, save)
 	return d["run"]
@@ -40,14 +46,15 @@ static func resume(save: Dictionary) -> void:
 	var r = run_of(save); if r == null or r["hal"] != "kat": return
 	r["kat_oz"] = 0.0; save["creature"]["hp"] = float(r["can"])
 
+static func _zones(save: Dictionary) -> Array: var run = run_of(save); return run["bolgeler"] if run != null and run.has("bolgeler") else save["unlockedZones"]
 static func _pool(R: Dictionary, save: Dictionary) -> Array:
-	var out := []
-	for z in R["zones"]: if z["id"] in save["unlockedZones"]: for m in z["monsters"]: out.append(m["id"])
+	var out := []; var open := _zones(save)
+	for z in R["zones"]: if z["id"] in open: for m in z["monsters"]: out.append(m["id"])
 	return out
 static func _bosses(R: Dictionary, save: Dictionary, minis: bool) -> Array:
-	var out := []
-	if minis: for id in R["field"]["minibosses"]: var d = R["field"]["minibosses"][id]; if d is Dictionary and d["zone"] in save["unlockedZones"]: out.append(id)
-	if not minis: for z in R["zones"]: if z["id"] in save["unlockedZones"]: out.append(z["guardian"]["id"])
+	var out := []; var open := _zones(save)
+	if minis: for id in R["field"]["minibosses"]: var d = R["field"]["minibosses"][id]; if d is Dictionary and d["zone"] in open: out.append(id)
+	if not minis: for z in R["zones"]: if z["id"] in open: out.append(z["guardian"]["id"])
 	return out
 
 static func _weighted(d: Dictionary, x: float) -> String:
@@ -137,6 +144,7 @@ static func _offer(R: Dictionary, save: Dictionary) -> void:
 	var run: Dictionary = run_of(save); var I: Dictionary = R["inis"]; var rng := EdinRng.new(int(run["tohum"]) + int(run["kat"]) * 104729 + int(run["kalan"]) * 31); for i in 3: rng.next()
 	var kuts: Array = I["kutlar"].keys(); var costs := []
 	for id in I["bedeller"]:
+		if run.get("ortak", false) and id in ["guc", "levha"]: continue
 		if I["bedeller"][id].get("bir", false):
 			if id == "iksir" and not run["bedel"].has("iksir"): costs.append([id, ""])
 			elif id == "guc": for g in EdinGear.active_powers(R, save): costs.append([id, g])

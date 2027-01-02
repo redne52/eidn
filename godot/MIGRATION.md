@@ -119,3 +119,10 @@ godot/tools/sync_rules.sh                           # rules.json değişince
 - Android'de dosya İndirilenler'e yazılır. Godot 4.4.1'in dosya seçicisi yalnız dosya yolu verir; oyunun kendi yazmadığı dosyayı Android 11+ açtırmayabilir. Bu yüzden dosyada da aynı yazı durur ve kopyalanarak yüklenebilir.
 - APK: Android'in kendi yedeği açıldı (`user_data_backup/allow`), oyun silinirken "verileri koru" sorulur (`retain_data_on_uninstall`).
 - `SaveStore.save` önce yan dosyaya yazar, sonra yerine geçirir: yazarken kapanan oyun kaydı bozmaz.
+
+## Kan Kardeşi: iki kişilik Yedi Kat (0.11)
+- **Kurallar** (`rules.json` → `birlik`; `core/field_combat.gd` sonu, `core/descent.gd` `begin(…, ek)`): canavarın canı ×1,7; canı biten düşer, arkadaşı yanında 3 sn durunca %35 canla kalkar; ikisi de düşerse iniş biter. Arkadaşın iki hızlı vuruşunu Ağır ile tamamlamak Kardeş Zinciri'dir. Katkısı çok olan katın tacını alır. `combat.gd` / `combat.js` değişmedi; tek kişilik oyunda bu kuralların hiçbiri çalışmaz.
+- **Kim neye karar verir:** odayı kuran canavarları, dalgaları, kart seçimini ve tacı yönetir; herkes kendi ejderhasını, vuruşunu ve bir saldırının kendisine değip değmediğini kendi telefonunda hesaplar. Aynı tohum iki telefonda da aynı katları ve kartları verir. Canavarın canı pay (0–1) olarak gider gelir, herkes kendi seviyesindeki canavarla dövüşür.
+- **Dosyalar:** `scripts/ag/` (bağlantı, oda kodu), `world/birlik.gd` (sahne), `world/arkadas.gd`, `world/birlik_panel.gd`, `world/birlik_ui.gd`. Ağ iletileri `var_to_bytes` sözlükleridir; nesne çözülmez.
+- **Bağlantı:** aynı Wi-Fi'da sunucusuz (kod telefonun adresidir) ya da `data/online.json` → `adres` doluysa `sunucu/` üzerinden internetle. Bağlantı koparsa iniş kalanla sürer, canavarlar tek kişiye göre küçülür.
+- **Kanıt:** `tests/test_birlik.gd`; `tools/birlik.sh` iki ayrı oyun sürecini bağlar (100 ms gecikme, aniden kapanan telefon, birlikte yenilgi, yerel sunucu). `sunucu/`: `npm test`.

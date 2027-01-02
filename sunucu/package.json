@@ -1,0 +1,14 @@
+{
+  "name": "edin-sunucu",
+  "private": true,
+  "type": "module",
+  "description": "Edin — Kan Kardeşi odaları: iki telefonun iletilerini birbirine taşıyan küçük sunucu (Cloudflare Workers)",
+  "scripts": {
+    "test": "node --test --test-force-exit test/oda.test.mjs",
+    "yerel": "node test/yerel.mjs",
+    "yayinla": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
